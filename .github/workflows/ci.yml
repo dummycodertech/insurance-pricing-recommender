@@ -80,3 +80,35 @@ jobs:
           assert r['source'] == 'model' and len(r['recommendations']) == 3
           print('web-deps and api.index check passed')
           "
+
+  # >>> Web UI isolation, typecheck, lint, and production build
+  web-ui:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install locked frontend dependencies
+        run: npm ci
+
+      - name: Check UI isolation and honesty guardrails
+        run: npm run check:isolation
+
+      - name: Typecheck TypeScript
+        run: npm run typecheck
+
+      - name: Lint frontend
+        run: npm run lint
+
+      - name: Build production bundle
+        run: npm run build

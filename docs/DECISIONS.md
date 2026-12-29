@@ -174,3 +174,10 @@ Every judgement call in this repository is recorded here with three fields: **ch
 - **Alternative:** Next.js inside `web/` or a single-theme shared dashboard layout.
 - **Reason:** Vite builds a lean static SPA under `dist/` cleanly alongside Vercel's Python serverless `/api/index.py` without adding a Node server layer. Dual route themes physically reinforce Invariant 6 (separate customers, countries, and products), while server-only weight JSONs keep the JS bundle compact and strictly decoupled from inference.
 
+## D-024: Phase 7 Vercel packaging, React 19 pins, and tightened UI isolation
+- **Date:** 2026-12-29
+- **Phase:** 7
+- **Choice:** Configure `web/vercel.json` with extension/asset-safe SPA rewrite `"/((?!api/|assets/|.*\\..*).*)" -> "/index.html"` and `functions["api/index.py"]` (`includeFiles: "artifacts/**"`, `excludeFiles: "{src,dist,scripts}/**"`). Pin React 19–compatible packages (`recharts@^3`, `framer-motion@^12`, `@tailwindcss/vite` with CSS-first Tailwind v4), commit `web/package-lock.json`, and run `npm ci` in CI. Keep `formatEur` strictly inside `src/features/pricing/format.ts`; block `fetchQuote`, `formatEur`, `/api/quote`, pricing terms, and static/dynamic references to the 6 server-only weight JSONs via `web/scripts/check_ui_isolation.mjs`. Lazy-load `results.json` (`34 KB` gzipped) via dynamic `import()`. Label the footer SHA `bundle sha` (preferring live `/api/health`, falling back to `manifest.json`). Compute live `P(choose B)` strictly from market-scaled API premiums labeled `"Simulated Choice Probability"`.
+- **Alternative:** Naive `"/((?!api/).*)"` SPA catch-all, `recharts@2.x`, shared `formatEur` helper, or eager static import of `results.json`.
+- **Reason:** Prevents missing assets returning `200 text/html`, protects Vercel Python Lambda bundling from `node_modules/`/`src/` bloat, avoids React 19 peer dependency conflicts, closes lexical/transitive isolation loopholes, and keeps initial JS load minimal.
+

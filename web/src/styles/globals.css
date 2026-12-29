@@ -1,0 +1,113 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    overflow-x: hidden;
+  }
+}
+
+/* >>> Typography helpers */
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* >>> Ambient backdrops (strictly hero & two overview insight cards) */
+.insight-mesh-ember {
+  background:
+    radial-gradient(110% 95% at 15% 15%, var(--m1-glow-c) 0%, rgba(243, 194, 122, 0.25) 28%, transparent 62%),
+    radial-gradient(120% 100% at 88% 22%, var(--m1-glow-a) 0%, rgba(217, 93, 30, 0.45) 36%, transparent 68%),
+    radial-gradient(110% 110% at 50% 95%, var(--m1-glow-b) 0%, rgba(14, 15, 17, 0.92) 72%),
+    #0e0f11;
+}
+
+.insight-mesh-olive {
+  background:
+    radial-gradient(105% 90% at 18% 18%, var(--m2-glow-c) 0%, rgba(230, 240, 153, 0.22) 26%, transparent 58%),
+    radial-gradient(120% 105% at 86% 24%, var(--m2-glow-a) 0%, rgba(181, 199, 56, 0.38) 34%, transparent 66%),
+    radial-gradient(115% 110% at 48% 96%, var(--m2-glow-b) 0%, rgba(14, 15, 17, 0.94) 72%),
+    #0e0f11;
+}
+
+.noise-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
+  opacity: 0.06;
+  pointer-events: none;
+}
+
+/* >>> Smoked obsidian surfaces */
+.surface-obsidian {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.surface-elevated {
+  background-color: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.surface-pill {
+  background-color: rgba(14, 15, 17, 0.82);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* >>> Range sliders (Ember accent inside Pricing workbench) */
+input[type="range"].slider-ember {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.14);
+  outline: none;
+}
+
+input[type="range"].slider-ember::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--m1-accent);
+  border: 2px solid #070808;
+  cursor: pointer;
+}
+
+input[type="range"].slider-ember::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--m1-accent);
+  border: 2px solid #070808;
+  cursor: pointer;
+}
+
+/* >>> Reduced motion respect */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
