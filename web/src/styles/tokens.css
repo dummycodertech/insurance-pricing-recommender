@@ -1,52 +1,48 @@
 :root {
-  /* >>> Global Obsidian Shell */
-  --bg-canvas: #070808;
-  --bg-surface: #0e0f11;
-  --bg-surface-elevated: #141619;
-  --bg-glass: rgba(14, 15, 17, 0.78);
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
+  /* >>> Matte Carbon Research Shell */
+  --bg-canvas: #0a0b0d;
+  --bg-surface: #111316;
+  --bg-surface-elevated: #15181c;
+  --border-subtle: #1f2329;
+  --border-strong: #2d333c;
 
-  /* >>> Typography Ink */
-  --ink-primary: #f4f4f1;
-  --ink-secondary: #a1a3a8;
-  --ink-muted: #686b72;
+  /* >>> Ink Hierarchy */
+  --ink-primary: #ecebe6;
+  --ink-secondary: #8a8f99;
+  --ink-muted: #666c77;
 
-  /* >>> Semantic Status & Honesty Badges */
-  --badge-simulated-bg: rgba(217, 119, 6, 0.16);
-  --badge-simulated-border: rgba(245, 158, 11, 0.42);
-  --badge-simulated-ink: #fbbf24;
+  /* >>> Functional Inline Tags */
+  --tag-simulated-bg: rgba(212, 148, 58, 0.08);
+  --tag-simulated-border: rgba(212, 148, 58, 0.45);
+  --tag-simulated-ink: #d4943a;
 
-  --badge-rules-bg: rgba(148, 163, 184, 0.14);
-  --badge-rules-border: rgba(148, 163, 184, 0.34);
-  --badge-rules-ink: #cbd5e1;
+  --tag-rules-bg: rgba(138, 143, 153, 0.09);
+  --tag-rules-border: rgba(138, 143, 153, 0.36);
+  --tag-rules-ink: #c9c6be;
 
-  --status-pass: #4ade80;
-  --status-warn: #f59e0b;
-  --status-loss: #f87171;
+  --status-pass: #689882;
+  --status-warn: #d4943a;
+  --status-loss: #b85c54;
 
-  /* >>> Module 1 Theme — French Motor Pricing (Ember / Burnt Copper) */
-  --m1-accent: #e86a2c;
-  --m1-accent-soft: rgba(232, 106, 44, 0.14);
-  --m1-glow-a: #d95d1e;
-  --m1-glow-b: #6b1d14;
-  --m1-glow-c: #f3c27a;
-  --m1-series-glm: #94a3b8;
-  --m1-series-lgbm: #e86a2c;
-  --m1-series-int: #f5b971;
+  /* >>> Institutional Domain Accents */
+  /* Motor Pricing (/pricing) */
+  --m1-accent: #c7633b;
+  --m1-accent-soft: rgba(199, 99, 59, 0.11);
+  --m1-series-glm: #8b95a5;
+  --m1-series-lgbm: #c7633b;
+  --m1-series-int: #d4943a;
 
-  /* >>> Module 2 Theme — Dutch Product Recommender (Chartreuse / Smoked Olive) */
-  --m2-accent: #c5da42;
-  --m2-accent-soft: rgba(197, 218, 66, 0.13);
-  --m2-glow-a: #b5c738;
-  --m2-glow-b: #2e3a12;
-  --m2-glow-c: #e6f099;
-  --m2-series-ease: #c5da42;
-  --m2-series-logistic: #86efac;
-  --m2-series-pop: #64748b;
+  /* Product Recommender (/recommender) */
+  --m2-accent: #689882;
+  --m2-accent-soft: rgba(104, 152, 130, 0.12);
+  --m2-series-hit1: #689882;
+  --m2-series-hit3: #4a5d54;
+  --m2-series-mrr: #c9c6be;
+  --m2-series-tail: #525866;
+  --m2-bone: #d8d5cc;
 
   /* >>> Typography Stacks */
-  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
-  --font-sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }

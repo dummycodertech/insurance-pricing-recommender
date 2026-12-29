@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 
-// >>> Card primitive
+// >>> Matte architectural panel (sharp corners, 1px hairline)
 export function Card({
   children,
   className = "",
@@ -8,26 +9,22 @@ export function Card({
   children: ReactNode;
   className?: string;
 }) {
-  return (
-    <div className={`surface-obsidian rounded-2xl p-5 sm:p-6 ${className}`}>{children}</div>
-  );
+  return <div className={`surface-panel p-5 sm:p-6 ${className}`}>{children}</div>;
 }
 
-// >>> Semantic & honesty badges
-export type BadgeTone = "simulated" | "rules" | "ember" | "olive" | "pass" | "loss" | "neutral";
+// >>> Flat square-cornered inline labels (functional tags only)
+export type BadgeTone = "simulated" | "rules" | "ochre" | "sage" | "pass" | "loss" | "neutral";
 
 const BADGE_CLASSES: Record<BadgeTone, string> = {
   simulated:
-    "bg-[var(--badge-simulated-bg)] border-[var(--badge-simulated-border)] text-[var(--badge-simulated-ink)]",
+    "bg-[var(--tag-simulated-bg)] border-[var(--tag-simulated-border)] text-[var(--tag-simulated-ink)]",
   rules:
-    "bg-[var(--badge-rules-bg)] border-[var(--badge-rules-border)] text-[var(--badge-rules-ink)]",
-  ember:
-    "bg-[var(--m1-accent-soft)] border-[rgba(232,106,44,0.45)] text-[#F7A47B]",
-  olive:
-    "bg-[var(--m2-accent-soft)] border-[rgba(197,218,66,0.42)] text-[#DCED74]",
-  pass: "bg-[rgba(74,222,128,0.12)] border-[rgba(74,222,128,0.38)] text-[#4ADE80]",
-  loss: "bg-[rgba(248,113,113,0.12)] border-[rgba(248,113,113,0.38)] text-[#F87171]",
-  neutral: "bg-white/[0.04] border-white/[0.12] text-[var(--ink-secondary)]",
+    "bg-[var(--tag-rules-bg)] border-[var(--tag-rules-border)] text-[var(--tag-rules-ink)]",
+  ochre: "bg-[var(--m1-accent-soft)] border-[rgba(199,99,59,0.45)] text-[#D98462]",
+  sage: "bg-[var(--m2-accent-soft)] border-[rgba(104,152,130,0.45)] text-[#8AB7A3]",
+  pass: "bg-[rgba(104,152,130,0.10)] border-[rgba(104,152,130,0.40)] text-[#8AB7A3]",
+  loss: "bg-[rgba(184,92,84,0.10)] border-[rgba(184,92,84,0.40)] text-[#D48780]",
+  neutral: "bg-transparent border-[var(--border-strong)] text-[var(--ink-secondary)]",
 };
 
 export function Badge({
@@ -41,58 +38,52 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-[0.08em] whitespace-nowrap ${BADGE_CLASSES[tone]} ${className}`}
+      className={`inline-flex items-center rounded-[2px] border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.06em] whitespace-nowrap leading-none ${BADGE_CLASSES[tone]} ${className}`}
     >
       {children}
     </span>
   );
 }
 
-// >>> Oversized light KPI tile with minimalist dot-matrix micro-visual
-export function MetricTile({
+// >>> Clean select wrapper (replaces oversized native browser chevrons)
+export function CleanSelect({
+  id,
   value,
-  label,
-  sublabel,
-  accentColor = "rgba(244,244,241,0.55)",
-  fillRatio = 0.72,
+  onChange,
+  options,
+  focusClass = "focus:border-[#C7633B]",
+  className = "",
 }: {
-  value: string;
-  label: string;
-  sublabel: string;
-  accentColor?: string;
-  fillRatio?: number;
+  id?: string;
+  value: string | number;
+  onChange: (value: string) => void;
+  options: Array<{ value: string | number; label: string }>;
+  focusClass?: string;
+  className?: string;
 }) {
-  const totalDots = 24;
-  const activeCount = Math.max(1, Math.min(totalDots, Math.round(fillRatio * totalDots)));
   return (
-    <div className="surface-obsidian rounded-2xl p-5 flex flex-col justify-between gap-4">
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[11px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
-          {label}
-        </span>
-        <span className="font-mono-tabular text-3xl sm:text-4xl font-light text-[var(--ink-primary)] tracking-tight">
-          {value}
-        </span>
-      </div>
-      <div className="flex flex-col gap-2">
-        <div className="grid grid-cols-12 gap-1" aria-hidden="true">
-          {Array.from({ length: totalDots }).map((_, i) => (
-            <span
-              key={i}
-              className="h-1.5 w-1.5 rounded-full"
-              style={{
-                backgroundColor: i < activeCount ? accentColor : "rgba(255,255,255,0.08)",
-              }}
-            />
-          ))}
-        </div>
-        <span className="text-xs text-[var(--ink-secondary)] leading-snug">{sublabel}</span>
-      </div>
+    <div className={`relative ${className}`}>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={`w-full appearance-none rounded-[3px] border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] pl-2.5 pr-8 py-2 text-xs text-[var(--ink-primary)] focus:outline-none transition-colors cursor-pointer ${focusClass}`}
+      >
+        {options.map((opt) => (
+          <option key={String(opt.value)} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        className="pointer-events-none h-3.5 w-3.5 text-[var(--ink-muted)] absolute right-2.5 top-1/2 -translate-y-1/2"
+        strokeWidth={1.75}
+      />
     </div>
   );
 }
 
-// >>> Smoked-glass Recharts tooltip
+// >>> Matte Recharts tooltip
 export interface ChartTooltipEntry {
   name?: string;
   value?: number | string;
@@ -115,15 +106,9 @@ export function SmokedChartTooltip({
 }) {
   if (!active || !payload || payload.length === 0) return null;
   return (
-    <div
-      className="rounded-xl px-3.5 py-2.5 text-xs shadow-2xl"
-      style={{
-        backgroundColor: "#0E0F11",
-        border: "1px solid rgba(255,255,255,0.14)",
-      }}
-    >
+    <div className="rounded-[3px] border border-[var(--border-strong)] bg-[#0E1013] px-3 py-2 text-xs shadow-xl">
       {label !== undefined && (
-        <div className="mb-1.5 font-mono-tabular text-[11px] uppercase tracking-[0.06em] text-[var(--ink-muted)]">
+        <div className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--ink-muted)]">
           {labelPrefix}
           {label}
         </div>
@@ -141,8 +126,8 @@ export function SmokedChartTooltip({
             <div key={`${name}-${idx}`} className="flex items-center justify-between gap-4">
               <span className="flex items-center gap-1.5 text-[var(--ink-secondary)]">
                 <span
-                  className="h-2 w-2 rounded-full shrink-0"
-                  style={{ backgroundColor: entry.color ?? "#F4F4F1" }}
+                  className="h-1.5 w-3 shrink-0"
+                  style={{ backgroundColor: entry.color ?? "#ECEBE6" }}
                 />
                 {name}
               </span>

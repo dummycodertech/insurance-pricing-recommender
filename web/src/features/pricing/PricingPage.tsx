@@ -9,7 +9,7 @@ import { SimulatedMarketLab } from "./SimulatedMarketLab";
 type PricingTab = "quote" | "market" | "diagnostics";
 
 const TABS: Array<{ key: PricingTab; label: string }> = [
-  { key: "quote", label: "Live Quote" },
+  { key: "quote", label: "Quote Workbench" },
   { key: "market", label: "Simulated Market" },
   { key: "diagnostics", label: "Model Diagnostics" },
 ];
@@ -21,20 +21,19 @@ export function PricingPage() {
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge tone="ember">Module 1 · France · freMTPL2</Badge>
-          <Badge tone="simulated">Simulated Demand</Badge>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="text-xs text-[#8A8F99]">Module 01 · freMTPL2 (France)</span>
+          <Badge tone="simulated">SIMULATED</Badge>
         </div>
-        <h1 className="font-display text-4xl sm:text-6xl text-[var(--ink-primary)]">
+        <h1 className="font-display text-3xl sm:text-5xl font-normal text-[#ECEBE6]">
           Motor Pricing &amp; Simulated Market
         </h1>
-        <p className="max-w-2xl text-sm text-[var(--ink-secondary)] leading-relaxed">
-          Claims data is real French motor third-party liability experience (
-          <code className="font-mono-tabular">freMTPL2</code>). Customer price elasticity and
-          market choice probabilities are <strong className="text-[#FBBF24]">simulated</strong>.
+        <p className="max-w-2xl text-sm text-[#8A8F99] leading-relaxed">
+          Claim counts and amounts come from French motor third-party liability experience
+          (freMTPL2). Customer price elasticity and insurer choice probabilities are simulated.
         </p>
 
-        <div className="pt-2 flex flex-wrap gap-1.5">
+        <div className="mt-2 flex gap-6 border-b border-[#1F2329] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {TABS.map((item) => {
             const active = tab === item.key;
             return (
@@ -42,20 +41,18 @@ export function PricingPage() {
                 key={item.key}
                 type="button"
                 onClick={() => setTab(item.key)}
-                className={`relative rounded-full px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                  active
-                    ? "text-[#070808]"
-                    : "border border-white/[0.1] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                className={`relative pb-2.5 text-[13px] whitespace-nowrap transition-colors cursor-pointer ${
+                  active ? "text-[#ECEBE6] font-medium" : "text-[#8A8F99] hover:text-[#ECEBE6]"
                 }`}
               >
+                {item.label}
                 {active && (
                   <motion.span
-                    layoutId="pricing-tab-pill"
-                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                    className="absolute inset-0 rounded-full bg-[var(--m1-accent)]"
+                    layoutId="pricing-tab-underline"
+                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#C7633B]"
                   />
                 )}
-                <span className="relative z-10">{item.label}</span>
               </button>
             );
           })}
@@ -66,15 +63,13 @@ export function PricingPage() {
 
       {tab !== "quote" && loading && (
         <Card>
-          <p className="text-xs font-mono-tabular text-[var(--ink-muted)]">
-            Loading committed results artifact...
-          </p>
+          <p className="text-xs text-[#666C77]">Loading committed results artifact...</p>
         </Card>
       )}
 
       {tab !== "quote" && error && (
         <Card>
-          <p className="text-xs font-mono-tabular text-[var(--status-loss)]">{error}</p>
+          <p className="text-xs text-[#D48780]">{error}</p>
         </Card>
       )}
 

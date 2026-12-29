@@ -16,7 +16,7 @@
     overflow-x: hidden;
   }
 
-  /* >>> Custom dark obsidian scrollbars */
+  /* >>> Custom thin obsidian scrollbars */
   * {
     scrollbar-width: thin;
     scrollbar-color: #23262b transparent;
@@ -33,19 +33,20 @@
 
   *::-webkit-scrollbar-thumb {
     background-color: #23262b;
-    border-radius: 9999px;
+    border-radius: 2px;
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background-color: #343840;
+    background-color: #343942;
   }
 }
 
 /* >>> Typography helpers */
 .font-display {
   font-family: var(--font-display);
+  font-optical-sizing: auto;
   letter-spacing: -0.02em;
-  line-height: 1.05;
+  line-height: 1.08;
 }
 
 .font-mono-tabular {
@@ -53,96 +54,52 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* >>> Ambient backdrops (strictly hero & two overview insight cards) */
-.insight-mesh-ember {
-  background:
-    linear-gradient(180deg, rgba(7, 8, 8, 0.56) 0%, rgba(7, 8, 8, 0.14) 42%, rgba(7, 8, 8, 0.80) 100%),
-    radial-gradient(110% 95% at 15% 15%, rgba(243, 194, 122, 0.58) 0%, rgba(243, 194, 122, 0.18) 30%, transparent 62%),
-    radial-gradient(120% 100% at 88% 22%, var(--m1-glow-a) 0%, rgba(217, 93, 30, 0.45) 36%, transparent 68%),
-    radial-gradient(110% 110% at 50% 95%, var(--m1-glow-b) 0%, rgba(14, 15, 17, 0.94) 72%),
-    #0e0f11;
-}
-
-.insight-mesh-olive {
-  background:
-    linear-gradient(180deg, rgba(7, 8, 8, 0.58) 0%, rgba(7, 8, 8, 0.14) 42%, rgba(7, 8, 8, 0.82) 100%),
-    radial-gradient(105% 90% at 18% 18%, rgba(230, 240, 153, 0.50) 0%, rgba(230, 240, 153, 0.16) 28%, transparent 58%),
-    radial-gradient(120% 105% at 86% 24%, var(--m2-glow-a) 0%, rgba(181, 199, 56, 0.38) 34%, transparent 66%),
-    radial-gradient(115% 110% at 48% 96%, var(--m2-glow-b) 0%, rgba(14, 15, 17, 0.95) 72%),
-    #0e0f11;
-}
-
-.noise-grain {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
-  opacity: 0.06;
-  pointer-events: none;
-}
-
-@keyframes drift-glow {
-  0%,
-  100% {
-    transform: translate3d(0%, 0%, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(4%, -3%, 0) scale(1.06);
-  }
-}
-
-.mesh-drift {
-  animation: drift-glow 16s ease-in-out infinite;
-}
-
-.scroll-fade-bottom {
-  mask-image: linear-gradient(to bottom, black 82%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, black 82%, transparent 100%);
-}
-
-/* >>> Smoked obsidian surfaces */
-.surface-obsidian {
+/* >>> Matte structural surfaces (sharp architectural corners) */
+.surface-panel {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
+  border-radius: 4px;
 }
 
 .surface-elevated {
   background-color: var(--bg-surface-elevated);
   border: 1px solid var(--border-subtle);
+  border-radius: 3px;
 }
 
-.surface-pill {
-  background-color: rgba(14, 15, 17, 0.82);
-  border: 1px solid var(--border-subtle);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
-
-/* >>> Range sliders (Ember accent inside Pricing workbench) */
-input[type="range"].slider-ember {
+/* >>> Clean range slider (Motor Pricing) */
+input[type="range"].slider-ochre {
   -webkit-appearance: none;
   appearance: none;
-  height: 4px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.14);
+  height: 2px;
+  border-radius: 1px;
+  background: #272c34;
   outline: none;
 }
 
-input[type="range"].slider-ember::-webkit-slider-thumb {
+input[type="range"].slider-ochre::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 9999px;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
   background: var(--m1-accent);
-  border: 2px solid #070808;
+  border: 1px solid #0a0b0d;
   cursor: pointer;
 }
 
-input[type="range"].slider-ember::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border-radius: 9999px;
+input[type="range"].slider-ochre::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
   background: var(--m1-accent);
-  border: 2px solid #070808;
+  border: 1px solid #0a0b0d;
   cursor: pointer;
+}
+
+.scroll-fade-bottom {
+  mask-image: linear-gradient(to bottom, black 84%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black 84%, transparent 100%);
 }
 
 /* >>> Reduced motion respect */

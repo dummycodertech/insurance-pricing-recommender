@@ -9,7 +9,7 @@ type RecommenderTab = "studio" | "benchmark";
 
 const TABS: Array<{ key: RecommenderTab; label: string }> = [
   { key: "studio", label: "Interactive Studio" },
-  { key: "benchmark", label: "Benchmark & D-022" },
+  { key: "benchmark", label: "Offline Benchmark & D-022" },
 ];
 
 export function RecommenderPage() {
@@ -19,22 +19,21 @@ export function RecommenderPage() {
   return (
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge tone="olive">Module 2 · Netherlands · CoIL 2000</Badge>
-          <Badge tone="rules">UCI id 125 · Non-commercial</Badge>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="text-xs text-[#8A8F99]">Module 02 · CoIL 2000 (Netherlands)</span>
+          <Badge tone="rules">UCI ID 125 · NON-COMMERCIAL</Badge>
         </div>
-        <h1 className="font-display text-4xl sm:text-6xl text-[var(--ink-primary)]">
+        <h1 className="font-display text-3xl sm:text-5xl font-normal text-[#ECEBE6]">
           Dutch Product Recommender
         </h1>
-        <p className="max-w-2xl text-sm text-[var(--ink-secondary)] leading-relaxed">
-          Suggests unheld policy types from current holdings via a{" "}
-          <code className="font-mono-tabular">22x22</code>{" "}
-          <code className="font-mono-tabular">EASE</code> matrix, or falls back to deterministic
-          cold-start rules (<strong className="text-[#CBD5E1]">rules, not ML</strong>) when no
-          holdings are selected. Isolated dataset, country, and catalog.
+        <p className="max-w-2xl text-sm text-[#8A8F99] leading-relaxed">
+          Ranks unheld policy types from current holdings using a{" "}
+          <span className="font-mono-tabular text-[#ECEBE6]">22×22</span> EASE matrix, or falls
+          back to deterministic cold-start rules (<strong className="text-[#C9C6BE]">rules, not ML</strong>)
+          when no holdings are selected.
         </p>
 
-        <div className="pt-2 flex flex-wrap gap-1.5">
+        <div className="mt-2 flex gap-6 border-b border-[#1F2329] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {TABS.map((item) => {
             const active = tab === item.key;
             return (
@@ -42,20 +41,18 @@ export function RecommenderPage() {
                 key={item.key}
                 type="button"
                 onClick={() => setTab(item.key)}
-                className={`relative rounded-full px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                  active
-                    ? "text-[#070808]"
-                    : "border border-white/[0.1] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                className={`relative pb-2.5 text-[13px] whitespace-nowrap transition-colors cursor-pointer ${
+                  active ? "text-[#ECEBE6] font-medium" : "text-[#8A8F99] hover:text-[#ECEBE6]"
                 }`}
               >
+                {item.label}
                 {active && (
                   <motion.span
-                    layoutId="rec-tab-pill"
-                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                    className="absolute inset-0 rounded-full bg-[var(--m2-accent)]"
+                    layoutId="rec-tab-underline"
+                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#689882]"
                   />
                 )}
-                <span className="relative z-10">{item.label}</span>
               </button>
             );
           })}
@@ -66,15 +63,13 @@ export function RecommenderPage() {
 
       {tab === "benchmark" && loading && (
         <Card>
-          <p className="text-xs font-mono-tabular text-[var(--ink-muted)]">
-            Loading committed results artifact...
-          </p>
+          <p className="text-xs text-[#666C77]">Loading committed results artifact...</p>
         </Card>
       )}
 
       {tab === "benchmark" && error && (
         <Card>
-          <p className="text-xs font-mono-tabular text-[var(--status-loss)]">{error}</p>
+          <p className="text-xs text-[#D48780]">{error}</p>
         </Card>
       )}
 
