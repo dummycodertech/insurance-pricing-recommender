@@ -26,8 +26,10 @@ float ridgeWave(float x, float z, float t) {
   float w2 = sin(x * 2.35 - z * 1.65 - t * 0.65 + sin(z * 1.9) * 0.8) * 0.11;
   float w3 = cos(x * 0.72 + z * 3.40 + t * 0.42) * 0.13;
   float curl = sin(x * 3.40 + cos(z * 2.6 + t * 0.5) * 1.40 + t * 0.36) * 0.045;
-  float hillL = exp(-pow((x + 1.15 - sin(z * 0.7 + t * 0.25) * 0.35) * 0.62, 2.0)) * 0.34;
-  float hillR = exp(-pow((x - 1.25 + cos(z * 0.8 - t * 0.22) * 0.32) * 0.60, 2.0)) * 0.30;
+  float dl = (x + 1.15 - sin(z * 0.7 + t * 0.25) * 0.35) * 0.62;
+  float dr = (x - 1.25 + cos(z * 0.8 - t * 0.22) * 0.32) * 0.60;
+  float hillL = exp(-(dl * dl)) * 0.34;
+  float hillR = exp(-(dr * dr)) * 0.30;
   return w1 + w2 + w3 + curl + hillL + hillR;
 }
 
@@ -52,7 +54,7 @@ void main() {
   float fov = 1.22;
   float persp = fov / max(zCam, 0.35);
 
-  float horizonY = mix(0.32, 0.50, step(0.5, uMode));
+  float horizonY = mix(0.44, 0.50, step(0.5, uMode));
   float px = (x + shiftX) * persp / 1.28;
   float py = (y + x * tilt - camY) * persp + horizonY;
 
@@ -106,14 +108,17 @@ void main() {
     peak = olivePeak;
   }
 
-  // Bright warm specular crest highlights where wave height peaks
-  col = mix(col, peak, pow(vCrest, 1.45) * pow(vRibbon, 1.2) * 0.88);
+  // Bright warm specular crest highlights where wave height peaks (NaN-safe pow)
+  float cSafe = max(vCrest, 0.0001);
+  float rSafe = max(vRibbon, 0.0001);
+  float dSafe = max(vDepth, 0.0001);
+  col = mix(col, peak, pow(cSafe, 1.45) * pow(rSafe, 1.2) * 0.88);
 
   // Additive optical glow attenuation + luminous ridge line boost
-  float skirtGlow = pow(vRibbon, 2.2) * 0.24;
-  float crestLine = smoothstep(0.86, 1.0, vRibbon) * 0.65;
-  float depthAtten = mix(0.22, 1.0, pow(vDepth, 0.9));
-  float modeGain = uMode < 0.5 ? 0.14 : 0.11;
+  float skirtGlow = pow(rSafe, 2.2) * 0.26;
+  float crestLine = smoothstep(0.86, 1.0, vRibbon) * 0.72;
+  float depthAtten = mix(0.24, 1.0, pow(dSafe, 0.9));
+  float modeGain = uMode < 0.5 ? 0.17 : 0.13;
   float alpha = (skirtGlow + crestLine) * depthAtten * (0.48 + 0.52 * vCrest) * vEdge * modeGain;
 
   fragColor = vec4(col, alpha);
@@ -376,7 +381,7 @@ export function VolumetricWaves({
           }}
         />
       ) : (
-        <canvas ref={canvasRef} className="h-full w-full" />
+        <canvas ref={canvasRef} className="block h-full w-full" />
       )}
       {/* Bottom seam fade cleanly into solid #08090B */}
       <div
