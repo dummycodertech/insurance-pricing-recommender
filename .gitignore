@@ -1,0 +1,40 @@
+# >>> Raw and processed data (never commit raw rows)
+data/raw/
+data/processed/
+*.parquet
+*.csv
+*.arff
+*.zip
+*.tsv
+!data/README.md
+
+# >>> MLflow local tracking store
+mlruns/
+mlartifacts/
+mlflow.db
+*.sqlite
+*.sqlite3
+
+# >>> Python and tooling
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# >>> Secrets and environment
+.env
+.env.*
+!.env.example
+
+# >>> OS and editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # >>> ML package lint, format, and unit tests (no raw data)
+  ml:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install locked ML dependencies
+        run: uv sync --directory ml --extra dev --locked
+
+      - name: Run ruff lint
+        run: uv run --directory ml ruff check src tests
+
+      - name: Run ruff format check
+        run: uv run --directory ml ruff format --check src tests
+
+      - name: Run unit tests
+        run: uv run --directory ml pytest
+
+  # >>> Web runtime dependency isolation check
+  web-deps:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install web requirements only
+        run: python -m pip install --no-cache-dir -r web/requirements.txt
+
+      - name: Verify allowed imports and absence of training packages
+        run: |
+          python -c "
+          import importlib.util
+          import fastapi
+          import numpy
+          forbidden = [
+              'duckdb',
+              'huggingface_hub',
+              'lightgbm',
+              'mlflow',
+              'pandas',
+              'pyarrow',
+              'scipy',
+              'shap',
+              'sklearn',
+              'statsmodels',
+          ]
+          present = [name for name in forbidden if importlib.util.find_spec(name) is not None]
+          assert not present, f'Forbidden training packages installed in web env: {present}'
+          print('web-deps check passed')
+          "
