@@ -12,7 +12,6 @@ precision highp float;
 in vec3 aData;
 uniform float uTime;
 uniform vec2 uMouse;
-uniform float uAspect;
 uniform float uMode; // 0.0 hero, 1.0 pricing, 2.0 recommender
 
 out float vU;
@@ -21,15 +20,15 @@ out float vCrest;
 out float vEdge;
 out float vRibbon;
 
-// Smooth pseudo-curl 2D ridge displacement
+// Smooth multi-octave traveling ridge displacement
 float ridgeWave(float x, float z, float t) {
-  float w1 = sin(x * 1.95 + z * 2.45 + t * 0.92) * 0.16;
-  float w2 = sin(x * 3.85 - z * 1.90 - t * 0.68 + sin(z * 2.1) * 0.7) * 0.075;
-  float w3 = cos(x * 1.15 + z * 4.20 + t * 0.44) * 0.095;
-  float curl = sin(x * 5.20 + cos(z * 3.1 + t * 0.5) * 1.35 + t * 0.35) * 0.028;
-  float swellA = exp(-pow((x + 0.55 - sin(z * 0.9 + t * 0.25) * 0.22) * 0.85, 2.0)) * 0.22;
-  float swellB = exp(-pow((x - 0.68 + cos(z * 1.1 - t * 0.22) * 0.18) * 0.92, 2.0)) * 0.19;
-  return w1 + w2 + w3 + curl + swellA + swellB;
+  float w1 = sin(x * 1.15 + z * 2.10 + t * 0.90) * 0.22;
+  float w2 = sin(x * 2.35 - z * 1.65 - t * 0.65 + sin(z * 1.9) * 0.8) * 0.11;
+  float w3 = cos(x * 0.72 + z * 3.40 + t * 0.42) * 0.13;
+  float curl = sin(x * 3.40 + cos(z * 2.6 + t * 0.5) * 1.40 + t * 0.36) * 0.045;
+  float hillL = exp(-pow((x + 1.15 - sin(z * 0.7 + t * 0.25) * 0.35) * 0.62, 2.0)) * 0.34;
+  float hillR = exp(-pow((x - 1.25 + cos(z * 0.8 - t * 0.22) * 0.32) * 0.60, 2.0)) * 0.30;
+  return w1 + w2 + w3 + curl + hillL + hillR;
 }
 
 void main() {
@@ -37,35 +36,30 @@ void main() {
   float zNorm = aData.y; // 0 = foreground, 1 = far background
   float ribbon = aData.z; // 1 = crest line, 0 = soft lower skirt
 
-  float x = (u * 2.0 - 1.0) * 1.72;
-  float z = mix(0.18, 2.55, zNorm);
-  float t = uTime * 0.42;
+  float x = (u * 2.0 - 1.0) * 4.40;
+  float z = mix(0.20, 2.55, zNorm);
+  float t = uTime * 0.44;
 
-  float h = ridgeWave(x, z, t) * (0.62 + 0.52 * (1.0 - zNorm));
-  // Lower ribbon skirt creates dense volumetric shading across valleys
-  float skirtDrop = (1.0 - ribbon) * mix(0.085, 0.045, zNorm);
+  float h = ridgeWave(x, z, t) * (0.72 + 0.36 * (1.0 - zNorm));
+  float skirtDrop = (1.0 - ribbon) * mix(0.16, 0.08, zNorm);
   float y = h - skirtDrop;
 
-  // Spring-damped cursor elevation & tilt parallax
-  float pitch = mix(-0.30, -0.22, step(0.5, uMode)) + (uMouse.y - 0.5) * 0.10;
-  float tilt = (uMouse.x - 0.5) * 0.08;
-  float shiftX = (uMouse.x - 0.5) * 0.16;
+  // Spring-damped cursor elevation & gentle tilt parallax
+  float camY = mix(0.72, 0.56, step(0.5, uMode)) + (uMouse.y - 0.5) * 0.22;
+  float tilt = (uMouse.x - 0.5) * 0.06;
+  float shiftX = (uMouse.x - 0.5) * 0.32;
+  float zCam = z + 0.85;
+  float fov = 1.22;
+  float persp = fov / max(zCam, 0.35);
 
-  float cy = y - mix(0.16, 0.08, step(0.5, uMode)) + x * tilt;
-  float cz = z + 0.88;
-
-  float ry = cy * cos(pitch) - cz * sin(pitch);
-  float rz = cy * sin(pitch) + cz * cos(pitch);
-  float persp = 1.48 / max(rz, 0.24);
-
-  float px = (x + shiftX) * persp / max(uAspect * 0.58, 0.72);
-  float pyBase = mix(-0.10, -0.02, step(0.5, uMode));
-  float py = (ry + 0.18) * persp + pyBase;
+  float horizonY = mix(0.32, 0.50, step(0.5, uMode));
+  float px = (x + shiftX) * persp / 1.28;
+  float py = (y + x * tilt - camY) * persp + horizonY;
 
   vU = u;
   vDepth = 1.0 - zNorm;
-  vCrest = smoothstep(0.10, 0.42, h);
-  vEdge = smoothstep(0.0, 0.11, u) * smoothstep(1.0, 0.89, u);
+  vCrest = smoothstep(0.08, 0.56, h);
+  vEdge = smoothstep(0.0, 0.08, u) * smoothstep(1.0, 0.92, u);
   vRibbon = ribbon;
   gl_Position = vec4(px, py, 0.0, 1.0);
 }
@@ -113,13 +107,14 @@ void main() {
   }
 
   // Bright warm specular crest highlights where wave height peaks
-  col = mix(col, peak, pow(vCrest, 1.8) * pow(vRibbon, 1.4) * 0.78);
+  col = mix(col, peak, pow(vCrest, 1.45) * pow(vRibbon, 1.2) * 0.88);
 
-  // Additive optical glow attenuation (bright crest, soft fading skirt)
-  float ribbonAlpha = pow(vRibbon, 2.3);
-  float depthAtten = mix(0.20, 1.0, pow(vDepth, 0.85));
-  float modeGain = uMode < 0.5 ? 0.145 : 0.115;
-  float alpha = ribbonAlpha * depthAtten * (0.52 + 0.48 * vCrest) * vEdge * modeGain;
+  // Additive optical glow attenuation + luminous ridge line boost
+  float skirtGlow = pow(vRibbon, 2.2) * 0.24;
+  float crestLine = smoothstep(0.86, 1.0, vRibbon) * 0.65;
+  float depthAtten = mix(0.22, 1.0, pow(vDepth, 0.9));
+  float modeGain = uMode < 0.5 ? 0.14 : 0.11;
+  float alpha = (skirtGlow + crestLine) * depthAtten * (0.48 + 0.52 * vCrest) * vEdge * modeGain;
 
   fragColor = vec4(col, alpha);
 }
@@ -159,7 +154,7 @@ export function VolumetricWaves({
     let gl: WebGL2RenderingContext | null = null;
     try {
       gl = canvas.getContext("webgl2", {
-        alpha: true,
+        alpha: false,
         antialias: true,
         depth: false,
         stencil: false,
@@ -221,7 +216,6 @@ export function VolumetricWaves({
 
     const uTime = gl.getUniformLocation(prog, "uTime");
     const uMouse = gl.getUniformLocation(prog, "uMouse");
-    const uAspect = gl.getUniformLocation(prog, "uAspect");
     const uMode = gl.getUniformLocation(prog, "uMode");
 
     // Additive luminous glow blending
@@ -261,12 +255,11 @@ export function VolumetricWaves({
         mouse.y += mouse.vy * dt;
       }
 
-      gl.clearColor(0, 0, 0, 0);
+      gl.clearColor(0.031, 0.035, 0.043, 1.0); // #08090B
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(prog);
       gl.uniform1f(uTime, elapsed);
       gl.uniform2f(uMouse, mouse.x, mouse.y);
-      gl.uniform1f(uAspect, canvas.width / Math.max(canvas.height, 1));
       gl.uniform1f(uMode, modeVal);
 
       for (let s = 0; s < STRANDS; s++) {
@@ -391,8 +384,8 @@ export function VolumetricWaves({
         style={{
           background:
             variant === "hero"
-              ? "linear-gradient(180deg, rgba(8,9,11,0.46) 0%, rgba(8,9,11,0.04) 36%, rgba(8,9,11,0.48) 76%, #08090B 100%)"
-              : "linear-gradient(180deg, rgba(8,9,11,0.18) 0%, rgba(8,9,11,0.32) 58%, #08090B 100%)",
+              ? "linear-gradient(180deg, rgba(8,9,11,0.34) 0%, rgba(8,9,11,0.0) 26%, rgba(8,9,11,0.12) 68%, #08090B 100%)"
+              : "linear-gradient(180deg, rgba(8,9,11,0.14) 0%, rgba(8,9,11,0.18) 54%, #08090B 100%)",
         }}
       />
     </div>
