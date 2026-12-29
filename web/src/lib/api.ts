@@ -95,10 +95,14 @@ export interface QuoteResponse {
   insurer_b_lgbm: QuoteInsurerOutput;
 }
 
-export function fetchQuote(payload: QuotePayload): Promise<QuoteResponse> {
+export function fetchQuote(
+  payload: QuotePayload,
+  signal?: AbortSignal,
+): Promise<QuoteResponse> {
   return requestJson<QuoteResponse>("/api/quote", {
     method: "POST",
     body: JSON.stringify(payload),
+    signal,
   });
 }
 

@@ -1,19 +1,31 @@
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { ShieldCheck } from "lucide-react";
 import {
   CartesianGrid,
+  Legend,
   Line,
   LineChart,
+  ReferenceArea,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+import { AnimatedNumber } from "../../components/AnimatedNumber";
 import { Badge, Card, SmokedChartTooltip } from "../../components/Primitives";
 import type { MarketRun, ResultsArtifact } from "../../lib/artifacts";
 import { formatCi, formatFixed, formatPct, formatSigned, formatSignedPp } from "../../lib/format";
 import { formatEurMillions } from "./format";
+
+function displayInsurerLabel(raw: string): string {
+  if (raw === "glm") return "GLM";
+  if (raw === "lgbm") return "LightGBM";
+  if (raw === "lgbm_freq_glm_sev") return "Hybrid";
+  if (raw === "glm_int") return "GLM + 5 Int";
+  return raw;
+}
 
 type RegimeKey = "beta_2" | "beta_5" | "beta_10" | "beta_20" | "cheapest_wins";
 type PairingKey = "primary" | "hybrid" | "glm_int" | "clean_block";
@@ -63,6 +75,16 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
     };
   });
 
+  const activeRegimeShort = REGIMES.find((r) => r.key === regime)?.short ?? "β=5*";
+  const allLrVals = chartData.flatMap((d) => [d.lrA, d.lrB]);
+  const lrMinRaw = Math.min(100, ...allLrVals);
+  const lrMaxRaw = Math.max(100, ...allLrVals);
+  const lrPad = Math.max(4, Math.ceil((lrMaxRaw - lrMinRaw) * 0.16));
+  const lrDomainMin = Math.floor(lrMinRaw - lrPad);
+  const lrDomainMax = Math.ceil(lrMaxRaw + lrPad);
+  const labelA = displayInsurerLabel(activeRun.insurer_a);
+  const labelB = displayInsurerLabel(activeRun.insurer_b);
+
   const identicalErr = p4.controls_summary.identical_beta5.lr_a_minus_lr_b;
   const identicalShareErr = Math.abs(
     p4.controls_summary.identical_beta5.insurer_a.exposure_share - 0.5,
@@ -88,63 +110,90 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
       <Card className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">
-            {PAIRINGS.map((p) => (
-              <button
-                key={p.key}
-                type="button"
-                onClick={() => setPairing(p.key)}
-                className={`rounded-full border px-3 py-1.5 text-xs transition-colors cursor-pointer ${
-                  pairing === p.key
-                    ? "border-[rgba(232,106,44,0.5)] bg-[var(--m1-accent-soft)] text-[#F7A47B]"
-                    : "border-white/[0.1] bg-white/[0.02] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
+            {PAIRINGS.map((p) => {
+              const active = pairing === p.key;
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  onClick={() => setPairing(p.key)}
+                  className={`relative rounded-full px-3 py-1.5 text-xs transition-colors cursor-pointer ${
+                    active
+                      ? "text-[#F7A47B]"
+                      : "border border-white/[0.1] bg-white/[0.02] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="market-pairing-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 rounded-full border border-[rgba(232,106,44,0.5)] bg-[var(--m1-accent-soft)]"
+                    />
+                  )}
+                  <span className="relative z-10">{p.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           <div className="inline-flex rounded-full border border-white/[0.1] bg-[var(--bg-surface-elevated)] p-0.5 text-[11px]">
-            <button
-              type="button"
-              onClick={() => setBasis("capped")}
-              className={`rounded-full px-3 py-1 transition-colors cursor-pointer ${
-                basis === "capped"
-                  ? "bg-white/[0.14] text-[var(--ink-primary)]"
-                  : "text-[var(--ink-muted)] hover:text-[var(--ink-secondary)]"
-              }`}
-            >
-              Capped (Primary)
-            </button>
-            <button
-              type="button"
-              onClick={() => setBasis("uncapped_same_prices")}
-              className={`rounded-full px-3 py-1 transition-colors cursor-pointer ${
-                basis === "uncapped_same_prices"
-                  ? "bg-white/[0.14] text-[var(--ink-primary)]"
-                  : "text-[var(--ink-muted)] hover:text-[var(--ink-secondary)]"
-              }`}
-            >
-              Uncapped (Secondary)
-            </button>
+            {(
+              [
+                ["capped", "Capped (Primary)"],
+                ["uncapped_same_prices", "Uncapped (Secondary)"],
+              ] as Array<[BasisKey, string]>
+            ).map(([bKey, bLabel]) => {
+              const active = basis === bKey;
+              return (
+                <button
+                  key={bKey}
+                  type="button"
+                  onClick={() => setBasis(bKey)}
+                  className={`relative rounded-full px-3 py-1 transition-colors cursor-pointer ${
+                    active
+                      ? "text-[var(--ink-primary)]"
+                      : "text-[var(--ink-muted)] hover:text-[var(--ink-secondary)]"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="market-basis-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 rounded-full bg-white/[0.14]"
+                    />
+                  )}
+                  <span className="relative z-10">{bLabel}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] pt-3">
-          {REGIMES.map((r) => (
-            <button
-              key={r.key}
-              type="button"
-              onClick={() => setRegime(r.key)}
-              className={`rounded-full px-3 py-1.5 text-xs font-mono-tabular transition-colors cursor-pointer ${
-                regime === r.key
-                  ? "bg-[var(--m1-accent)] text-[#070808] font-medium"
-                  : "border border-white/[0.08] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-              }`}
-            >
-              {r.label}
-            </button>
-          ))}
+          {REGIMES.map((r) => {
+            const active = regime === r.key;
+            return (
+              <button
+                key={r.key}
+                type="button"
+                onClick={() => setRegime(r.key)}
+                className={`relative rounded-full px-3 py-1.5 text-xs font-mono-tabular transition-colors cursor-pointer ${
+                  active
+                    ? "text-[#070808] font-medium"
+                    : "border border-white/[0.08] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="market-regime-pill"
+                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                    className="absolute inset-0 rounded-full bg-[var(--m1-accent)]"
+                  />
+                )}
+                <span className="relative z-10">{r.label}</span>
+              </button>
+            );
+          })}
         </div>
       </Card>
 
@@ -155,7 +204,10 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
             B Exposure Share
           </div>
           <div className="font-mono-tabular text-2xl font-light text-[var(--ink-primary)] mt-1">
-            {formatPct(activeSlice.insurer_b.exposure_share, 2)}
+            <AnimatedNumber
+              value={activeSlice.insurer_b.exposure_share}
+              format={(n) => formatPct(n, 2)}
+            />
           </div>
           <div className="text-[10px] text-[var(--ink-muted)] mt-1 font-mono-tabular">
             scale_b = {activeRun.scale_b.toFixed(4)}
@@ -163,24 +215,36 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
         </Card>
         <Card className="p-4">
           <div className="text-[10px] uppercase tracking-[0.08em] text-[var(--m1-series-glm)]">
-            LR_A ({activeRun.insurer_a})
+            LR_A ({labelA})
           </div>
           <div className="font-mono-tabular text-2xl font-light text-[var(--ink-primary)] mt-1">
-            {formatFixed(activeSlice.insurer_a.loss_ratio, 4)}
+            <AnimatedNumber
+              value={activeSlice.insurer_a.loss_ratio}
+              format={(n) => formatFixed(n, 4)}
+            />
           </div>
           <div className="text-[10px] text-[var(--ink-muted)] mt-1 font-mono-tabular">
-            {formatEurMillions(activeSlice.insurer_a.underwriting_profit)}
+            <AnimatedNumber
+              value={activeSlice.insurer_a.underwriting_profit}
+              format={formatEurMillions}
+            />
           </div>
         </Card>
         <Card className="p-4">
           <div className="text-[10px] uppercase tracking-[0.08em] text-[var(--m1-accent)]">
-            LR_B ({activeRun.insurer_b})
+            LR_B ({labelB})
           </div>
           <div className="font-mono-tabular text-2xl font-light text-[#F7A47B] mt-1">
-            {formatFixed(activeSlice.insurer_b.loss_ratio, 4)}
+            <AnimatedNumber
+              value={activeSlice.insurer_b.loss_ratio}
+              format={(n) => formatFixed(n, 4)}
+            />
           </div>
           <div className="text-[10px] text-[var(--ink-muted)] mt-1 font-mono-tabular">
-            {formatEurMillions(activeSlice.insurer_b.underwriting_profit)}
+            <AnimatedNumber
+              value={activeSlice.insurer_b.underwriting_profit}
+              format={formatEurMillions}
+            />
           </div>
         </Card>
         <Card className="p-4 col-span-2 lg:col-span-2 border-[rgba(232,106,44,0.3)]">
@@ -191,33 +255,45 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
             <span className="text-[10px] text-[var(--ink-muted)]">95% cluster CI</span>
           </div>
           <div className="font-mono-tabular text-2xl font-light text-[var(--ink-primary)] mt-1">
-            {formatSignedPp(activeSlice.lr_a_minus_lr_b, 2)}
+            <AnimatedNumber
+              value={activeSlice.lr_a_minus_lr_b}
+              format={(n) => formatSignedPp(n, 2)}
+            />
           </div>
           <div className="text-[11px] font-mono-tabular text-[var(--ink-secondary)] mt-1">
             {ci ? formatCi(ci.ci_low, ci.ci_high, 4) : "—"} · profit Δ{" "}
-            {formatEurMillions(activeSlice.profit_b_minus_profit_a)}
+            <AnimatedNumber
+              value={activeSlice.profit_b_minus_profit_a}
+              format={formatEurMillions}
+            />
           </div>
         </Card>
       </div>
 
       {/* >>> Two charts: Loss ratio vs Elasticity & Advantage vs Noise Placebo */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
+        <Card className="min-w-0">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div>
               <h3 className="font-display text-xl text-[var(--ink-primary)]">
                 Loss Ratio by Choice Elasticity
               </h3>
               <p className="text-xs text-[var(--ink-muted)]">
-                100% dashed rule marks underwriting breakeven (simulated demand)
+                100% breakeven line · shaded loss zone above 100% (simulated)
               </p>
             </div>
             <Badge tone="simulated">Simulated</Badge>
           </div>
-          <div className="h-[270px] w-full">
+          <div className="h-[280px] w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 10, right: 16, left: 0, bottom: 4 }}>
+              <LineChart data={chartData} margin={{ top: 14, right: 18, left: 0, bottom: 4 }}>
                 <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+                <ReferenceArea
+                  y1={100}
+                  y2={lrDomainMax}
+                  fill="rgba(248,113,113,0.07)"
+                  ifOverflow="extendDomain"
+                />
                 <XAxis
                   dataKey="regime"
                   tick={{ fill: "#A1A3A8", fontSize: 11, fontFamily: "JetBrains Mono" }}
@@ -229,13 +305,25 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
                   tick={{ fill: "#A1A3A8", fontSize: 11, fontFamily: "JetBrains Mono" }}
                   axisLine={false}
                   tickLine={false}
-                  domain={["auto", "auto"]}
+                  domain={[lrDomainMin, lrDomainMax]}
                   width={54}
                 />
                 <ReferenceLine
                   y={100}
-                  stroke="rgba(244,244,241,0.35)"
+                  stroke="rgba(244,244,241,0.45)"
                   strokeDasharray="4 4"
+                  label={{
+                    value: "100% BREAKEVEN",
+                    position: "insideTopRight",
+                    fill: "#CBD5E1",
+                    fontSize: 9,
+                    fontFamily: "JetBrains Mono",
+                  }}
+                />
+                <ReferenceLine
+                  x={activeRegimeShort}
+                  stroke="rgba(232,106,44,0.55)"
+                  strokeDasharray="3 3"
                 />
                 <Tooltip
                   content={
@@ -244,10 +332,14 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
                     />
                   }
                 />
+                <Legend
+                  wrapperStyle={{ fontSize: 11, fontFamily: "JetBrains Mono", color: "#A1A3A8" }}
+                  iconType="plainline"
+                />
                 <Line
                   type="monotone"
                   dataKey="lrA"
-                  name={`Insurer A (${activeRun.insurer_a})`}
+                  name={`Insurer A (${labelA})`}
                   stroke="var(--m1-series-glm)"
                   strokeWidth={2}
                   strokeDasharray="5 4"
@@ -256,7 +348,7 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
                 <Line
                   type="monotone"
                   dataKey="lrB"
-                  name={`Insurer B (${activeRun.insurer_b})`}
+                  name={`Insurer B (${labelB})`}
                   stroke="var(--m1-series-lgbm)"
                   strokeWidth={2.5}
                   dot={{ r: 4, fill: "#E86A2C" }}
@@ -266,7 +358,7 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
           </div>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div>
               <h3 className="font-display text-xl text-[var(--ink-primary)]">
@@ -279,9 +371,9 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
             </div>
             <Badge tone="simulated">Simulated</Badge>
           </div>
-          <div className="h-[270px] w-full">
+          <div className="h-[280px] w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 10, right: 16, left: 0, bottom: 4 }}>
+              <LineChart data={chartData} margin={{ top: 14, right: 18, left: 0, bottom: 4 }}>
                 <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
                 <XAxis
                   dataKey="regime"
@@ -304,10 +396,14 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
                     />
                   }
                 />
+                <Legend
+                  wrapperStyle={{ fontSize: 11, fontFamily: "JetBrains Mono", color: "#A1A3A8" }}
+                  iconType="plainline"
+                />
                 <Line
                   type="monotone"
                   dataKey="diffPp"
-                  name={`${activeRun.insurer_a} − ${activeRun.insurer_b}`}
+                  name={`${labelA} − ${labelB}`}
                   stroke="var(--m1-accent)"
                   strokeWidth={2.5}
                   dot={{ r: 4, fill: "#E86A2C" }}

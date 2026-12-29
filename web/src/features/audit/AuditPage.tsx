@@ -28,7 +28,28 @@ const LIMITATIONS: Array<{ title: string; body: string }> = [
   },
 ];
 
-function GateSection({ title, gates }: { title: string; gates: GateCheck[] }) {
+function formatGateActual(value: GateCheck["actual"]): string {
+  if (typeof value === "number") {
+    return Number.isInteger(value) ? formatInt(value) : formatFixed(value, 6);
+  }
+  return String(value);
+}
+
+function formatTotalEur(raw: string): string {
+  const num = Number(raw);
+  if (!Number.isFinite(num)) return `${raw} EUR`;
+  return `${num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR`;
+}
+
+function GateSection({
+  title,
+  gates,
+  footnote,
+}: {
+  title: string;
+  gates: GateCheck[];
+  footnote?: string;
+}) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
@@ -58,7 +79,7 @@ function GateSection({ title, gates }: { title: string; gates: GateCheck[] }) {
                 <td className="py-2.5 pr-3 font-sans text-[var(--ink-primary)]">{gate.check}</td>
                 <td className="py-2.5 pr-3 text-[var(--ink-secondary)]">{String(gate.expected)}</td>
                 <td className="py-2.5 pr-3 text-right text-[var(--ink-primary)]">
-                  {typeof gate.actual === "number" ? formatFixed(gate.actual, 6) : String(gate.actual)}
+                  {formatGateActual(gate.actual)}
                 </td>
                 <td className="py-2.5 text-right">
                   <Badge tone={gate.passed ? "pass" : "loss"}>
@@ -70,6 +91,9 @@ function GateSection({ title, gates }: { title: string; gates: GateCheck[] }) {
           </tbody>
         </table>
       </div>
+      {footnote && (
+        <p className="text-[11px] text-[var(--ink-muted)] leading-relaxed pt-1">{footnote}</p>
+      )}
     </div>
   );
 }
@@ -200,7 +224,7 @@ export function AuditPage() {
               </span>{" "}
               claims (total{" "}
               <span className="font-mono-tabular text-[var(--ink-primary)]">
-                {results.phase1_data_audit.claim_anomalies.claim_amount_total_decimal}
+                {formatTotalEur(results.phase1_data_audit.claim_anomalies.claim_amount_total_decimal)}
               </span>
               ,{" "}
               <span className="font-mono-tabular">
@@ -291,9 +315,9 @@ export function AuditPage() {
               </table>
             </div>
             <p className="text-xs text-[var(--ink-muted)] leading-relaxed">
-              Short-exposure policies carry lower observed frequency per unit exposure than
-              full-year policies, yet Exposure stays strictly a weight and multiplier per
-              Invariant 1.
+              Short-exposure policies carry higher observed frequency per unit exposure than
+              full-year policies (P/A &lt; 1 on (0, 0.25]), yet Exposure stays strictly a weight and
+              multiplier per Invariant 1.
             </p>
           </Card>
 
@@ -344,7 +368,9 @@ export function AuditPage() {
           {LIMITATIONS.map((item, idx) => (
             <li
               key={item.title}
-              className="rounded-xl border border-white/[0.08] bg-[var(--bg-surface-elevated)] p-4 flex flex-col gap-1.5"
+              className={`rounded-xl border border-white/[0.08] bg-[var(--bg-surface-elevated)] p-4 flex flex-col gap-1.5 ${
+                idx === 4 ? "md:col-span-2" : ""
+              }`}
             >
               <div className="flex items-center gap-2 text-xs font-medium text-[var(--ink-primary)]">
                 <span className="font-mono-tabular text-[var(--ink-muted)]">0{idx + 1}</span>
@@ -379,6 +405,7 @@ export function AuditPage() {
           <GateSection
             title="Phase 5 · CoIL 2000 Recommender"
             gates={results.phase5_recommender.gates}
+            footnote="Note: The Phase 5 offline gate checked logistic (43 sociodemographics) before Decision D-022 exported the holdings-only 22x22 EASE matrix for live API serving."
           />
         </Card>
       )}
@@ -421,14 +448,14 @@ export function AuditPage() {
             <div className="text-[10px] uppercase tracking-[0.08em] text-[var(--ink-muted)] mb-2">
               Artifact SHA-256 Prefixes
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] font-mono-tabular">
+            <div className="grid grid-cols-1 gap-1.5 text-[11px] font-mono-tabular">
               {Object.entries(manifest.artifact_sha256).map(([name, sha]) => (
                 <div
                   key={name}
-                  className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.02] px-2.5 py-1 border border-white/[0.05]"
+                  className="flex items-center justify-between gap-3 rounded-lg bg-white/[0.02] px-2.5 py-1.5 border border-white/[0.05]"
                 >
-                  <span className="text-[var(--ink-secondary)] truncate">{name}</span>
-                  <span className="text-[var(--ink-muted)]">{sha.slice(0, 10)}</span>
+                  <span className="text-[var(--ink-secondary)] whitespace-nowrap">{name}</span>
+                  <span className="text-[var(--ink-muted)] shrink-0">{sha.slice(0, 12)}</span>
                 </div>
               ))}
             </div>

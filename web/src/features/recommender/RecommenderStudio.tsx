@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, RefreshCw, Search } from "lucide-react";
 import { Badge, Card } from "../../components/Primitives";
 import { ApiError, fetchRecommend, type RecommendResponse } from "../../lib/api";
@@ -141,7 +142,7 @@ export function RecommenderStudio() {
             />
           </div>
 
-          <div className="flex flex-col gap-3 max-h-[260px] overflow-y-auto pr-1">
+          <div className="scroll-fade-bottom flex flex-col gap-3 max-h-[260px] overflow-y-auto pr-1 pb-4">
             {filteredGroups.map((group) => (
               <div key={group.label} className="flex flex-col gap-1.5">
                 <span className="text-[10px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
@@ -178,8 +179,19 @@ export function RecommenderStudio() {
             <span className="text-xs font-medium text-[var(--ink-secondary)]">
               Stated Needs ({needs.length} selected)
             </span>
-            {holdings.length === 0 && (
-              <Badge tone="rules">0 holdings -&gt; rules, not ML</Badge>
+            {holdings.length === 0 ? (
+              <Badge tone="rules">0 holdings → rules, not ML</Badge>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setHoldings([]);
+                  void runRecommend([], needs, topK);
+                }}
+                className="text-[11px] text-[#DCED74] hover:underline underline-offset-2 cursor-pointer"
+              >
+                Clear holdings to test cold-start needs
+              </button>
             )}
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -246,8 +258,30 @@ export function RecommenderStudio() {
               Unheld products only; source tag driven directly by API response
             </p>
           </div>
-          {result?.source === "model" && <Badge tone="olive">MODEL: EASE (22x22)</Badge>}
-          {result?.source === "rules" && <Badge tone="rules">RULES, NOT ML (COLD-START)</Badge>}
+          <AnimatePresence mode="wait">
+            {result?.source === "model" && (
+              <motion.div
+                key="mode-ease"
+                initial={{ opacity: 0, y: -4, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 4, scale: 0.96 }}
+                transition={{ duration: 0.18 }}
+              >
+                <Badge tone="olive">MODEL: EASE (22×22)</Badge>
+              </motion.div>
+            )}
+            {result?.source === "rules" && (
+              <motion.div
+                key="mode-rules"
+                initial={{ opacity: 0, y: -4, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 4, scale: 0.96 }}
+                transition={{ duration: 0.18 }}
+              >
+                <Badge tone="rules">RULES, NOT ML (COLD-START)</Badge>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {error && (
@@ -261,61 +295,63 @@ export function RecommenderStudio() {
         )}
 
         {result && result.recommendations.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-white/[0.08] text-[10px] uppercase tracking-[0.08em] text-[var(--ink-muted)]">
-                  <th className="py-2.5 text-left font-medium w-8">#</th>
-                  <th className="py-2.5 text-left font-medium">Product</th>
-                  <th className="py-2.5 text-left font-medium">Code</th>
-                  <th className="py-2.5 text-right font-medium">
-                    {result.source === "model" ? "EASE Score" : "Prevalence"}
-                  </th>
-                  <th className="py-2.5 text-right font-medium">Source</th>
-                </tr>
-              </thead>
-              <tbody>
+          <div className="flex flex-col overflow-x-auto">
+            <div className="min-w-[440px]">
+              <div className="grid grid-cols-[2rem_1fr_5.5rem_5rem_6.5rem] items-center gap-2 border-b border-white/[0.08] pb-2.5 text-[10px] uppercase tracking-[0.08em] text-[var(--ink-muted)] font-medium">
+                <span>#</span>
+                <span>Product</span>
+                <span>Code</span>
+                <span className="text-right">
+                  {result.source === "model" ? "EASE Score" : "Prevalence"}
+                </span>
+                <span className="text-right">Source</span>
+              </div>
+              <div className="flex flex-col">
                 {result.recommendations.map((item, idx) => {
-                  const pct = Math.max(0, Math.min(100, (Math.max(0, item.score) / maxScore) * 100));
+                  const pct = Math.max(
+                    0,
+                    Math.min(100, (Math.max(0, item.score) / maxScore) * 100),
+                  );
                   return (
-                    <tr
+                    <motion.div
+                      layout
                       key={item.product_code}
-                      className="border-b border-white/[0.05] hover:bg-white/[0.03] transition-colors"
+                      transition={{ type: "spring", stiffness: 360, damping: 32 }}
+                      className="grid grid-cols-[2rem_1fr_5.5rem_5rem_6.5rem] items-center gap-2 border-b border-white/[0.05] py-3 text-xs hover:bg-white/[0.03] transition-colors"
                     >
-                      <td className="py-3.5 font-mono-tabular text-[var(--ink-muted)]">
-                        {idx + 1}
-                      </td>
-                      <td className="py-3.5 pr-3">
-                        <div className="text-[var(--ink-primary)] font-medium">
+                      <span className="font-mono-tabular text-[var(--ink-muted)]">{idx + 1}</span>
+                      <div className="pr-2 min-w-0">
+                        <div className="text-[var(--ink-primary)] font-medium leading-snug">
                           {item.product_name}
                         </div>
-                        <div className="mt-1.5 h-1.5 w-full max-w-[180px] rounded-full bg-white/[0.06] overflow-hidden">
-                          <div
-                            className="h-full rounded-full"
+                        <div className="mt-1.5 h-1.5 w-full rounded-full bg-[#1C1F24] overflow-hidden">
+                          <motion.div
+                            animate={{ width: `${pct}%` }}
+                            transition={{ duration: 0.35, ease: "easeOut" }}
+                            className="h-full min-w-[3px] rounded-full"
                             style={{
-                              width: `${pct}%`,
                               backgroundColor:
                                 item.source === "model" ? "var(--m2-accent)" : "#94A3B8",
                             }}
                           />
                         </div>
-                      </td>
-                      <td className="py-3.5 font-mono-tabular text-[11px] text-[var(--ink-secondary)]">
+                      </div>
+                      <span className="font-mono-tabular text-[11px] text-[var(--ink-secondary)]">
                         {item.product_code}
-                      </td>
-                      <td className="py-3.5 text-right font-mono-tabular text-[var(--ink-primary)]">
+                      </span>
+                      <span className="text-right font-mono-tabular text-[var(--ink-primary)]">
                         {formatFixed(item.score, 4)}
-                      </td>
-                      <td className="py-3.5 text-right">
+                      </span>
+                      <span className="text-right">
                         <Badge tone={item.source === "model" ? "olive" : "rules"}>
                           {item.label}
                         </Badge>
-                      </td>
-                    </tr>
+                      </span>
+                    </motion.div>
                   );
                 })}
-              </tbody>
-            </table>
+              </div>
+            </div>
           </div>
         ) : (
           !error && (

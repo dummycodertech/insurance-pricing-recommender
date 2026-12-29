@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { Badge, Card } from "../../components/Primitives";
 import { useResults } from "../../lib/artifacts";
 import { BenchmarkDisclosure } from "./BenchmarkDisclosure";
@@ -34,20 +35,30 @@ export function RecommenderPage() {
         </p>
 
         <div className="pt-2 flex flex-wrap gap-1.5">
-          {TABS.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => setTab(item.key)}
-              className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                tab === item.key
-                  ? "bg-[var(--m2-accent)] text-[#070808]"
-                  : "border border-white/[0.1] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+          {TABS.map((item) => {
+            const active = tab === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setTab(item.key)}
+                className={`relative rounded-full px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                  active
+                    ? "text-[#070808]"
+                    : "border border-white/[0.1] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="rec-tab-pill"
+                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                    className="absolute inset-0 rounded-full bg-[var(--m2-accent)]"
+                  />
+                )}
+                <span className="relative z-10">{item.label}</span>
+              </button>
+            );
+          })}
         </div>
       </header>
 

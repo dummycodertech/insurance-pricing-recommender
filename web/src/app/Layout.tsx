@@ -1,6 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { motion } from "framer-motion";
 import { NavLink, useLocation } from "react-router-dom";
 import { Activity, ChevronDown } from "lucide-react";
+import { AmbientField } from "../components/AmbientField";
 import { fetchHealth, type HealthResponse } from "../lib/api";
 import { manifest } from "../lib/artifacts";
 
@@ -16,6 +18,22 @@ export function Layout({ children }: { children: ReactNode }) {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
   const [popoverOpen, setPopoverOpen] = useState(false);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setPopoverOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!popoverOpen) return;
+    const onDocDown = (e: MouseEvent) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+        setPopoverOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocDown);
+    return () => document.removeEventListener("mousedown", onDocDown);
+  }, [popoverOpen]);
 
   useEffect(() => {
     let active = true;
@@ -42,53 +60,46 @@ export function Layout({ children }: { children: ReactNode }) {
 
   const isPricing = pathname.startsWith("/pricing");
   const isRecommender = pathname.startsWith("/recommender");
-  const isOverview = pathname === "/";
 
-  const activePillStyle = isRecommender
-    ? "bg-[rgba(197,218,66,0.16)] text-[#E6F099] border border-[rgba(197,218,66,0.35)]"
+  const activePillBg = isRecommender
+    ? "bg-[rgba(197,218,66,0.16)] border border-[rgba(197,218,66,0.38)]"
     : isPricing
-      ? "bg-[rgba(232,106,44,0.16)] text-[#F7A47B] border border-[rgba(232,106,44,0.35)]"
-      : "bg-white/[0.11] text-[#F4F4F1] border border-white/[0.14]";
+      ? "bg-[rgba(232,106,44,0.16)] border border-[rgba(232,106,44,0.38)]"
+      : "bg-white/[0.11] border border-white/[0.16]";
+
+  const activeText = isRecommender
+    ? "text-[#E6F099]"
+    : isPricing
+      ? "text-[#F7A47B]"
+      : "text-[#F4F4F1]";
+
+  const isActiveRoute = (to: string, end: boolean) =>
+    end ? pathname === to : pathname.startsWith(to);
 
   return (
     <div className="relative min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
-      {/* >>> Route-scoped atmospheric halo (strictly behind top chrome / hero) */}
-      <div className="pointer-events-none fixed inset-x-0 top-0 h-[480px] overflow-hidden z-0">
-        {isOverview && (
-          <>
-            <div
-              className="absolute -top-40 left-[8%] h-[420px] w-[520px] rounded-full blur-[120px] opacity-[0.22]"
-              style={{ background: "radial-gradient(circle, var(--m1-glow-a), transparent 70%)" }}
-            />
-            <div
-              className="absolute -top-40 right-[8%] h-[420px] w-[520px] rounded-full blur-[120px] opacity-[0.20]"
-              style={{ background: "radial-gradient(circle, var(--m2-glow-a), transparent 70%)" }}
-            />
-          </>
-        )}
-        {isPricing && (
-          <div
-            className="absolute -top-48 left-1/2 -translate-x-1/2 h-[440px] w-[760px] rounded-full blur-[130px] opacity-[0.22]"
-            style={{ background: "radial-gradient(circle, var(--m1-glow-a), var(--m1-glow-b) 55%, transparent 75%)" }}
-          />
-        )}
-        {isRecommender && (
-          <div
-            className="absolute -top-48 left-1/2 -translate-x-1/2 h-[440px] w-[760px] rounded-full blur-[130px] opacity-[0.22]"
-            style={{ background: "radial-gradient(circle, var(--m2-glow-a), var(--m2-glow-b) 55%, transparent 75%)" }}
-          />
-        )}
-      </div>
+      {/* >>> Living WebGL2 atmospheric field (mounted once outside AnimatePresence) */}
+      <AmbientField pathname={pathname} />
 
-      {/* >>> Floating pill navigation */}
-      <header className="sticky top-0 z-40 px-3 sm:px-6 pt-3 sm:pt-5">
-        <div className="mx-auto max-w-6xl flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+      {/* >>> Floating pill navigation with full-width sticky fade scrim */}
+      <header className="sticky top-0 z-40 px-3 sm:px-6 pt-3 sm:pt-4 pb-3">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 backdrop-blur-md"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(7,8,8,0.86) 0%, rgba(7,8,8,0.58) 58%, rgba(7,8,8,0.0) 100%)",
+            maskImage: "linear-gradient(180deg, black 55%, transparent 100%)",
+            WebkitMaskImage: "linear-gradient(180deg, black 55%, transparent 100%)",
+          }}
+        />
+        <div className="relative z-10 mx-auto max-w-6xl flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <NavLink
             to="/"
             className="hidden sm:flex items-center gap-2 text-xs font-mono-tabular tracking-[0.06em] uppercase text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] transition-colors"
           >
             <span
-              className="h-2 w-2 rounded-full"
+              className="h-2 w-2 rounded-full transition-colors duration-500"
               style={{
                 background: isRecommender
                   ? "var(--m2-accent)"
@@ -102,28 +113,34 @@ export function Layout({ children }: { children: ReactNode }) {
 
           <nav
             aria-label="Primary navigation"
-            className="surface-pill flex items-center gap-0.5 sm:gap-1 rounded-full p-1 max-w-full overflow-x-auto mx-auto sm:mx-0"
+            className="surface-pill flex items-center gap-0.5 sm:gap-1 rounded-full p-1 max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden mx-auto sm:mx-0"
           >
-            {NAV_ITEMS.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  `rounded-full px-2.5 sm:px-4 py-1.5 text-[11px] sm:text-xs font-medium whitespace-nowrap transition-colors ${
-                    isActive
-                      ? activePillStyle
-                      : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] border border-transparent"
-                  }`
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
+            {NAV_ITEMS.map((item) => {
+              const active = isActiveRoute(item.to, item.end);
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={`relative rounded-full px-2.5 sm:px-4 py-1.5 text-[11px] sm:text-xs font-medium whitespace-nowrap transition-colors ${
+                    active ? activeText : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="global-nav-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      className={`absolute inset-0 rounded-full ${activePillBg}`}
+                    />
+                  )}
+                  <span className="relative z-10">{item.label}</span>
+                </NavLink>
+              );
+            })}
           </nav>
 
           {/* >>> Live GET /api/health pill + popover */}
-          <div className="relative ml-auto sm:ml-0">
+          <div className="relative ml-auto sm:ml-0" ref={popoverRef}>
             <button
               type="button"
               onClick={() => setPopoverOpen((open) => !open)}
@@ -140,7 +157,7 @@ export function Layout({ children }: { children: ReactNode }) {
                       : "var(--ink-muted)",
                 }}
               />
-              <span className="hidden xs:inline sm:inline">
+              <span className="hidden sm:inline">
                 {health ? "API Live" : healthError ? "Static Mode" : "Checking"}
               </span>
               <ChevronDown className="h-3 w-3 opacity-70" />

@@ -2,6 +2,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -56,7 +57,7 @@ export function BenchmarkDisclosure({ results }: { results: ResultsArtifact }) {
           <Badge tone="olive">No Leakage Gate Passed</Badge>
         </div>
 
-        <div className="h-[290px] w-full">
+        <div className="h-[290px] w-full min-w-0">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ top: 10, right: 16, left: 0, bottom: 8 }}>
               <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
@@ -79,18 +80,16 @@ export function BenchmarkDisclosure({ results }: { results: ResultsArtifact }) {
                   <SmokedChartTooltip valueFormatter={(v) => `${Number(v).toFixed(2)}%`} />
                 }
               />
-              <Bar dataKey="hit1" name="Hit@1" fill="var(--m2-series-ease)" radius={[4, 4, 0, 0]} />
-              <Bar
-                dataKey="hit3"
-                name="Hit@3"
-                fill="var(--m2-series-logistic)"
-                radius={[4, 4, 0, 0]}
+              <Legend
+                wrapperStyle={{ fontSize: 11, fontFamily: "JetBrains Mono", color: "#A1A3A8" }}
               />
-              <Bar dataKey="mrr" name="MRR" fill="#E6F099" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="hit1" name="Hit@1" fill="#C5DA42" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="hit3" name="Hit@3" fill="#6E8A48" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="mrr" name="MRR" fill="#D8D6CC" radius={[4, 4, 0, 0]} />
               <Bar
                 dataKey="longtail"
                 name="Hit@3 (outside top 3)"
-                fill="var(--m2-series-pop)"
+                fill="#64748B"
                 radius={[4, 4, 0, 0]}
               />
             </BarChart>

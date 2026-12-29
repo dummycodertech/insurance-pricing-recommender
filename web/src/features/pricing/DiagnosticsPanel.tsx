@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { motion } from "framer-motion";
 import {
   CartesianGrid,
+  Legend,
   Line,
   LineChart,
   ReferenceLine,
@@ -42,6 +44,22 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
     glmInt: p3.calibration.glm_int?.[calDim]?.[idx]?.freq_p_over_a ?? null,
     lgbm: p3.calibration.lgbm?.[calDim]?.[idx]?.freq_p_over_a ?? null,
   }));
+
+  const glmIntAgeRows = p3.calibration.glm_int?.driv_age ?? [];
+  const glmIntPredSum = glmIntAgeRows.reduce((s, r) => s + r.pred_claim_count, 0);
+  const glmIntActSum = glmIntAgeRows.reduce((s, r) => s + r.actual_claim_count_freq_target, 0);
+  const glmIntCountPa = glmIntActSum > 0 ? glmIntPredSum / glmIntActSum : null;
+
+  const calVals = calData
+    .flatMap((d) => [d.glm, d.glmInt, d.lgbm])
+    .filter((v): v is number => v !== null && Number.isFinite(v));
+  const calMin = Math.min(1.0, ...calVals);
+  const calMax = Math.max(1.0, ...calVals);
+  const calPad = Math.max(0.03, (calMax - calMin) * 0.22);
+  const calDomain: [number, number] = [
+    Number((calMin - calPad).toFixed(3)),
+    Number((calMax + calPad).toFixed(3)),
+  ];
 
   const lgbmVsGlm = p2.pairwise_cluster_bootstrap_cis.lgbm_minus_glm;
   const glmVsConst = p2.pairwise_cluster_bootstrap_cis.glm_minus_constant;
@@ -106,7 +124,9 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
                 <td className="py-3 text-right text-[#F5B971]">
                   {formatFixed(p3.pure_premium_gini_capped.point.glm_int ?? 0, 4)}
                 </td>
-                <td className="py-3 text-right text-[var(--ink-muted)]">—</td>
+                <td className="py-3 text-right text-[#F5B971]">
+                  {glmIntCountPa !== null ? formatFixed(glmIntCountPa, 5) : "—"}
+                </td>
                 <td className="py-3 text-right text-[var(--ink-muted)]">—</td>
               </tr>
             </tbody>
@@ -157,11 +177,11 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
           </label>
         </div>
 
-        <div className="h-[300px] w-full">
+        <div className="h-[300px] w-full min-w-0">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart
               data={p3.double_lift_deciles}
-              margin={{ top: 10, right: 16, left: 4, bottom: 8 }}
+              margin={{ top: 12, right: 16, left: 4, bottom: 8 }}
             >
               <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
               <XAxis
@@ -171,6 +191,7 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
                 tickLine={false}
               />
               <YAxis
+                domain={[0, 260]}
                 tick={{ fill: "#A1A3A8", fontSize: 11, fontFamily: "JetBrains Mono" }}
                 axisLine={false}
                 tickLine={false}
@@ -183,6 +204,10 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
                     valueFormatter={(v) => `${Number(v).toFixed(2)}`}
                   />
                 }
+              />
+              <Legend
+                wrapperStyle={{ fontSize: 11, fontFamily: "JetBrains Mono", color: "#A1A3A8" }}
+                iconType="plainline"
               />
               <Line
                 type="monotone"
@@ -208,7 +233,7 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
                   name="GLM + 5 int"
                   stroke="var(--m1-series-int)"
                   strokeWidth={2}
-                  strokeDasharray="3 3"
+                  strokeDasharray="6 4"
                   dot={{ r: 3, fill: "#F5B971" }}
                 />
               )}
@@ -319,26 +344,36 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
                 ["area", "Area"],
                 ["exposure_band", "Exposure Band"],
               ] as Array<[CalDim, string]>
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setCalDim(key)}
-                className={`rounded-full px-3 py-1 transition-colors cursor-pointer ${
-                  calDim === key
-                    ? "bg-white/[0.14] text-[var(--ink-primary)]"
-                    : "text-[var(--ink-muted)] hover:text-[var(--ink-secondary)]"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+            ).map(([key, label]) => {
+              const active = calDim === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setCalDim(key)}
+                  className={`relative rounded-full px-3 py-1 transition-colors cursor-pointer ${
+                    active
+                      ? "text-[var(--ink-primary)]"
+                      : "text-[var(--ink-muted)] hover:text-[var(--ink-secondary)]"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="diag-cal-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      className="absolute inset-0 rounded-full bg-white/[0.14]"
+                    />
+                  )}
+                  <span className="relative z-10">{label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div className="h-[260px] w-full">
+        <div className="h-[270px] w-full min-w-0">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={calData} margin={{ top: 10, right: 16, left: 0, bottom: 8 }}>
+            <LineChart data={calData} margin={{ top: 14, right: 18, left: 0, bottom: 8 }}>
               <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
               <XAxis
                 dataKey="band"
@@ -350,14 +385,29 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
                 tick={{ fill: "#A1A3A8", fontSize: 11, fontFamily: "JetBrains Mono" }}
                 axisLine={false}
                 tickLine={false}
-                domain={["auto", "auto"]}
-                width={48}
+                domain={calDomain}
+                width={52}
               />
-              <ReferenceLine y={1} stroke="rgba(244,244,241,0.35)" strokeDasharray="4 4" />
+              <ReferenceLine
+                y={1}
+                stroke="rgba(244,244,241,0.45)"
+                strokeDasharray="4 4"
+                label={{
+                  value: "1.00 CALIBRATED",
+                  position: "insideTopRight",
+                  fill: "#CBD5E1",
+                  fontSize: 9,
+                  fontFamily: "JetBrains Mono",
+                }}
+              />
               <Tooltip
                 content={
                   <SmokedChartTooltip valueFormatter={(v) => Number(v).toFixed(4)} />
                 }
+              />
+              <Legend
+                wrapperStyle={{ fontSize: 11, fontFamily: "JetBrains Mono", color: "#A1A3A8" }}
+                iconType="plainline"
               />
               <Line
                 type="monotone"
@@ -374,7 +424,7 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
                 name="GLM + 5 int"
                 stroke="var(--m1-series-int)"
                 strokeWidth={2}
-                strokeDasharray="3 3"
+                strokeDasharray="6 4"
                 dot={{ r: 3, fill: "#F5B971" }}
               />
               <Line
