@@ -29,7 +29,7 @@ requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/pricing"]
+packages = ["src/pricing", "src/recommender"]
 
 # >>> Ruff configuration
 [tool.ruff]

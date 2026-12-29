@@ -146,3 +146,17 @@ Every judgement call in this repository is recorded here with three fields: **ch
 - **Alternative:** Random customer draws instead of expected values, unequal margins, or selecting `beta` after inspecting loss-ratio differences.
 - **Reason:** Pre-registering `beta = 5` and capped claims before running eliminates specification shopping. Expected values eliminate unnecessary Monte Carlo noise from the simulated choice step while keeping cluster-bootstrap uncertainty purely about the real claims data.
 
+## D-020: Phase 5 CoIL 2000 recommender design, leakage rule, and serving decision rule
+- **Date:** 2026-12-29
+- **Phase:** 5 (pre-registered)
+- **Choice:** Place the product recommender under `ml/src/recommender/` with zero imports from `pricing/`. Load all `9,822` customers from UCI Insurance Company Benchmark (CoIL 2000, id `125`: `ticdata2000.txt`, `ticeval2000.txt`, `tictgts2000.txt`), crediting UCI and Sentient Machine Research (non-commercial use, no raw rows committed). Immediately drop attributes 44-64 (21 contribution columns) before any feature construction; verify invariance by mutating them to random values. Binarise attributes 65-86 (22 policy-count columns, `> 0 -> 1`). Evaluate with 5-fold customer CV (`seed = 42`) and 10 hide seeds (`100..109`) on customers holding `>= 2` products, tuning `truncated_svd` rank, `ease` L2 `lambda`, and `logistic` `C` strictly on an 80/20 inner split of each training fold. Average each customer's hit/reciprocal-rank across the 10 hide seeds before paired customer bootstrap (`n_boot = 1,000`) against `popularity` and for `logistic - ease`. Serve EASE (a 22x22 matrix) unless `logistic` beats EASE on `Hit@1` with a 95% CI excluding zero. Cold-start users (0 policies) use a hand-written needs rules table ordered by training prevalence and tagged `"rules, not ML"`.
+- **Alternative:** Bootstrap individual `(customer, hide_seed)` trials (overstates precision by 10x), tune hyperparameters on the outer fold, or include attributes 44-64.
+- **Reason:** Attributes 44-64 reveal held products directly. Averaging per customer across hide seeds ensures valid customer-level confidence intervals. Serving EASE avoids shipping sociodemographic preprocessing/22 logistic models unless logistic provides a statistically clear improvement.
+
+## D-021: Phase 5 empirical outcome (`logistic` beats `EASE` on Hit@1; Phase 6 input tradeoff flagged)
+- **Date:** 2026-12-29
+- **Phase:** 5
+- **Choice:** Follow the pre-registered Phase 5 rule verbatim in `reports/phase5_recommender.json` (`served_model = "logistic"` because `logistic - ease` Hit@1 is `+0.007482 [+0.003813, +0.011109]`, excluding zero on `9,822` customers / `4,825` eligible; note `Hit@3` `+0.001969 [-0.001699, +0.005409]` and `Hit@3_longtail` `+0.013621 [-0.006093, +0.032588]` include zero). Flag the Phase 6 API input tradeoff for user decision before exporting: `POST /api/recommend` specifies only `holdings` and `needs` (no 43 Dutch sociodemographic attributes), so Phase 6 must either export the `22x22` EASE matrix (`+0.1171 [+0.1077, +0.1261]` Hit@1 vs popularity) or expand `POST /api/recommend` to accept sociodemographics for logistic.
+- **Alternative:** Silently export EASE without recording that logistic satisfied the pre-registered Hit@1 CI rule.
+- **Reason:** Honest reporting requires applying the pre-registered rule strictly and escalating genuine schema conflicts before implementing Phase 6.
+

@@ -1,0 +1,586 @@
+{
+  "chart_files": [
+    "phase5_recommender_metrics.png"
+  ],
+  "dataset": {
+    "combined_safe_items_hash": "1d435be88cd243454597959e1bda03455eea01f88a852d9aaa8e177e870b27a8",
+    "combined_safe_sociodem_hash": "c254367eec7e085e3790e662f62b07095c927dbb0cf81ef1220a1186f2f1aba1",
+    "credit": "UCI Machine Learning Repository and Sentient Machine Research",
+    "licence_note": "Non-commercial use only; no raw rows committed.",
+    "n_forbidden_contribution_cols_dropped": 21,
+    "n_products": 22,
+    "n_ticdata_customers": 5822,
+    "n_total_customers": 9822,
+    "name": "UCI Insurance Company Benchmark (CoIL 2000)",
+    "uci_id": 125
+  },
+  "full_coil2000_9822": {
+    "evaluation": {
+      "models": {
+        "ease": {
+          "hit1": 0.7656373056994819,
+          "hit3": 0.9115233160621763,
+          "hit3_longtail": 0.47420860133686465,
+          "mrr": 0.8470170716706183
+        },
+        "item_cosine": {
+          "hit1": 0.7464663212435233,
+          "hit3": 0.9032746113989636,
+          "hit3_longtail": 0.46247950561230927,
+          "mrr": 0.8334090042488244
+        },
+        "logistic": {
+          "hit1": 0.773119170984456,
+          "hit3": 0.9134922279792747,
+          "hit3_longtail": 0.4878294866944129,
+          "mrr": 0.851492213108066
+        },
+        "popularity": {
+          "hit1": 0.648559585492228,
+          "hit3": 0.8826321243523315,
+          "hit3_longtail": 0.28578635389078066,
+          "mrr": 0.7788124019419412
+        },
+        "truncated_svd": {
+          "hit1": 0.6601036269430052,
+          "hit3": 0.8952331606217616,
+          "hit3_longtail": 0.36246689368142265,
+          "mrr": 0.7884226053633953
+        }
+      },
+      "n_eligible_customers": 4825,
+      "n_longtail_customer_trials": 7929,
+      "paired_bootstrap_logistic_minus_ease": {
+        "hit1": {
+          "ci_high": 0.011109326424870466,
+          "ci_low": 0.0038129533678756475,
+          "diff_b_minus_a": 0.007481865284974094
+        },
+        "hit3": {
+          "ci_high": 0.005409326424870466,
+          "ci_low": -0.0016994818652849744,
+          "diff_b_minus_a": 0.0019689119170984456
+        },
+        "hit3_longtail": {
+          "ci_high": 0.03258767925811649,
+          "ci_low": -0.006092614324476203,
+          "diff_b_minus_a": 0.01362088535754824
+        },
+        "mrr": {
+          "ci_high": 0.006680693654114627,
+          "ci_low": 0.002361561747982327,
+          "diff_b_minus_a": 0.0044751414374475385
+        }
+      },
+      "paired_bootstrap_vs_popularity": {
+        "ease_minus_popularity": {
+          "hit1": {
+            "ci_high": 0.12608393782383417,
+            "ci_low": 0.10766839378238342,
+            "diff_b_minus_a": 0.11707772020725388
+          },
+          "hit3": {
+            "ci_high": 0.03341036269430052,
+            "ci_low": 0.024517098445595853,
+            "diff_b_minus_a": 0.028891191709844555
+          },
+          "hit3_longtail": {
+            "ci_high": 0.21438241667107943,
+            "ci_low": 0.16420142045272035,
+            "diff_b_minus_a": 0.188422247446084
+          },
+          "mrr": {
+            "ci_high": 0.07305870164744294,
+            "ci_low": 0.06339374148952558,
+            "diff_b_minus_a": 0.06820466972867717
+          }
+        },
+        "item_cosine_minus_popularity": {
+          "hit1": {
+            "ci_high": 0.10721398963730569,
+            "ci_low": 0.08872331606217618,
+            "diff_b_minus_a": 0.09790673575129533
+          },
+          "hit3": {
+            "ci_high": 0.025140932642487044,
+            "ci_low": 0.015875647668393784,
+            "diff_b_minus_a": 0.020642487046632123
+          },
+          "hit3_longtail": {
+            "ci_high": 0.20154504027027775,
+            "ci_low": 0.15187164509838907,
+            "diff_b_minus_a": 0.17669315172152858
+          },
+          "mrr": {
+            "ci_high": 0.059507270197570517,
+            "ci_low": 0.04971318464550051,
+            "diff_b_minus_a": 0.05459660230688319
+          }
+        },
+        "logistic_minus_popularity": {
+          "hit1": {
+            "ci_high": 0.13405336787564764,
+            "ci_low": 0.11502279792746113,
+            "diff_b_minus_a": 0.12455958549222798
+          },
+          "hit3": {
+            "ci_high": 0.03554455958549223,
+            "ci_low": 0.02646528497409327,
+            "diff_b_minus_a": 0.030860103626943008
+          },
+          "hit3_longtail": {
+            "ci_high": 0.2250945637085504,
+            "ci_low": 0.176915740646672,
+            "diff_b_minus_a": 0.20204313280363223
+          },
+          "mrr": {
+            "ci_high": 0.07778646405016111,
+            "ci_low": 0.0674097727100077,
+            "diff_b_minus_a": 0.07267981116612471
+          }
+        },
+        "truncated_svd_minus_popularity": {
+          "hit1": {
+            "ci_high": 0.013658031088082903,
+            "ci_low": 0.009637305699481865,
+            "diff_b_minus_a": 0.011544041450777203
+          },
+          "hit3": {
+            "ci_high": 0.016021243523316065,
+            "ci_low": 0.009430051813471502,
+            "diff_b_minus_a": 0.012601036269430052
+          },
+          "hit3_longtail": {
+            "ci_high": 0.09764736254089604,
+            "ci_low": 0.05769525998869833,
+            "diff_b_minus_a": 0.07668053979064195
+          },
+          "mrr": {
+            "ci_high": 0.010999040606290783,
+            "ci_low": 0.008237164604666312,
+            "diff_b_minus_a": 0.009610203421454003
+          }
+        }
+      }
+    },
+    "tuning_by_fold": [
+      {
+        "ease_inner_hit1": 0.7681347150259067,
+        "ease_lambda": 1000.0,
+        "fold": 0,
+        "logistic_c": 0.3,
+        "logistic_inner_hit1": 0.783678756476684,
+        "svd_inner_hit1": 0.6463730569948186,
+        "svd_rank": 1
+      },
+      {
+        "ease_inner_hit1": 0.7858422939068099,
+        "ease_lambda": 30.0,
+        "fold": 1,
+        "logistic_c": 1.0,
+        "logistic_inner_hit1": 0.7867383512544802,
+        "svd_inner_hit1": 0.6827956989247311,
+        "svd_rank": 1
+      },
+      {
+        "ease_inner_hit1": 0.7855263157894737,
+        "ease_lambda": 100.0,
+        "fold": 2,
+        "logistic_c": 0.3,
+        "logistic_inner_hit1": 0.7956140350877192,
+        "svd_inner_hit1": 0.6745614035087719,
+        "svd_rank": 1
+      },
+      {
+        "ease_inner_hit1": 0.7576509511993383,
+        "ease_lambda": 100.0,
+        "fold": 3,
+        "logistic_c": 3.0,
+        "logistic_inner_hit1": 0.7617866004962779,
+        "svd_inner_hit1": 0.6567411083540117,
+        "svd_rank": 1
+      },
+      {
+        "ease_inner_hit1": 0.7730138713745272,
+        "ease_lambda": 300.0,
+        "fold": 4,
+        "logistic_c": 0.3,
+        "logistic_inner_hit1": 0.7776376628835645,
+        "svd_inner_hit1": 0.6494325346784363,
+        "svd_rank": 1
+      }
+    ]
+  },
+  "gates": [
+    {
+      "actual": 9822,
+      "check": "Combined CoIL 2000 customer count",
+      "expected": 9822,
+      "passed": true
+    },
+    {
+      "actual": "+0.1246 [+0.1150, +0.1341]",
+      "check": "Served model beats popularity on Hit@1 (CI excludes 0)",
+      "expected": "logistic CI_low > 0",
+      "passed": true
+    },
+    {
+      "actual": true,
+      "check": "Mutating contribution cols 44-64 leaves features & preds identical",
+      "expected": true,
+      "passed": true
+    }
+  ],
+  "phase": 5,
+  "product_prevalence_all_9822": {
+    "AAANHANG": 0.010486662594176339,
+    "ABESAUT": 0.009366727754021585,
+    "ABRAND": 0.5455100794135614,
+    "ABROM": 0.06841783750763591,
+    "ABYSTAND": 0.013744654856444716,
+    "AFIETS": 0.02535125229077581,
+    "AGEZONG": 0.00794135613927917,
+    "AINBOED": 0.008348605172062717,
+    "ALEVEN": 0.05233150071268581,
+    "AMOTSCO": 0.03685603746691102,
+    "APERSAUT": 0.5087558542048463,
+    "APERSONG": 0.004581551618814905,
+    "APLEZIER": 0.004581551618814905,
+    "ATRACTOR": 0.02504581551618815,
+    "AVRAAUT": 0.0014253716147424149,
+    "AWABEDR": 0.01364284259824883,
+    "AWALAND": 0.02127876196294034,
+    "AWAOREG": 0.003868865811443698,
+    "AWAPART": 0.3990022398696803,
+    "AWERKT": 0.003257992262268377,
+    "AZEILPL": 0.0009163103237629811,
+    "CARAVAN": 0.059661983302789656
+  },
+  "provenance": {
+    "git_sha": "31480bbb7ddd8b3bbb1d0b3e6d3cab6871fc1538",
+    "hide_seeds": [
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109
+    ],
+    "n_boot": 1000,
+    "n_folds": 5,
+    "seed": 42
+  },
+  "rules_table_preview": {
+    "agriculture": {
+      "products": [
+        "AWALAND",
+        "ATRACTOR",
+        "AWERKT"
+      ],
+      "prompt": "Do you operate a farm or agricultural equipment?"
+    },
+    "bicycle": {
+      "products": [
+        "AFIETS"
+      ],
+      "prompt": "Do you own a bicycle?"
+    },
+    "boat": {
+      "products": [
+        "APLEZIER"
+      ],
+      "prompt": "Do you own a boat or pleasure craft?"
+    },
+    "business": {
+      "products": [
+        "AWABEDR",
+        "ABESAUT",
+        "AVRAAUT",
+        "ABYSTAND"
+      ],
+      "prompt": "Do you operate a business, van, or lorry?"
+    },
+    "car": {
+      "products": [
+        "APERSAUT",
+        "AWAPART",
+        "ABYSTAND"
+      ],
+      "prompt": "Do you own or regularly drive a car?"
+    },
+    "caravan": {
+      "products": [
+        "CARAVAN"
+      ],
+      "prompt": "Do you own a caravan or mobile home?"
+    },
+    "family": {
+      "products": [
+        "ALEVEN",
+        "AGEZONG",
+        "APERSONG",
+        "AWAPART"
+      ],
+      "prompt": "Do you want protection for family members or dependents?"
+    },
+    "home": {
+      "products": [
+        "ABRAND",
+        "AINBOED",
+        "AWAPART"
+      ],
+      "prompt": "Do you own or rent a home you want protected?"
+    },
+    "income_protection": {
+      "products": [
+        "AWAOREG",
+        "APERSONG",
+        "ABYSTAND",
+        "ALEVEN"
+      ],
+      "prompt": "Do you want income protection if unable to work or in legal disputes?"
+    },
+    "moped": {
+      "products": [
+        "ABROM"
+      ],
+      "prompt": "Do you ride a moped?"
+    },
+    "motorcycle": {
+      "products": [
+        "AMOTSCO"
+      ],
+      "prompt": "Do you ride a motorcycle or scooter?"
+    },
+    "surfboard": {
+      "products": [
+        "AZEILPL"
+      ],
+      "prompt": "Do you own a surfboard or watersports board?"
+    },
+    "trailer": {
+      "products": [
+        "AAANHANG"
+      ],
+      "prompt": "Do you use a trailer?"
+    }
+  },
+  "serving_decision": {
+    "cold_start_label": "rules, not ML",
+    "logistic_minus_ease_hit1": {
+      "ci_high": 0.011109326424870466,
+      "ci_low": 0.0038129533678756475,
+      "diff_b_minus_a": 0.007481865284974094
+    },
+    "rule": "Serve EASE (22x22) unless logistic beats EASE on Hit@1 with 95% CI > 0.",
+    "served_model": "logistic"
+  },
+  "ticdata_sanity_check": {
+    "evaluation": {
+      "models": {
+        "ease": {
+          "hit1": 0.77084345713294,
+          "hit3": 0.915203054494967,
+          "hit3_longtail": 0.48482849604221634,
+          "mrr": 0.8506903643470661
+        },
+        "item_cosine": {
+          "hit1": 0.7507115584866366,
+          "hit3": 0.9038528288788615,
+          "hit3_longtail": 0.4641600703605981,
+          "mrr": 0.835819192640101
+        },
+        "logistic": {
+          "hit1": 0.7757028809441167,
+          "hit3": 0.9128774730996182,
+          "hit3_longtail": 0.46174142480211083,
+          "mrr": 0.8536871242057216
+        },
+        "popularity": {
+          "hit1": 0.6478653245400903,
+          "hit3": 0.8877820201318986,
+          "hit3_longtail": 0.2891380826737027,
+          "mrr": 0.7802772464643907
+        },
+        "truncated_svd": {
+          "hit1": 0.6591461298160362,
+          "hit3": 0.9001735508503991,
+          "hit3_longtail": 0.3676341248900616,
+          "mrr": 0.7898624080178486
+        }
+      },
+      "n_eligible_customers": 2881,
+      "n_longtail_customer_trials": 4548,
+      "paired_bootstrap_logistic_minus_ease": {
+        "hit1": {
+          "ci_high": 0.010101527247483514,
+          "ci_low": -3.47101700798333e-05,
+          "diff_b_minus_a": 0.004859423811176675
+        },
+        "hit3": {
+          "ci_high": 0.0018743491843110029,
+          "ci_low": -0.006422249219021173,
+          "diff_b_minus_a": -0.002325581395348838
+        },
+        "hit3_longtail": {
+          "ci_high": 0.0029117567997943013,
+          "ci_low": -0.04690145973541556,
+          "diff_b_minus_a": -0.02308707124010554
+        },
+        "mrr": {
+          "ci_high": 0.0058087963375974515,
+          "ci_low": 0.0002484044182323197,
+          "diff_b_minus_a": 0.00299675985865556
+        }
+      },
+      "paired_bootstrap_vs_popularity": {
+        "ease_minus_popularity": {
+          "hit1": {
+            "ci_high": 0.13488632419298854,
+            "ci_low": 0.11214422075668172,
+            "diff_b_minus_a": 0.12297813259284969
+          },
+          "hit3": {
+            "ci_high": 0.03318292259632072,
+            "ci_low": 0.02165827837556404,
+            "diff_b_minus_a": 0.027421034363068378
+          },
+          "hit3_longtail": {
+            "ci_high": 0.22892723192192294,
+            "ci_low": 0.16287967571283582,
+            "diff_b_minus_a": 0.19569041336851364
+          },
+          "mrr": {
+            "ci_high": 0.07670111732722223,
+            "ci_low": 0.06437552814284421,
+            "diff_b_minus_a": 0.07041311788267529
+          }
+        },
+        "item_cosine_minus_popularity": {
+          "hit1": {
+            "ci_high": 0.11506681707740368,
+            "ci_low": 0.09138406803193334,
+            "diff_b_minus_a": 0.10284623394654632
+          },
+          "hit3": {
+            "ci_high": 0.022561610551891705,
+            "ci_low": 0.010167476570635195,
+            "diff_b_minus_a": 0.01607080874696286
+          },
+          "hit3_longtail": {
+            "ci_high": 0.20713288945633698,
+            "ci_low": 0.1430390710113506,
+            "diff_b_minus_a": 0.17502198768689534
+          },
+          "mrr": {
+            "ci_high": 0.06203856455277154,
+            "ci_low": 0.049126222593712764,
+            "diff_b_minus_a": 0.055541946175710365
+          }
+        },
+        "logistic_minus_popularity": {
+          "hit1": {
+            "ci_high": 0.14016227004512322,
+            "ci_low": 0.11610204790003471,
+            "diff_b_minus_a": 0.12783755640402636
+          },
+          "hit3": {
+            "ci_high": 0.03051110725442555,
+            "ci_low": 0.019714508851093368,
+            "diff_b_minus_a": 0.025095452967719544
+          },
+          "hit3_longtail": {
+            "ci_high": 0.20491318058862004,
+            "ci_low": 0.13885807969438912,
+            "diff_b_minus_a": 0.17260334212840808
+          },
+          "mrr": {
+            "ci_high": 0.07989235837745622,
+            "ci_low": 0.06717751711466784,
+            "diff_b_minus_a": 0.07340987774133086
+          }
+        },
+        "truncated_svd_minus_popularity": {
+          "hit1": {
+            "ci_high": 0.014161749392572023,
+            "ci_low": 0.008885803540437349,
+            "diff_b_minus_a": 0.011280805275945853
+          },
+          "hit3": {
+            "ci_high": 0.01673290524123568,
+            "ci_low": 0.008188129121832697,
+            "diff_b_minus_a": 0.01239153071850052
+          },
+          "hit3_longtail": {
+            "ci_high": 0.1063344436214012,
+            "ci_low": 0.05202315533914095,
+            "diff_b_minus_a": 0.07849604221635884
+          },
+          "mrr": {
+            "ci_high": 0.011327098904769291,
+            "ci_low": 0.00806515015130539,
+            "diff_b_minus_a": 0.0095851615534579
+          }
+        }
+      }
+    },
+    "reference_prompt_note": {
+      "ease_hit1": 0.769,
+      "eligible": 2881,
+      "logistic_hit1": 0.775,
+      "popularity_hit1": 0.65,
+      "svd_rank1_hit1": 0.662
+    },
+    "tuning_by_fold": [
+      {
+        "ease_inner_hit1": 0.7685393258426966,
+        "ease_lambda": 30.0,
+        "fold": 0,
+        "logistic_c": 0.3,
+        "logistic_inner_hit1": 0.7602996254681649,
+        "svd_inner_hit1": 0.6756554307116104,
+        "svd_rank": 1
+      },
+      {
+        "ease_inner_hit1": 0.7714884696016772,
+        "ease_lambda": 30.0,
+        "fold": 1,
+        "logistic_c": 0.3,
+        "logistic_inner_hit1": 0.7735849056603774,
+        "svd_inner_hit1": 0.6477987421383647,
+        "svd_rank": 1
+      },
+      {
+        "ease_inner_hit1": 0.7733333333333333,
+        "ease_lambda": 100.0,
+        "fold": 2,
+        "logistic_c": 0.3,
+        "logistic_inner_hit1": 0.769122807017544,
+        "svd_inner_hit1": 0.7319298245614034,
+        "svd_rank": 1
+      },
+      {
+        "ease_inner_hit1": 0.7655430711610486,
+        "ease_lambda": 10.0,
+        "fold": 3,
+        "logistic_c": 0.3,
+        "logistic_inner_hit1": 0.7588014981273408,
+        "svd_inner_hit1": 0.6779026217228463,
+        "svd_rank": 1
+      },
+      {
+        "ease_inner_hit1": 0.7787294789436117,
+        "ease_lambda": 100.0,
+        "fold": 4,
+        "logistic_c": 0.1,
+        "logistic_inner_hit1": 0.7794432548179872,
+        "svd_inner_hit1": 0.6452533904354034,
+        "svd_rank": 1
+      }
+    ]
+  }
+}
