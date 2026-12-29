@@ -1,0 +1,773 @@
+{
+  "claims_basis": "capped_99_5",
+  "demand_label": "simulated",
+  "frequency": {
+    "alpha": 0.0,
+    "coefficients": {
+      "Area__B": 0.041489811363267105,
+      "Area__C": 0.05867217592170103,
+      "Area__D": 0.12807549130779164,
+      "Area__E": 0.15170883724469417,
+      "Area__F": 0.12337448011158218,
+      "BonusMalus_capped": 0.02741256878797195,
+      "DrivAge__21-23": -0.3495552767940389,
+      "DrivAge__24-26": -0.5181742632004106,
+      "DrivAge__27-30": -0.5772681979027644,
+      "DrivAge__31-35": -0.44278328186295335,
+      "DrivAge__36-40": -0.30322933174692535,
+      "DrivAge__41-50": -0.0883459863874675,
+      "DrivAge__51-60": -0.1438351774938226,
+      "DrivAge__61-70": -0.20251478674658702,
+      "DrivAge__71-80": -0.16792205920764983,
+      "DrivAge__81+": -0.13787107479313737,
+      "Region__R21": 0.0015893581776280123,
+      "Region__R22": 0.13168399235108602,
+      "Region__R23": -0.017929621236868903,
+      "Region__R24": -0.01648833498011447,
+      "Region__R25": -0.021661987490449536,
+      "Region__R26": 0.015418669981059672,
+      "Region__R31": 0.02960567050190347,
+      "Region__R41": -0.1363983481413605,
+      "Region__R42": -0.025406146211258467,
+      "Region__R43": -0.07365665065427299,
+      "Region__R52": 0.011629087218255162,
+      "Region__R53": -0.010219765022861635,
+      "Region__R54": 0.04744590003651545,
+      "Region__R72": 0.061896939624661834,
+      "Region__R73": -0.2248632839710377,
+      "Region__R74": 0.3404580694043986,
+      "Region__R82": 0.1905977653667761,
+      "Region__R83": -0.04002942604071057,
+      "Region__R91": -0.0005570677335304518,
+      "Region__R93": 0.11747682995314616,
+      "Region__R94": 0.1382049062092624,
+      "VehAge__1": 0.014893214543777913,
+      "VehAge__10-14": -0.07682672880510079,
+      "VehAge__15-19": -0.27984271902347746,
+      "VehAge__2-4": 0.045874216463040574,
+      "VehAge__20+": -0.4865320898714049,
+      "VehAge__5-9": 0.039094702439395564,
+      "VehBrand__B10": 0.006428257256600714,
+      "VehBrand__B11": 0.18314065732837245,
+      "VehBrand__B12": -0.2729832617780969,
+      "VehBrand__B13": 0.028557987737854233,
+      "VehBrand__B14": -0.19020630378779446,
+      "VehBrand__B2": -0.0026639582687788686,
+      "VehBrand__B3": 0.05249287908952688,
+      "VehBrand__B4": 0.019470576222773327,
+      "VehBrand__B5": 0.07422579810789508,
+      "VehBrand__B6": 0.028142609695408324,
+      "VehGas__Regular": -0.1617982059738634,
+      "VehPower__10+": 0.25879706020389187,
+      "VehPower__5": 0.05534065838164502,
+      "VehPower__6": 0.08565094853044779,
+      "VehPower__7": 0.07976671944329819,
+      "VehPower__8": 0.1130330734992744,
+      "VehPower__9": 0.2249649887352409,
+      "log_Density": 0.04722001394853489
+    },
+    "converged": true,
+    "family": "poisson",
+    "intercept": -4.394475956053823,
+    "link": "log",
+    "n_iter": 54,
+    "preprocessor": {
+      "bins": {
+        "DrivAge": [
+          {
+            "label": "18-20",
+            "upper": 20.0
+          },
+          {
+            "label": "21-23",
+            "upper": 23.0
+          },
+          {
+            "label": "24-26",
+            "upper": 26.0
+          },
+          {
+            "label": "27-30",
+            "upper": 30.0
+          },
+          {
+            "label": "31-35",
+            "upper": 35.0
+          },
+          {
+            "label": "36-40",
+            "upper": 40.0
+          },
+          {
+            "label": "41-50",
+            "upper": 50.0
+          },
+          {
+            "label": "51-60",
+            "upper": 60.0
+          },
+          {
+            "label": "61-70",
+            "upper": 70.0
+          },
+          {
+            "label": "71-80",
+            "upper": 80.0
+          },
+          {
+            "label": "81+",
+            "upper": null
+          }
+        ],
+        "VehAge": [
+          {
+            "label": "0",
+            "upper": 0.0
+          },
+          {
+            "label": "1",
+            "upper": 1.0
+          },
+          {
+            "label": "2-4",
+            "upper": 4.0
+          },
+          {
+            "label": "5-9",
+            "upper": 9.0
+          },
+          {
+            "label": "10-14",
+            "upper": 14.0
+          },
+          {
+            "label": "15-19",
+            "upper": 19.0
+          },
+          {
+            "label": "20+",
+            "upper": null
+          }
+        ],
+        "VehPower": [
+          {
+            "label": "4",
+            "upper": 4.0
+          },
+          {
+            "label": "5",
+            "upper": 5.0
+          },
+          {
+            "label": "6",
+            "upper": 6.0
+          },
+          {
+            "label": "7",
+            "upper": 7.0
+          },
+          {
+            "label": "8",
+            "upper": 8.0
+          },
+          {
+            "label": "9",
+            "upper": 9.0
+          },
+          {
+            "label": "10+",
+            "upper": null
+          }
+        ]
+      },
+      "bonus_malus_cap": 150.0,
+      "categories": {
+        "Area": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F"
+        ],
+        "Region": [
+          "R11",
+          "R21",
+          "R22",
+          "R23",
+          "R24",
+          "R25",
+          "R26",
+          "R31",
+          "R41",
+          "R42",
+          "R43",
+          "R52",
+          "R53",
+          "R54",
+          "R72",
+          "R73",
+          "R74",
+          "R82",
+          "R83",
+          "R91",
+          "R93",
+          "R94"
+        ],
+        "VehBrand": [
+          "B1",
+          "B10",
+          "B11",
+          "B12",
+          "B13",
+          "B14",
+          "B2",
+          "B3",
+          "B4",
+          "B5",
+          "B6"
+        ],
+        "VehGas": [
+          "Diesel",
+          "Regular"
+        ]
+      },
+      "column_names": [
+        "BonusMalus_capped",
+        "log_Density",
+        "VehPower__5",
+        "VehPower__6",
+        "VehPower__7",
+        "VehPower__8",
+        "VehPower__9",
+        "VehPower__10+",
+        "VehAge__1",
+        "VehAge__2-4",
+        "VehAge__5-9",
+        "VehAge__10-14",
+        "VehAge__15-19",
+        "VehAge__20+",
+        "DrivAge__21-23",
+        "DrivAge__24-26",
+        "DrivAge__27-30",
+        "DrivAge__31-35",
+        "DrivAge__36-40",
+        "DrivAge__41-50",
+        "DrivAge__51-60",
+        "DrivAge__61-70",
+        "DrivAge__71-80",
+        "DrivAge__81+",
+        "VehBrand__B10",
+        "VehBrand__B11",
+        "VehBrand__B12",
+        "VehBrand__B13",
+        "VehBrand__B14",
+        "VehBrand__B2",
+        "VehBrand__B3",
+        "VehBrand__B4",
+        "VehBrand__B5",
+        "VehBrand__B6",
+        "VehGas__Regular",
+        "Area__B",
+        "Area__C",
+        "Area__D",
+        "Area__E",
+        "Area__F",
+        "Region__R21",
+        "Region__R22",
+        "Region__R23",
+        "Region__R24",
+        "Region__R25",
+        "Region__R26",
+        "Region__R31",
+        "Region__R41",
+        "Region__R42",
+        "Region__R43",
+        "Region__R52",
+        "Region__R53",
+        "Region__R54",
+        "Region__R72",
+        "Region__R73",
+        "Region__R74",
+        "Region__R82",
+        "Region__R83",
+        "Region__R91",
+        "Region__R93",
+        "Region__R94"
+      ],
+      "density_floor": 1.0,
+      "group_columns": {
+        "Area": [
+          "Area__B",
+          "Area__C",
+          "Area__D",
+          "Area__E",
+          "Area__F"
+        ],
+        "BonusMalus": [
+          "BonusMalus_capped"
+        ],
+        "Density": [
+          "log_Density"
+        ],
+        "DrivAge": [
+          "DrivAge__21-23",
+          "DrivAge__24-26",
+          "DrivAge__27-30",
+          "DrivAge__31-35",
+          "DrivAge__36-40",
+          "DrivAge__41-50",
+          "DrivAge__51-60",
+          "DrivAge__61-70",
+          "DrivAge__71-80",
+          "DrivAge__81+"
+        ],
+        "Region": [
+          "Region__R21",
+          "Region__R22",
+          "Region__R23",
+          "Region__R24",
+          "Region__R25",
+          "Region__R26",
+          "Region__R31",
+          "Region__R41",
+          "Region__R42",
+          "Region__R43",
+          "Region__R52",
+          "Region__R53",
+          "Region__R54",
+          "Region__R72",
+          "Region__R73",
+          "Region__R74",
+          "Region__R82",
+          "Region__R83",
+          "Region__R91",
+          "Region__R93",
+          "Region__R94"
+        ],
+        "VehAge": [
+          "VehAge__1",
+          "VehAge__2-4",
+          "VehAge__5-9",
+          "VehAge__10-14",
+          "VehAge__15-19",
+          "VehAge__20+"
+        ],
+        "VehBrand": [
+          "VehBrand__B10",
+          "VehBrand__B11",
+          "VehBrand__B12",
+          "VehBrand__B13",
+          "VehBrand__B14",
+          "VehBrand__B2",
+          "VehBrand__B3",
+          "VehBrand__B4",
+          "VehBrand__B5",
+          "VehBrand__B6"
+        ],
+        "VehGas": [
+          "VehGas__Regular"
+        ],
+        "VehPower": [
+          "VehPower__5",
+          "VehPower__6",
+          "VehPower__7",
+          "VehPower__8",
+          "VehPower__9",
+          "VehPower__10+"
+        ]
+      },
+      "interactions": []
+    }
+  },
+  "margin": 0.1,
+  "severity": {
+    "alpha": 0.0,
+    "coefficients": {
+      "Area__B": -0.04323565817519889,
+      "Area__C": -0.13405153440901466,
+      "Area__D": -0.1261672297258386,
+      "Area__E": -0.1603404729932846,
+      "Area__F": -0.39761650447397606,
+      "BonusMalus_capped": 0.0026528218191069516,
+      "DrivAge__21-23": -0.2961509916046268,
+      "DrivAge__24-26": -0.3697458118136078,
+      "DrivAge__27-30": -0.33389699068061146,
+      "DrivAge__31-35": -0.30780425201336015,
+      "DrivAge__36-40": -0.31897666294662963,
+      "DrivAge__41-50": -0.3271486438442475,
+      "DrivAge__51-60": -0.2956409065531325,
+      "DrivAge__61-70": -0.3542556471604722,
+      "DrivAge__71-80": -0.1361933214699367,
+      "DrivAge__81+": -0.2961760206613722,
+      "Region__R21": 0.12146545128423647,
+      "Region__R22": 0.02213634914849141,
+      "Region__R23": -0.05685665181811697,
+      "Region__R24": 0.043320433675972034,
+      "Region__R25": 0.083289720162267,
+      "Region__R26": 0.1126704913835302,
+      "Region__R31": 0.04762121467255282,
+      "Region__R41": 0.13043851374961227,
+      "Region__R42": -0.20630236559545867,
+      "Region__R43": 0.1611379467601226,
+      "Region__R52": -0.004343455477213037,
+      "Region__R53": 0.08108020401529699,
+      "Region__R54": -0.006219980477949356,
+      "Region__R72": 0.04847817561790377,
+      "Region__R73": -0.08834338722814461,
+      "Region__R74": -0.09199281866789606,
+      "Region__R82": 0.04299599316335519,
+      "Region__R83": -0.24620495804201697,
+      "Region__R91": 0.1343569225070442,
+      "Region__R93": 0.22060972547606222,
+      "Region__R94": 0.2989370052972029,
+      "VehAge__1": -0.0634316851140369,
+      "VehAge__10-14": -0.18829393478836023,
+      "VehAge__15-19": -0.15252845629000247,
+      "VehAge__2-4": -0.06277319800761641,
+      "VehAge__20+": -0.3167196282463505,
+      "VehAge__5-9": -0.12011999361113013,
+      "VehBrand__B10": 0.07285040997021451,
+      "VehBrand__B11": 0.05541032347654619,
+      "VehBrand__B12": 0.03441435761066801,
+      "VehBrand__B13": 0.03314146800485144,
+      "VehBrand__B14": -0.025836131310504926,
+      "VehBrand__B2": 0.003363252588574083,
+      "VehBrand__B3": -0.004099758309683838,
+      "VehBrand__B4": -0.04423805430852708,
+      "VehBrand__B5": -0.011027563283494836,
+      "VehBrand__B6": -0.07679682081622777,
+      "VehGas__Regular": -0.007069963573210389,
+      "VehPower__10+": 0.08906443036023654,
+      "VehPower__5": -0.035250290903179875,
+      "VehPower__6": 0.04980725090889971,
+      "VehPower__7": 0.04297609689997754,
+      "VehPower__8": 0.006448513111608719,
+      "VehPower__9": 0.03841721832947608,
+      "log_Density": 0.030413689815362067
+    },
+    "converged": true,
+    "family": "gamma",
+    "intercept": 7.519703092880602,
+    "link": "log",
+    "n_iter": 57,
+    "preprocessor": {
+      "bins": {
+        "DrivAge": [
+          {
+            "label": "18-20",
+            "upper": 20.0
+          },
+          {
+            "label": "21-23",
+            "upper": 23.0
+          },
+          {
+            "label": "24-26",
+            "upper": 26.0
+          },
+          {
+            "label": "27-30",
+            "upper": 30.0
+          },
+          {
+            "label": "31-35",
+            "upper": 35.0
+          },
+          {
+            "label": "36-40",
+            "upper": 40.0
+          },
+          {
+            "label": "41-50",
+            "upper": 50.0
+          },
+          {
+            "label": "51-60",
+            "upper": 60.0
+          },
+          {
+            "label": "61-70",
+            "upper": 70.0
+          },
+          {
+            "label": "71-80",
+            "upper": 80.0
+          },
+          {
+            "label": "81+",
+            "upper": null
+          }
+        ],
+        "VehAge": [
+          {
+            "label": "0",
+            "upper": 0.0
+          },
+          {
+            "label": "1",
+            "upper": 1.0
+          },
+          {
+            "label": "2-4",
+            "upper": 4.0
+          },
+          {
+            "label": "5-9",
+            "upper": 9.0
+          },
+          {
+            "label": "10-14",
+            "upper": 14.0
+          },
+          {
+            "label": "15-19",
+            "upper": 19.0
+          },
+          {
+            "label": "20+",
+            "upper": null
+          }
+        ],
+        "VehPower": [
+          {
+            "label": "4",
+            "upper": 4.0
+          },
+          {
+            "label": "5",
+            "upper": 5.0
+          },
+          {
+            "label": "6",
+            "upper": 6.0
+          },
+          {
+            "label": "7",
+            "upper": 7.0
+          },
+          {
+            "label": "8",
+            "upper": 8.0
+          },
+          {
+            "label": "9",
+            "upper": 9.0
+          },
+          {
+            "label": "10+",
+            "upper": null
+          }
+        ]
+      },
+      "bonus_malus_cap": 150.0,
+      "categories": {
+        "Area": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F"
+        ],
+        "Region": [
+          "R11",
+          "R21",
+          "R22",
+          "R23",
+          "R24",
+          "R25",
+          "R26",
+          "R31",
+          "R41",
+          "R42",
+          "R43",
+          "R52",
+          "R53",
+          "R54",
+          "R72",
+          "R73",
+          "R74",
+          "R82",
+          "R83",
+          "R91",
+          "R93",
+          "R94"
+        ],
+        "VehBrand": [
+          "B1",
+          "B10",
+          "B11",
+          "B12",
+          "B13",
+          "B14",
+          "B2",
+          "B3",
+          "B4",
+          "B5",
+          "B6"
+        ],
+        "VehGas": [
+          "Diesel",
+          "Regular"
+        ]
+      },
+      "column_names": [
+        "BonusMalus_capped",
+        "log_Density",
+        "VehPower__5",
+        "VehPower__6",
+        "VehPower__7",
+        "VehPower__8",
+        "VehPower__9",
+        "VehPower__10+",
+        "VehAge__1",
+        "VehAge__2-4",
+        "VehAge__5-9",
+        "VehAge__10-14",
+        "VehAge__15-19",
+        "VehAge__20+",
+        "DrivAge__21-23",
+        "DrivAge__24-26",
+        "DrivAge__27-30",
+        "DrivAge__31-35",
+        "DrivAge__36-40",
+        "DrivAge__41-50",
+        "DrivAge__51-60",
+        "DrivAge__61-70",
+        "DrivAge__71-80",
+        "DrivAge__81+",
+        "VehBrand__B10",
+        "VehBrand__B11",
+        "VehBrand__B12",
+        "VehBrand__B13",
+        "VehBrand__B14",
+        "VehBrand__B2",
+        "VehBrand__B3",
+        "VehBrand__B4",
+        "VehBrand__B5",
+        "VehBrand__B6",
+        "VehGas__Regular",
+        "Area__B",
+        "Area__C",
+        "Area__D",
+        "Area__E",
+        "Area__F",
+        "Region__R21",
+        "Region__R22",
+        "Region__R23",
+        "Region__R24",
+        "Region__R25",
+        "Region__R26",
+        "Region__R31",
+        "Region__R41",
+        "Region__R42",
+        "Region__R43",
+        "Region__R52",
+        "Region__R53",
+        "Region__R54",
+        "Region__R72",
+        "Region__R73",
+        "Region__R74",
+        "Region__R82",
+        "Region__R83",
+        "Region__R91",
+        "Region__R93",
+        "Region__R94"
+      ],
+      "density_floor": 1.0,
+      "group_columns": {
+        "Area": [
+          "Area__B",
+          "Area__C",
+          "Area__D",
+          "Area__E",
+          "Area__F"
+        ],
+        "BonusMalus": [
+          "BonusMalus_capped"
+        ],
+        "Density": [
+          "log_Density"
+        ],
+        "DrivAge": [
+          "DrivAge__21-23",
+          "DrivAge__24-26",
+          "DrivAge__27-30",
+          "DrivAge__31-35",
+          "DrivAge__36-40",
+          "DrivAge__41-50",
+          "DrivAge__51-60",
+          "DrivAge__61-70",
+          "DrivAge__71-80",
+          "DrivAge__81+"
+        ],
+        "Region": [
+          "Region__R21",
+          "Region__R22",
+          "Region__R23",
+          "Region__R24",
+          "Region__R25",
+          "Region__R26",
+          "Region__R31",
+          "Region__R41",
+          "Region__R42",
+          "Region__R43",
+          "Region__R52",
+          "Region__R53",
+          "Region__R54",
+          "Region__R72",
+          "Region__R73",
+          "Region__R74",
+          "Region__R82",
+          "Region__R83",
+          "Region__R91",
+          "Region__R93",
+          "Region__R94"
+        ],
+        "VehAge": [
+          "VehAge__1",
+          "VehAge__2-4",
+          "VehAge__5-9",
+          "VehAge__10-14",
+          "VehAge__15-19",
+          "VehAge__20+"
+        ],
+        "VehBrand": [
+          "VehBrand__B10",
+          "VehBrand__B11",
+          "VehBrand__B12",
+          "VehBrand__B13",
+          "VehBrand__B14",
+          "VehBrand__B2",
+          "VehBrand__B3",
+          "VehBrand__B4",
+          "VehBrand__B5",
+          "VehBrand__B6"
+        ],
+        "VehGas": [
+          "VehGas__Regular"
+        ],
+        "VehPower": [
+          "VehPower__5",
+          "VehPower__6",
+          "VehPower__7",
+          "VehPower__8",
+          "VehPower__9",
+          "VehPower__10+"
+        ]
+      },
+      "interactions": []
+    }
+  },
+  "severity_cap_spec": {
+    "cap_amount": 34376.964349999944,
+    "cap_quantile": 0.995,
+    "excess_per_claim": 573.7044241207838,
+    "loading_factor": 1.3391072436921785,
+    "n_claims_capped": 133,
+    "n_train_claims": 26444,
+    "train_capped_total": 44738176.70854999,
+    "train_raw_total": 59909216.5
+  }
+}

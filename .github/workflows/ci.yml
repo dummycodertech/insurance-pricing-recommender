@@ -48,12 +48,14 @@ jobs:
       - name: Install web requirements only
         run: python -m pip install --no-cache-dir -r web/requirements.txt
 
-      - name: Verify allowed imports and absence of training packages
+      - name: Verify allowed imports, import api.index, and absence of training packages
+        working-directory: web
         run: |
           python -c "
           import importlib.util
           import fastapi
           import numpy
+          import api.index as idx
           forbidden = [
               'duckdb',
               'huggingface_hub',
@@ -68,5 +70,13 @@ jobs:
           ]
           present = [name for name in forbidden if importlib.util.find_spec(name) is not None]
           assert not present, f'Forbidden training packages installed in web env: {present}'
-          print('web-deps check passed')
+          assert idx.health()['status'] == 'ok'
+          q = idx.quote(idx.QuoteRequest(
+              VehPower=6, VehAge=4, DrivAge=38, BonusMalus=60, Density=350,
+              VehBrand='B1', VehGas='Regular', Area='C', Region='R11'
+          ))
+          assert q['label'] == 'simulated'
+          r = idx.recommend(idx.RecommendRequest(holdings=['APERSAUT'], needs=[], top_k=3))
+          assert r['source'] == 'model' and len(r['recommendations']) == 3
+          print('web-deps and api.index check passed')
           "

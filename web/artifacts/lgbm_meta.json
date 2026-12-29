@@ -1,0 +1,153 @@
+{
+  "categorical_cols": [
+    "VehBrand",
+    "VehGas",
+    "Area",
+    "Region"
+  ],
+  "claims_basis": "capped_99_5",
+  "demand_label": "simulated",
+  "feature_names": [
+    "VehPower",
+    "VehAge",
+    "DrivAge",
+    "BonusMalus",
+    "VehBrand",
+    "VehGas",
+    "Area",
+    "Density",
+    "Region"
+  ],
+  "freq_categories": {
+    "Area": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F"
+    ],
+    "Region": [
+      "R11",
+      "R21",
+      "R22",
+      "R23",
+      "R24",
+      "R25",
+      "R26",
+      "R31",
+      "R41",
+      "R42",
+      "R43",
+      "R52",
+      "R53",
+      "R54",
+      "R72",
+      "R73",
+      "R74",
+      "R82",
+      "R83",
+      "R91",
+      "R93",
+      "R94"
+    ],
+    "VehBrand": [
+      "B1",
+      "B10",
+      "B11",
+      "B12",
+      "B13",
+      "B14",
+      "B2",
+      "B3",
+      "B4",
+      "B5",
+      "B6"
+    ],
+    "VehGas": [
+      "Diesel",
+      "Regular"
+    ]
+  },
+  "freq_n_trees": 194,
+  "freq_params": {
+    "colsample_bytree": 1.0,
+    "learning_rate": 0.03,
+    "min_child_samples": 50,
+    "n_estimators": 194,
+    "num_leaves": 15,
+    "reg_lambda": 0.0
+  },
+  "margin": 0.1,
+  "market_scale_b_over_all_policies": 1.0196479951448951,
+  "sev_categories": {
+    "Area": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F"
+    ],
+    "Region": [
+      "R11",
+      "R21",
+      "R22",
+      "R23",
+      "R24",
+      "R25",
+      "R26",
+      "R31",
+      "R41",
+      "R42",
+      "R43",
+      "R52",
+      "R53",
+      "R54",
+      "R72",
+      "R73",
+      "R74",
+      "R82",
+      "R83",
+      "R91",
+      "R93",
+      "R94"
+    ],
+    "VehBrand": [
+      "B1",
+      "B10",
+      "B11",
+      "B12",
+      "B13",
+      "B14",
+      "B2",
+      "B3",
+      "B4",
+      "B5",
+      "B6"
+    ],
+    "VehGas": [
+      "Diesel",
+      "Regular"
+    ]
+  },
+  "sev_n_trees": 29,
+  "sev_params": {
+    "colsample_bytree": 0.8,
+    "learning_rate": 0.03,
+    "min_child_samples": 300,
+    "n_estimators": 29,
+    "num_leaves": 31,
+    "reg_lambda": 10.0
+  },
+  "severity_cap_spec": {
+    "cap_amount": 34376.964349999944,
+    "cap_quantile": 0.995,
+    "excess_per_claim": 573.7044241207838,
+    "loading_factor": 1.3391072436921785,
+    "n_claims_capped": 133,
+    "n_train_claims": 26444,
+    "train_capped_total": 44738176.70854999,
+    "train_raw_total": 59909216.5
+  }
+}

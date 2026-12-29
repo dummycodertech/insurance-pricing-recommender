@@ -1,0 +1,29 @@
+{
+  "artifact_sha256": {
+    "glm_models.json": "ef58c0782fc8135375ffffcf99bb9c872d91950ec349d3cad28f538d0aa4c203",
+    "lgbm_freq.json": "d2ae1592ddf6e8d030b8ec76428b5830bb34dbf651a6be7de9c1cb64560de6cb",
+    "lgbm_meta.json": "8a0e881d718f9d5a67b7dba3bde442c756c000fc0e2748dcac4b3837098720f3",
+    "lgbm_sev.json": "68d1f39440461d1f7c01c1f06f7aebed8deec8bb89c6606d1fd06ce3cad0580f",
+    "recommender_matrix.json": "b9cb09d0e0d7aa96ea0b51af952bdeb1597e0058e99d460fc25c03b63d56ee38",
+    "recommender_rules.json": "d497a6276076b2dc95c04e7fc65ccaea4b5ec2c6b583f7e6bb1d71f6d001bcda",
+    "results.json": "6ccf5ec73b9f87d8c388dd32809e850c7123d1bab75a14a371172ee56a3816a4",
+    "schema.json": "2c471ee1b96a95e02a85bcb3c2a2b7df4bfb778defbc3b950bb788aefa872ba7"
+  },
+  "demand_label": "simulated",
+  "git_sha": "871445ba9fa7a73ea2255c980a7004cad6d85a2c",
+  "pricing_data_hashes": {
+    "claims": "00d2d32e26994d1b074ddf8aae413559cb7123c470ab3f37e926a304418a864c",
+    "policies": "96e9f5a097728a218f47999f28e423ea3a0a2dcf7b90dcef0ff80502f3043414"
+  },
+  "pricing_market_scale_b": 1.0196479951448951,
+  "pricing_n_claim_policies": 24944,
+  "pricing_n_policies": 678013,
+  "recommender_data_hashes": {
+    "items": "1d435be88cd243454597959e1bda03455eea01f88a852d9aaa8e177e870b27a8",
+    "sociodem": "c254367eec7e085e3790e662f62b07095c927dbb0cf81ef1220a1186f2f1aba1"
+  },
+  "recommender_ease_lambda": 100.0,
+  "recommender_n_customers": 9822,
+  "recommender_served_api_model": "ease",
+  "seed": 42
+}

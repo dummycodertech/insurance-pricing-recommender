@@ -1,0 +1,155 @@
+{
+  "default_cold_start_products": [
+    "AWAPART",
+    "APERSAUT",
+    "ABRAND",
+    "AINBOED",
+    "ALEVEN",
+    "ABYSTAND"
+  ],
+  "label": "rules, not ML",
+  "needs": {
+    "agriculture": {
+      "products": [
+        "AWALAND",
+        "ATRACTOR",
+        "AWERKT"
+      ],
+      "prompt": "Do you operate a farm or agricultural equipment?"
+    },
+    "bicycle": {
+      "products": [
+        "AFIETS"
+      ],
+      "prompt": "Do you own a bicycle?"
+    },
+    "boat": {
+      "products": [
+        "APLEZIER"
+      ],
+      "prompt": "Do you own a boat or pleasure craft?"
+    },
+    "business": {
+      "products": [
+        "AWABEDR",
+        "ABESAUT",
+        "AVRAAUT",
+        "ABYSTAND"
+      ],
+      "prompt": "Do you operate a business, van, or lorry?"
+    },
+    "car": {
+      "products": [
+        "APERSAUT",
+        "AWAPART",
+        "ABYSTAND"
+      ],
+      "prompt": "Do you own or regularly drive a car?"
+    },
+    "caravan": {
+      "products": [
+        "CARAVAN"
+      ],
+      "prompt": "Do you own a caravan or mobile home?"
+    },
+    "family": {
+      "products": [
+        "ALEVEN",
+        "AGEZONG",
+        "APERSONG",
+        "AWAPART"
+      ],
+      "prompt": "Do you want protection for family members or dependents?"
+    },
+    "home": {
+      "products": [
+        "ABRAND",
+        "AINBOED",
+        "AWAPART"
+      ],
+      "prompt": "Do you own or rent a home you want protected?"
+    },
+    "income_protection": {
+      "products": [
+        "AWAOREG",
+        "APERSONG",
+        "ABYSTAND",
+        "ALEVEN"
+      ],
+      "prompt": "Do you want income protection if unable to work or in legal disputes?"
+    },
+    "moped": {
+      "products": [
+        "ABROM"
+      ],
+      "prompt": "Do you ride a moped?"
+    },
+    "motorcycle": {
+      "products": [
+        "AMOTSCO"
+      ],
+      "prompt": "Do you ride a motorcycle or scooter?"
+    },
+    "surfboard": {
+      "products": [
+        "AZEILPL"
+      ],
+      "prompt": "Do you own a surfboard or watersports board?"
+    },
+    "trailer": {
+      "products": [
+        "AAANHANG"
+      ],
+      "prompt": "Do you use a trailer?"
+    }
+  },
+  "prevalence_by_product": {
+    "AAANHANG": 0.010486662594176339,
+    "ABESAUT": 0.009366727754021585,
+    "ABRAND": 0.5455100794135614,
+    "ABROM": 0.06841783750763591,
+    "ABYSTAND": 0.013744654856444716,
+    "AFIETS": 0.02535125229077581,
+    "AGEZONG": 0.00794135613927917,
+    "AINBOED": 0.008348605172062717,
+    "ALEVEN": 0.05233150071268581,
+    "AMOTSCO": 0.03685603746691102,
+    "APERSAUT": 0.5087558542048463,
+    "APERSONG": 0.004581551618814905,
+    "APLEZIER": 0.004581551618814905,
+    "ATRACTOR": 0.02504581551618815,
+    "AVRAAUT": 0.0014253716147424149,
+    "AWABEDR": 0.01364284259824883,
+    "AWALAND": 0.02127876196294034,
+    "AWAOREG": 0.003868865811443698,
+    "AWAPART": 0.3990022398696803,
+    "AWERKT": 0.003257992262268377,
+    "AZEILPL": 0.0009163103237629811,
+    "CARAVAN": 0.059661983302789656
+  },
+  "product_labels": {
+    "AAANHANG": "Trailer insurance",
+    "ABESAUT": "Delivery van insurance",
+    "ABRAND": "Fire insurance",
+    "ABROM": "Moped insurance",
+    "ABYSTAND": "Legal / social security assistance insurance",
+    "AFIETS": "Bicycle insurance",
+    "AGEZONG": "Family accident insurance",
+    "AINBOED": "Home contents / property insurance",
+    "ALEVEN": "Life insurance",
+    "AMOTSCO": "Motorcycle / scooter insurance",
+    "APERSAUT": "Car insurance",
+    "APERSONG": "Private accident insurance",
+    "APLEZIER": "Boat / pleasure craft insurance",
+    "ATRACTOR": "Tractor insurance",
+    "AVRAAUT": "Lorry / truck insurance",
+    "AWABEDR": "Commercial third-party liability insurance",
+    "AWALAND": "Agricultural third-party liability insurance",
+    "AWAOREG": "Disability insurance",
+    "AWAPART": "Private third-party liability insurance",
+    "AWERKT": "Agricultural machinery insurance",
+    "AZEILPL": "Surfboard insurance",
+    "CARAVAN": "Caravan / mobile home insurance"
+  },
+  "source": "rules"
+}

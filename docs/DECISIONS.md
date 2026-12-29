@@ -160,3 +160,10 @@ Every judgement call in this repository is recorded here with three fields: **ch
 - **Alternative:** Silently export EASE without recording that logistic satisfied the pre-registered Hit@1 CI rule.
 - **Reason:** Honest reporting requires applying the pre-registered rule strictly and escalating genuine schema conflicts before implementing Phase 6.
 
+## D-022: Phase 6 serving export choices and Vercel `web/` layout
+- **Date:** 2026-12-29
+- **Phase:** 6
+- **Choice:** Refit serving models on all policies (`678,013` freMTPL2 policies / `26,444` matched claim rows for pricing, with frozen Phase 2 hyperparameters and `GlmPreprocessor`) and all `9,822` CoIL 2000 customers (recommender). Export `EASE` (`22x22` matrix, `reg_lambda=100.0`, the exact median of the 5 Phase 5 CV folds `[30, 100, 100, 300, 1000]`) to `web/artifacts/recommender_matrix.json` for `POST /api/recommend`, because the Phase 6 API contract takes `holdings` and `needs` only (zero Dutch postal-code sociodemographic inputs). Explicitly document in `manifest.json`, `recommender_matrix.json`, and `README.md` that `logistic` with all 43 sociodemographics beat `EASE` on full `9,822`-customer CV by `+0.007482 [+0.003813, +0.011109]` on `Hit@1` (`Hit@3` and long-tail `Hit@3` CIs included zero). Include `web/.python-version` (`3.12`) and use `web/api/index.py` with top-level `app = FastAPI(...)` and underscore-prefixed `web/api/_scorer.py` per current Vercel Python runtime docs.
+- **Alternative:** Expand `POST /api/recommend` to collect 43 CoIL 2000 sociodemographic fields for live `logistic` inference.
+- **Reason:** Collecting 43 neighbourhood demographic percentages is unusable in a product API; `EASE` achieves `76.56%` `Hit@1` (`+11.71% [+10.77%, +12.61%]` vs popularity) from holdings alone as a single `22x22` NumPy matrix, while the README honestly records the offline `logistic` margin.
+

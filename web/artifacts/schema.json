@@ -1,0 +1,171 @@
+{
+  "pricing": {
+    "categories": {
+      "Area": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F"
+      ],
+      "Region": [
+        "R11",
+        "R21",
+        "R22",
+        "R23",
+        "R24",
+        "R25",
+        "R26",
+        "R31",
+        "R41",
+        "R42",
+        "R43",
+        "R52",
+        "R53",
+        "R54",
+        "R72",
+        "R73",
+        "R74",
+        "R82",
+        "R83",
+        "R91",
+        "R93",
+        "R94"
+      ],
+      "VehBrand": [
+        "B1",
+        "B10",
+        "B11",
+        "B12",
+        "B13",
+        "B14",
+        "B2",
+        "B3",
+        "B4",
+        "B5",
+        "B6"
+      ],
+      "VehGas": [
+        "Diesel",
+        "Regular"
+      ]
+    },
+    "demand_label": "simulated",
+    "excluded_features": [
+      "IDpol",
+      "Exposure"
+    ],
+    "margin": 0.1,
+    "numeric_ranges": {
+      "BonusMalus": {
+        "max": 230.0,
+        "min": 50.0,
+        "type": "int"
+      },
+      "Density": {
+        "max": 27000.0,
+        "min": 1.0,
+        "type": "int"
+      },
+      "DrivAge": {
+        "max": 100.0,
+        "min": 18.0,
+        "type": "int"
+      },
+      "VehAge": {
+        "max": 100.0,
+        "min": 0.0,
+        "type": "int"
+      },
+      "VehPower": {
+        "max": 15.0,
+        "min": 4.0,
+        "type": "int"
+      }
+    }
+  },
+  "recommender": {
+    "cold_start_label": "rules, not ML",
+    "isolation_note": "Different customers, countries, and products from pricing. Never join.",
+    "max_top_k": 22,
+    "needs_keys": [
+      "agriculture",
+      "bicycle",
+      "boat",
+      "business",
+      "car",
+      "caravan",
+      "family",
+      "home",
+      "income_protection",
+      "moped",
+      "motorcycle",
+      "surfboard",
+      "trailer"
+    ],
+    "needs_prompts": {
+      "agriculture": "Do you operate a farm or agricultural equipment?",
+      "bicycle": "Do you own a bicycle?",
+      "boat": "Do you own a boat or pleasure craft?",
+      "business": "Do you operate a business, van, or lorry?",
+      "car": "Do you own or regularly drive a car?",
+      "caravan": "Do you own a caravan or mobile home?",
+      "family": "Do you want protection for family members or dependents?",
+      "home": "Do you own or rent a home you want protected?",
+      "income_protection": "Do you want income protection if unable to work or in legal disputes?",
+      "moped": "Do you ride a moped?",
+      "motorcycle": "Do you ride a motorcycle or scooter?",
+      "surfboard": "Do you own a surfboard or watersports board?",
+      "trailer": "Do you use a trailer?"
+    },
+    "product_codes": [
+      "AWAPART",
+      "AWABEDR",
+      "AWALAND",
+      "APERSAUT",
+      "ABESAUT",
+      "AMOTSCO",
+      "AVRAAUT",
+      "AAANHANG",
+      "ATRACTOR",
+      "AWERKT",
+      "ABROM",
+      "ALEVEN",
+      "APERSONG",
+      "AGEZONG",
+      "AWAOREG",
+      "ABRAND",
+      "AZEILPL",
+      "APLEZIER",
+      "AFIETS",
+      "AINBOED",
+      "ABYSTAND",
+      "CARAVAN"
+    ],
+    "product_labels": {
+      "AAANHANG": "Trailer insurance",
+      "ABESAUT": "Delivery van insurance",
+      "ABRAND": "Fire insurance",
+      "ABROM": "Moped insurance",
+      "ABYSTAND": "Legal / social security assistance insurance",
+      "AFIETS": "Bicycle insurance",
+      "AGEZONG": "Family accident insurance",
+      "AINBOED": "Home contents / property insurance",
+      "ALEVEN": "Life insurance",
+      "AMOTSCO": "Motorcycle / scooter insurance",
+      "APERSAUT": "Car insurance",
+      "APERSONG": "Private accident insurance",
+      "APLEZIER": "Boat / pleasure craft insurance",
+      "ATRACTOR": "Tractor insurance",
+      "AVRAAUT": "Lorry / truck insurance",
+      "AWABEDR": "Commercial third-party liability insurance",
+      "AWALAND": "Agricultural third-party liability insurance",
+      "AWAOREG": "Disability insurance",
+      "AWAPART": "Private third-party liability insurance",
+      "AWERKT": "Agricultural machinery insurance",
+      "AZEILPL": "Surfboard insurance",
+      "CARAVAN": "Caravan / mobile home insurance"
+    }
+  }
+}
