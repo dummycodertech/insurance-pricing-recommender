@@ -123,3 +123,15 @@ Every judgement call in this repository is recorded here with three fields: **ch
 - **Alternative:** Add `Exposure` as a feature or re-tune hyperparameters on CV folds to flatten `lgbm` `DrivAge`/`Area` calibration.
 - **Reason:** Adding `Exposure` violates Invariant 1 (and reflects mid-term cancellation/censoring artefacts rather than prospective policy risk), and re-tuning on CV folds violates Invariant 3 / D-015. All reported results come unchanged from the committed `reports/phase2_models.json`.
 
+## D-018: One-hot SHAP interaction probe and frozen top-5 interaction pairs (pre-refit)
+- **Date:** 2026-12-29
+- **Phase:** 3 (pre-refit freeze)
+- **Choice:** Use a discovery-only one-hot LightGBM Poisson probe (frozen Phase 2 params, `onehot_discovery_deviance=0.433377` vs native categorical `0.430813`) for `shap.TreeExplainer.shap_interaction_values` on a deterministic 5,000-row sample of the discovery slice, aggregating signed interactions back to the 9 base features before taking `mean(|Phi_ij|)` (`max_reconstruction_error=8.88e-15`, `max_grouped_additivity_error=8.44e-15`). Freeze the exact top 5 pairs before refitting `glm_int` on the frequency GLM only (keeping base GLM severity unchanged):
+  1. `("BonusMalus", "DrivAge")` (`mean_abs_interaction=0.032465`)
+  2. `("BonusMalus", "VehBrand")` (`mean_abs_interaction=0.030515`)
+  3. `("BonusMalus", "Density")` (`mean_abs_interaction=0.020088`)
+  4. `("BonusMalus", "VehAge")` (`mean_abs_interaction=0.010138`)
+  5. `("BonusMalus", "Region")` (`mean_abs_interaction=0.009606`)
+- **Alternative:** Run `shap_interaction_values` on native LightGBM categorical `"=="` splits, or pick interaction pairs after checking CV fold scores, or add interactions to severity GLM.
+- **Reason:** Verified against installed `shap 0.54.1` and `lightgbm 4.7.0`: native multi-category `"=="` splits cause a `0.241` reconstruction error in `shap_interaction_values` (while one-hot splits match to `8.88e-15`). Taking the exact top 5 pairs from discovery and committing them before any refit prevents CV leakage. Severity stays at base GLM because Phase 2 `lgbm - glm` Gamma deviance CI included zero (`[-0.010864, +0.000283]`).
+

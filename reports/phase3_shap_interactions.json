@@ -1,0 +1,429 @@
+{
+  "phase": 3,
+  "provenance": {
+    "encoding_note": "One-hot LightGBM probe used to avoid shap 0.54.1 categorical bitset reconstruction bug in shap_interaction_values.",
+    "git_sha": "92f102ea964f03a876ad013dd3309145bd9bdaa1",
+    "lgbm_freq_params": {
+      "colsample_bytree": 1.0,
+      "learning_rate": 0.03,
+      "min_child_samples": 50,
+      "n_estimators": 194,
+      "num_leaves": 15,
+      "reg_lambda": 0.0
+    },
+    "n_discovery_rows": 67619,
+    "native_cat_discovery_deviance": 0.4308127872517507,
+    "onehot_discovery_deviance": 0.4333770735776773,
+    "sample_size": 5000,
+    "seed": 42
+  },
+  "shap": {
+    "expected_value_raw": -2.7025288088128363,
+    "main_effects": [
+      {
+        "feature": "BonusMalus",
+        "mean_abs_main_shap": 0.35495519700051886
+      },
+      {
+        "feature": "Density",
+        "mean_abs_main_shap": 0.10490022175251251
+      },
+      {
+        "feature": "DrivAge",
+        "mean_abs_main_shap": 0.0931932188565014
+      },
+      {
+        "feature": "VehAge",
+        "mean_abs_main_shap": 0.057342260671184656
+      },
+      {
+        "feature": "VehBrand",
+        "mean_abs_main_shap": 0.05727873213487199
+      },
+      {
+        "feature": "Region",
+        "mean_abs_main_shap": 0.0320376999144528
+      },
+      {
+        "feature": "VehPower",
+        "mean_abs_main_shap": 0.022175935643103335
+      },
+      {
+        "feature": "VehGas",
+        "mean_abs_main_shap": 0.01355219138588732
+      },
+      {
+        "feature": "Area",
+        "mean_abs_main_shap": 0.0056761833912577185
+      }
+    ],
+    "max_grouped_additivity_error": 8.43769498715119e-15,
+    "max_reconstruction_error": 8.881784197001252e-15,
+    "max_symmetry_error": 5.689893001203927e-16,
+    "n_onehot_features": 46,
+    "n_sample_rows": 5000,
+    "ranked_pairs": [
+      {
+        "feature_a": "DrivAge",
+        "feature_b": "BonusMalus",
+        "mean_abs_interaction": 0.03246493353080576,
+        "mean_abs_symmetric_total": 0.06492986706161152,
+        "pair": [
+          "DrivAge",
+          "BonusMalus"
+        ]
+      },
+      {
+        "feature_a": "BonusMalus",
+        "feature_b": "VehBrand",
+        "mean_abs_interaction": 0.03051476170008367,
+        "mean_abs_symmetric_total": 0.06102952340016734,
+        "pair": [
+          "BonusMalus",
+          "VehBrand"
+        ]
+      },
+      {
+        "feature_a": "BonusMalus",
+        "feature_b": "Density",
+        "mean_abs_interaction": 0.020088043527194316,
+        "mean_abs_symmetric_total": 0.04017608705438863,
+        "pair": [
+          "BonusMalus",
+          "Density"
+        ]
+      },
+      {
+        "feature_a": "VehAge",
+        "feature_b": "BonusMalus",
+        "mean_abs_interaction": 0.01013843270533414,
+        "mean_abs_symmetric_total": 0.02027686541066828,
+        "pair": [
+          "VehAge",
+          "BonusMalus"
+        ]
+      },
+      {
+        "feature_a": "BonusMalus",
+        "feature_b": "Region",
+        "mean_abs_interaction": 0.009605630322876573,
+        "mean_abs_symmetric_total": 0.019211260645753146,
+        "pair": [
+          "BonusMalus",
+          "Region"
+        ]
+      },
+      {
+        "feature_a": "VehBrand",
+        "feature_b": "Density",
+        "mean_abs_interaction": 0.008772060088001174,
+        "mean_abs_symmetric_total": 0.017544120176002348,
+        "pair": [
+          "VehBrand",
+          "Density"
+        ]
+      },
+      {
+        "feature_a": "DrivAge",
+        "feature_b": "VehBrand",
+        "mean_abs_interaction": 0.007688471820459462,
+        "mean_abs_symmetric_total": 0.015376943640918924,
+        "pair": [
+          "DrivAge",
+          "VehBrand"
+        ]
+      },
+      {
+        "feature_a": "VehAge",
+        "feature_b": "DrivAge",
+        "mean_abs_interaction": 0.007542593824867485,
+        "mean_abs_symmetric_total": 0.01508518764973497,
+        "pair": [
+          "VehAge",
+          "DrivAge"
+        ]
+      },
+      {
+        "feature_a": "DrivAge",
+        "feature_b": "Density",
+        "mean_abs_interaction": 0.007211308810347235,
+        "mean_abs_symmetric_total": 0.01442261762069447,
+        "pair": [
+          "DrivAge",
+          "Density"
+        ]
+      },
+      {
+        "feature_a": "VehAge",
+        "feature_b": "Density",
+        "mean_abs_interaction": 0.007103847994578576,
+        "mean_abs_symmetric_total": 0.014207695989157151,
+        "pair": [
+          "VehAge",
+          "Density"
+        ]
+      },
+      {
+        "feature_a": "VehPower",
+        "feature_b": "BonusMalus",
+        "mean_abs_interaction": 0.006617392565324327,
+        "mean_abs_symmetric_total": 0.013234785130648654,
+        "pair": [
+          "VehPower",
+          "BonusMalus"
+        ]
+      },
+      {
+        "feature_a": "VehPower",
+        "feature_b": "Density",
+        "mean_abs_interaction": 0.00625902163193603,
+        "mean_abs_symmetric_total": 0.01251804326387206,
+        "pair": [
+          "VehPower",
+          "Density"
+        ]
+      },
+      {
+        "feature_a": "DrivAge",
+        "feature_b": "Region",
+        "mean_abs_interaction": 0.006233263774208143,
+        "mean_abs_symmetric_total": 0.012466527548416286,
+        "pair": [
+          "DrivAge",
+          "Region"
+        ]
+      },
+      {
+        "feature_a": "Density",
+        "feature_b": "Region",
+        "mean_abs_interaction": 0.005889644358494816,
+        "mean_abs_symmetric_total": 0.011779288716989631,
+        "pair": [
+          "Density",
+          "Region"
+        ]
+      },
+      {
+        "feature_a": "VehAge",
+        "feature_b": "VehBrand",
+        "mean_abs_interaction": 0.004488740217750436,
+        "mean_abs_symmetric_total": 0.008977480435500873,
+        "pair": [
+          "VehAge",
+          "VehBrand"
+        ]
+      },
+      {
+        "feature_a": "VehGas",
+        "feature_b": "Density",
+        "mean_abs_interaction": 0.0035791203852104567,
+        "mean_abs_symmetric_total": 0.0071582407704209134,
+        "pair": [
+          "VehGas",
+          "Density"
+        ]
+      },
+      {
+        "feature_a": "VehAge",
+        "feature_b": "Region",
+        "mean_abs_interaction": 0.00350703180820748,
+        "mean_abs_symmetric_total": 0.00701406361641496,
+        "pair": [
+          "VehAge",
+          "Region"
+        ]
+      },
+      {
+        "feature_a": "VehBrand",
+        "feature_b": "Region",
+        "mean_abs_interaction": 0.0035034520333445335,
+        "mean_abs_symmetric_total": 0.007006904066689067,
+        "pair": [
+          "VehBrand",
+          "Region"
+        ]
+      },
+      {
+        "feature_a": "VehPower",
+        "feature_b": "VehBrand",
+        "mean_abs_interaction": 0.003135467039762949,
+        "mean_abs_symmetric_total": 0.006270934079525898,
+        "pair": [
+          "VehPower",
+          "VehBrand"
+        ]
+      },
+      {
+        "feature_a": "VehPower",
+        "feature_b": "DrivAge",
+        "mean_abs_interaction": 0.002442477637127145,
+        "mean_abs_symmetric_total": 0.00488495527425429,
+        "pair": [
+          "VehPower",
+          "DrivAge"
+        ]
+      },
+      {
+        "feature_a": "DrivAge",
+        "feature_b": "VehGas",
+        "mean_abs_interaction": 0.001992933006398505,
+        "mean_abs_symmetric_total": 0.00398586601279701,
+        "pair": [
+          "DrivAge",
+          "VehGas"
+        ]
+      },
+      {
+        "feature_a": "VehPower",
+        "feature_b": "VehAge",
+        "mean_abs_interaction": 0.0018649522776548282,
+        "mean_abs_symmetric_total": 0.0037299045553096564,
+        "pair": [
+          "VehPower",
+          "VehAge"
+        ]
+      },
+      {
+        "feature_a": "VehPower",
+        "feature_b": "Region",
+        "mean_abs_interaction": 0.001663853218153751,
+        "mean_abs_symmetric_total": 0.003327706436307502,
+        "pair": [
+          "VehPower",
+          "Region"
+        ]
+      },
+      {
+        "feature_a": "BonusMalus",
+        "feature_b": "VehGas",
+        "mean_abs_interaction": 0.0014554601794708512,
+        "mean_abs_symmetric_total": 0.0029109203589417023,
+        "pair": [
+          "BonusMalus",
+          "VehGas"
+        ]
+      },
+      {
+        "feature_a": "BonusMalus",
+        "feature_b": "Area",
+        "mean_abs_interaction": 0.0013587177260659788,
+        "mean_abs_symmetric_total": 0.0027174354521319576,
+        "pair": [
+          "BonusMalus",
+          "Area"
+        ]
+      },
+      {
+        "feature_a": "DrivAge",
+        "feature_b": "Area",
+        "mean_abs_interaction": 0.0010321577958339369,
+        "mean_abs_symmetric_total": 0.0020643155916678737,
+        "pair": [
+          "DrivAge",
+          "Area"
+        ]
+      },
+      {
+        "feature_a": "VehBrand",
+        "feature_b": "VehGas",
+        "mean_abs_interaction": 0.000859649628306931,
+        "mean_abs_symmetric_total": 0.001719299256613862,
+        "pair": [
+          "VehBrand",
+          "VehGas"
+        ]
+      },
+      {
+        "feature_a": "VehGas",
+        "feature_b": "Area",
+        "mean_abs_interaction": 0.000852396855256807,
+        "mean_abs_symmetric_total": 0.001704793710513614,
+        "pair": [
+          "VehGas",
+          "Area"
+        ]
+      },
+      {
+        "feature_a": "VehBrand",
+        "feature_b": "Area",
+        "mean_abs_interaction": 0.0007817481086341808,
+        "mean_abs_symmetric_total": 0.0015634962172683617,
+        "pair": [
+          "VehBrand",
+          "Area"
+        ]
+      },
+      {
+        "feature_a": "VehAge",
+        "feature_b": "Area",
+        "mean_abs_interaction": 0.0007610420952422652,
+        "mean_abs_symmetric_total": 0.0015220841904845304,
+        "pair": [
+          "VehAge",
+          "Area"
+        ]
+      },
+      {
+        "feature_a": "Area",
+        "feature_b": "Density",
+        "mean_abs_interaction": 0.0007150902240528014,
+        "mean_abs_symmetric_total": 0.0014301804481056028,
+        "pair": [
+          "Area",
+          "Density"
+        ]
+      },
+      {
+        "feature_a": "VehGas",
+        "feature_b": "Region",
+        "mean_abs_interaction": 0.0006363512833191458,
+        "mean_abs_symmetric_total": 0.0012727025666382915,
+        "pair": [
+          "VehGas",
+          "Region"
+        ]
+      },
+      {
+        "feature_a": "VehPower",
+        "feature_b": "VehGas",
+        "mean_abs_interaction": 0.0005572787680121245,
+        "mean_abs_symmetric_total": 0.001114557536024249,
+        "pair": [
+          "VehPower",
+          "VehGas"
+        ]
+      },
+      {
+        "feature_a": "Area",
+        "feature_b": "Region",
+        "mean_abs_interaction": 0.0005429593041058192,
+        "mean_abs_symmetric_total": 0.0010859186082116383,
+        "pair": [
+          "Area",
+          "Region"
+        ]
+      },
+      {
+        "feature_a": "VehPower",
+        "feature_b": "Area",
+        "mean_abs_interaction": 0.0005019521472457481,
+        "mean_abs_symmetric_total": 0.0010039042944914962,
+        "pair": [
+          "VehPower",
+          "Area"
+        ]
+      },
+      {
+        "feature_a": "VehAge",
+        "feature_b": "VehGas",
+        "mean_abs_interaction": 0.00043315635196225364,
+        "mean_abs_symmetric_total": 0.0008663127039245073,
+        "pair": [
+          "VehAge",
+          "VehGas"
+        ]
+      }
+    ]
+  },
+  "stage": "shap_discovery"
+}
