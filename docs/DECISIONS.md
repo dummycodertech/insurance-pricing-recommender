@@ -73,3 +73,18 @@ Every judgement call in this repository is recorded here with three fields: **ch
 - **Choice:** Assert exactly 9,116 policies with `ClaimNb > 0` and no matching claim row, with exactly 9,094 of them having `IDpol <= 25000`.
 - **Alternative:** Treat 9,116 as an approximate count and record whatever number arrives.
 - **Reason:** Strict exact assertions catch upstream mirror drift, schema bugs, or join/type-cast errors immediately.
+
+## D-011: Pinned Hugging Face mirror revision and DuckDB Arrow decimal extraction
+- **Date:** 2026-12-29
+- **Phase:** 1
+- **Choice:** Pin `mabilton/fremtpl2` to commit SHA `b645a3d34da6edf421785c83ddd39637b6553a10` (`freMTPL2freq.csv`, `freMTPL2sev.csv`). Extract DuckDB query results via `con.sql(...).to_arrow_table().to_pandas()` instead of `.df()`.
+- **Alternative:** Use unpinned Hugging Face revision and DuckDB `.df()`.
+- **Reason:** Pinning the exact Hub SHA guarantees mirror reproducibility. Verified against installed DuckDB 2.0.1: `.df()` silently downcasts `DECIMAL(18,2)` to `float64`, whereas `to_arrow_table().to_pandas()` preserves exact `decimal128(18, 2)` / `decimal.Decimal` values with zero warnings and zero extra copy.
+
+## D-012: Measured gap between matched claim rows and capped frequency target
+- **Date:** 2026-12-29
+- **Phase:** 1
+- **Choice:** Record the measured reconciliation gap from `reports/phase1_data_audit.json` rather than hiding it: `26,444` matched claim rows (`309` in `IDpol <= 25000`, `26,135` in `IDpol > 25000`) versus `26,405` summed `claim_count_freq_target` (`309` in `IDpol <= 25000`, `26,096` in `IDpol > 25000`). The gap is `39` claim rows across `8` policies with `claim_count > 4`, all in `IDpol > 25000`. Total matched loss is `59,909,216.50` (`650,995.24` in `IDpol <= 25000`, `59,258,221.26` in `IDpol > 25000`), with `0.0` float-vs-decimal rounding difference.
+- **Alternative:** Cap claim counts globally at 4 before severity and market accounting.
+- **Reason:** Per D-006, capping at 4 applies solely to the frequency training target so Phase 2 severity and Phase 4 market accounting reflect every matched claim row and exact total loss.
+

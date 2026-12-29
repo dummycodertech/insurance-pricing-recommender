@@ -9,8 +9,9 @@ SEED: int = 42
 OPENML_FREQ_ID: int = 41214
 OPENML_SEV_ID: int = 41215
 HF_REPO_ID: str = "mabilton/fremtpl2"
-# Exact commit SHA must be fetched from Hugging Face Hub and pinned in Phase 1.
-HF_PINNED_REVISION: str = ""
+HF_PINNED_REVISION: str = "b645a3d34da6edf421785c83ddd39637b6553a10"
+HF_FREQ_FILENAME: str = "freMTPL2freq.csv"
+HF_SEV_FILENAME: str = "freMTPL2sev.csv"
 
 # >>> Raw data assertions (freMTPL2)
 IDPOL_COL: str = "IDpol"

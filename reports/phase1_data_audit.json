@@ -1,0 +1,164 @@
+{
+  "block_comparison": {
+    "idpol_gt_25000": {
+      "claim_amount_total_decimal": "59258221.26",
+      "claim_count_freq_target_sum": 26096,
+      "claim_count_sum": 26135,
+      "claim_nb_published_sum": 26158,
+      "exposure_capped_sum": 353540.922567,
+      "exposure_raw_sum": 353680.262567,
+      "matched_frequency_per_exposure": 0.073924,
+      "n_groups": 521682,
+      "n_policies": 668600,
+      "n_policies_claim_count_gt_4": 8,
+      "n_policies_claim_nb_ne_claim_count": 23,
+      "n_policies_claimnb_pos": 24672,
+      "n_policies_claimnb_pos_no_amount": 22,
+      "n_policies_claimnb_zero_with_sev": 0,
+      "n_policies_exposure_gt_1": 1224,
+      "n_policies_exposure_le_0": 0,
+      "published_frequency_per_exposure": 0.073989
+    },
+    "idpol_le_25000": {
+      "claim_amount_total_decimal": "650995.24",
+      "claim_count_freq_target_sum": 309,
+      "claim_count_sum": 309,
+      "claim_nb_published_sum": 9944,
+      "exposure_capped_sum": 4819.182896,
+      "exposure_raw_sum": 4819.182896,
+      "matched_frequency_per_exposure": 0.064119,
+      "n_groups": 7301,
+      "n_policies": 9413,
+      "n_policies_claim_count_gt_4": 0,
+      "n_policies_claim_nb_ne_claim_count": 9094,
+      "n_policies_claimnb_pos": 9388,
+      "n_policies_claimnb_pos_no_amount": 9094,
+      "n_policies_claimnb_zero_with_sev": 0,
+      "n_policies_exposure_gt_1": 0,
+      "n_policies_exposure_le_0": 0,
+      "published_frequency_per_exposure": 2.06342
+    }
+  },
+  "claim_anomalies": {
+    "claim_amount_max": "4075400.56",
+    "claim_amount_min": "1.00",
+    "claim_amount_p50": 1172.0,
+    "claim_amount_p95": 4765.09,
+    "claim_amount_p99": 16451.22,
+    "claim_amount_p995": 34376.96,
+    "claim_amount_total_decimal": "59909216.50",
+    "n_claims_amount_le_0": 0,
+    "n_claims_amount_null": 0,
+    "n_matched_claims": 26444,
+    "n_orphan_claim_rows": 195,
+    "n_policies_claim_count_gt_4": 8,
+    "n_policies_claim_nb_ne_claim_count": 9117,
+    "n_policies_claimnb_zero_with_sev": 0,
+    "n_policies_exposure_le_0": 0,
+    "raw_float_minus_decimal_total": 0.0
+  },
+  "claim_definition": {
+    "freq_target_cap": 4,
+    "primary": "matched_freMTPL2sev_rows",
+    "sensitivity": "drop_idpol_le_25000_block",
+    "severity_and_market_capped": false
+  },
+  "phase": 1,
+  "provenance": {
+    "content_hashes": {
+      "claims": "00d2d32e26994d1b074ddf8aae413559cb7123c470ab3f37e926a304418a864c",
+      "freq_raw": "b4da4639b09872687cc0be26029dd96b71dcb73296ef133aa33e1aac5a97d83a",
+      "policies": "96e9f5a097728a218f47999f28e423ea3a0a2dcf7b90dcef0ff80502f3043414",
+      "sev_raw": "1773c49f16df86050169d2971d70e9d5e40b984a8bd85d7931fc69d882c19194",
+      "splits": "f273eedb37727d59e88c1b020147ef944335f8baf9671f1bba03c13de9924137"
+    },
+    "git_sha": "fc1cad4d147f294d659e3f67778e5050dab83f5e",
+    "seed": 42,
+    "source": "openml",
+    "source_detail": {
+      "openml_freq_id": 41214,
+      "openml_sev_id": 41215
+    }
+  },
+  "random_twin_leakage": {
+    "mean_share": 0.32609429383920757,
+    "method": "random_5_fold_row_split_on_cv_pool",
+    "n_cv_groups": 475889,
+    "n_cv_rows": 610394,
+    "overall_share": 0.32609429319423194,
+    "per_fold_share": [
+      0.32825465477272914,
+      0.32516649055120045,
+      0.32576446399462644,
+      0.324797876784705,
+      0.32648798309277677
+    ],
+    "seed": 42
+  },
+  "raw_counts": {
+    "claim_nb_sum": 36102,
+    "n_claim_rows": 26639,
+    "n_orphan_claim_rows": 195,
+    "n_policies": 678013,
+    "n_policies_claimnb_pos_no_amount": 9116,
+    "n_policies_claimnb_pos_no_amount_low_id": 9094,
+    "n_policies_exposure_gt_1": 1224,
+    "n_policies_low_id_block": 9413
+  },
+  "split_summary": {
+    "discovery": {
+      "claim_amount_total_decimal": "4774811.62",
+      "claim_count_freq_target_sum": 2587,
+      "claim_count_sum": 2587,
+      "exposure_capped_sum": 35867.299385,
+      "n_groups": 52876,
+      "n_low_id_block_policies": 958,
+      "n_policies": 67619
+    },
+    "fold_0": {
+      "claim_amount_total_decimal": "14320928.14",
+      "claim_count_freq_target_sum": 4806,
+      "claim_count_sum": 4820,
+      "exposure_capped_sum": 64643.09798,
+      "n_groups": 95178,
+      "n_low_id_block_policies": 1706,
+      "n_policies": 122234
+    },
+    "fold_1": {
+      "claim_amount_total_decimal": "9432730.10",
+      "claim_count_freq_target_sum": 4728,
+      "claim_count_sum": 4728,
+      "exposure_capped_sum": 64483.935505,
+      "n_groups": 95178,
+      "n_low_id_block_policies": 1642,
+      "n_policies": 121950
+    },
+    "fold_2": {
+      "claim_amount_total_decimal": "10914708.82",
+      "claim_count_freq_target_sum": 4749,
+      "claim_count_sum": 4749,
+      "exposure_capped_sum": 64544.398968,
+      "n_groups": 95178,
+      "n_low_id_block_policies": 1691,
+      "n_policies": 122098
+    },
+    "fold_3": {
+      "claim_amount_total_decimal": "10707277.01",
+      "claim_count_freq_target_sum": 4686,
+      "claim_count_sum": 4687,
+      "exposure_capped_sum": 64470.331159,
+      "n_groups": 95178,
+      "n_low_id_block_policies": 1700,
+      "n_policies": 122046
+    },
+    "fold_4": {
+      "claim_amount_total_decimal": "9758760.81",
+      "claim_count_freq_target_sum": 4849,
+      "claim_count_sum": 4873,
+      "exposure_capped_sum": 64351.042467,
+      "n_groups": 95177,
+      "n_low_id_block_policies": 1716,
+      "n_policies": 122066
+    }
+  }
+}
