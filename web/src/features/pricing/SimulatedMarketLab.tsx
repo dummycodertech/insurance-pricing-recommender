@@ -37,7 +37,7 @@ const PAIRINGS: Array<{ key: PairingKey; label: string }> = [
   { key: "clean_block", label: "Clean Block (IDpol > 25000)" },
 ];
 
-function displayInsurerLabel(raw: string): string {
+function displayInsurer(raw: string): string {
   if (raw === "glm") return "GLM";
   if (raw === "lgbm") return "LightGBM";
   if (raw === "lgbm_freq_glm_sev") return "Hybrid";
@@ -80,8 +80,8 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
   const lrPad = Math.max(4, Math.ceil((lrMaxRaw - lrMinRaw) * 0.16));
   const lrDomainMin = Math.floor(lrMinRaw - lrPad);
   const lrDomainMax = Math.ceil(lrMaxRaw + lrPad);
-  const labelA = displayInsurerLabel(activeRun.insurer_a);
-  const labelB = displayInsurerLabel(activeRun.insurer_b);
+  const labelA = displayInsurer(activeRun.insurer_a);
+  const labelB = displayInsurer(activeRun.insurer_b);
 
   const identicalErr = p4.controls_summary.identical_beta5.lr_a_minus_lr_b;
   const identicalShareErr = Math.abs(
@@ -95,18 +95,18 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-2.5 rounded-[3px] border border-[var(--tag-simulated-border)] bg-[var(--tag-simulated-bg)] px-4 py-2.5 text-xs text-[#D4943A]">
-        <Badge tone="simulated">SIMULATED</Badge>
-        <span className="text-[#C9C6BE]">
-          Claims experience is out-of-fold freMTPL2. Choice elasticities (β) are simulated
-          assumptions, not estimated from real quotes.
+      <Card className="flex flex-wrap items-center gap-3 py-3.5 px-5 border-[rgba(245,158,11,0.34)]">
+        <Badge tone="simulated">Simulated</Badge>
+        <span className="text-xs text-[#C9C6BE]">
+          Claims experience is real out-of-fold freMTPL2. Choice elasticities (β) are simulated
+          assumptions, not fitted to real quotes.
         </span>
-      </div>
+      </Card>
 
-      {/* >>> Hairline segmented control bar */}
+      {/* Selector bar */}
       <Card className="flex flex-col gap-4 p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#1F2329] pb-3">
-          <div className="flex flex-wrap gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1.5">
             {PAIRINGS.map((p) => {
               const active = pairing === p.key;
               return (
@@ -114,24 +114,24 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
                   key={p.key}
                   type="button"
                   onClick={() => setPairing(p.key)}
-                  className={`relative pb-1.5 text-xs transition-colors cursor-pointer ${
-                    active ? "text-[#ECEBE6] font-medium" : "text-[#8A8F99] hover:text-[#ECEBE6]"
+                  className={`relative rounded-full px-3.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                    active ? "text-[#FFF2D6]" : "text-[#A4A7AE] hover:text-[#F7F6F2]"
                   }`}
                 >
-                  {p.label}
                   {active && (
                     <motion.span
-                      layoutId="market-pairing-underline"
-                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#C7633B]"
+                      layoutId="market-pairing-tab"
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      className="absolute inset-0 rounded-full border border-[rgba(229,122,46,0.5)] bg-[rgba(229,122,46,0.16)]"
                     />
                   )}
+                  <span className="relative z-10">{p.label}</span>
                 </button>
               );
             })}
           </div>
 
-          <div className="flex gap-4">
+          <div className="inline-flex rounded-full border border-white/[0.10] bg-white/[0.03] p-0.5 text-[11px]">
             {(
               [
                 ["capped", "Capped (primary)"],
@@ -144,25 +144,25 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
                   key={bKey}
                   type="button"
                   onClick={() => setBasis(bKey)}
-                  className={`relative pb-1.5 text-xs transition-colors cursor-pointer ${
-                    active ? "text-[#ECEBE6] font-medium" : "text-[#666C77] hover:text-[#ECEBE6]"
+                  className={`relative rounded-full px-3 py-1 transition-colors cursor-pointer ${
+                    active ? "text-[#F7F6F2]" : "text-[#6F747D] hover:text-[#A4A7AE]"
                   }`}
                 >
-                  {bLabel}
                   {active && (
                     <motion.span
-                      layoutId="market-basis-underline"
-                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#ECEBE6]"
+                      layoutId="market-basis-tab"
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      className="absolute inset-0 rounded-full bg-white/[0.14]"
                     />
                   )}
+                  <span className="relative z-10">{bLabel}</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-5">
+        <div className="flex flex-wrap gap-1.5 border-t border-white/[0.08] pt-3">
           {REGIMES.map((r) => {
             const active = regime === r.key;
             return (
@@ -170,92 +170,92 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
                 key={r.key}
                 type="button"
                 onClick={() => setRegime(r.key)}
-                className={`relative pb-1 text-xs font-mono-tabular transition-colors cursor-pointer ${
-                  active ? "text-[#C7633B] font-medium" : "text-[#8A8F99] hover:text-[#ECEBE6]"
+                className={`relative rounded-full px-3.5 py-1.5 text-xs font-mono-tabular transition-colors cursor-pointer ${
+                  active ? "text-[#0A0B0D] font-medium" : "text-[#A4A7AE] hover:text-[#F7F6F2]"
                 }`}
               >
-                {r.label}
                 {active && (
                   <motion.span
-                    layoutId="market-regime-underline"
-                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#C7633B]"
+                    layoutId="market-regime-tab"
+                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute inset-0 rounded-full bg-[#F59E0B]"
                   />
                 )}
+                <span className="relative z-10">{r.label}</span>
               </button>
             );
           })}
         </div>
       </Card>
 
-      {/* >>> KPI strip (hairline separated) */}
-      <div className="surface-panel grid grid-cols-2 lg:grid-cols-5">
-        <div className="p-4 border-b lg:border-b-0 border-r border-[#1F2329]">
-          <div className="text-[11px] text-[#666C77]">B exposure share</div>
-          <div className="font-mono-tabular text-xl text-[#ECEBE6] mt-1">
+      {/* KPI strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <Card className="p-4">
+          <div className="text-xs text-[#8A8F99]">B exposure share</div>
+          <div className="text-2xl font-light text-[#F7F6F2] font-sans tabular-nums mt-1">
             <AnimatedNumber value={activeSlice.insurer_b.exposure_share} format={(n) => formatPct(n, 2)} />
           </div>
-          <div className="text-[10px] font-mono-tabular text-[#666C77] mt-0.5">
+          <div className="text-[11px] font-mono-tabular text-[#6F747D] mt-0.5">
             scale {activeRun.scale_b.toFixed(4)}
           </div>
-        </div>
-        <div className="p-4 border-b lg:border-b-0 lg:border-r border-[#1F2329]">
-          <div className="text-[11px] text-[#8B95A5]">LR_A ({labelA})</div>
-          <div className="font-mono-tabular text-xl text-[#ECEBE6] mt-1">
+        </Card>
+        <Card className="p-4">
+          <div className="text-xs text-[#9AA3B2]">LR_A ({labelA})</div>
+          <div className="text-2xl font-light text-[#F7F6F2] font-sans tabular-nums mt-1">
             <AnimatedNumber value={activeSlice.insurer_a.loss_ratio} format={(n) => formatFixed(n, 4)} />
           </div>
-          <div className="text-[10px] font-mono-tabular text-[#666C77] mt-0.5">
+          <div className="text-[11px] font-mono-tabular text-[#6F747D] mt-0.5">
             <AnimatedNumber value={activeSlice.insurer_a.underwriting_profit} format={formatEurMillions} />
           </div>
-        </div>
-        <div className="p-4 border-b lg:border-b-0 border-r border-[#1F2329]">
-          <div className="text-[11px] text-[#C7633B]">LR_B ({labelB})</div>
-          <div className="font-mono-tabular text-xl text-[#D98462] mt-1">
+        </Card>
+        <Card className="p-4">
+          <div className="text-xs text-[#F6B274]">LR_B ({labelB})</div>
+          <div className="text-2xl font-light text-[#FFF2D6] font-sans tabular-nums mt-1">
             <AnimatedNumber value={activeSlice.insurer_b.loss_ratio} format={(n) => formatFixed(n, 4)} />
           </div>
-          <div className="text-[10px] font-mono-tabular text-[#666C77] mt-0.5">
+          <div className="text-[11px] font-mono-tabular text-[#6F747D] mt-0.5">
             <AnimatedNumber value={activeSlice.insurer_b.underwriting_profit} format={formatEurMillions} />
           </div>
-        </div>
-        <div className="p-4 col-span-2">
+        </Card>
+        <Card className="p-4 col-span-2 border-[rgba(229,122,46,0.34)]">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-[#C7633B]">LR_A − LR_B (simulated)</span>
-            <span className="text-[10px] text-[#666C77]">95% cluster CI</span>
+            <span className="text-xs text-[#F6B274]">LR_A − LR_B (simulated)</span>
+            <span className="text-[11px] text-[#6F747D]">95% cluster CI</span>
           </div>
-          <div className="font-mono-tabular text-xl text-[#ECEBE6] mt-1">
+          <div className="text-2xl font-light text-[#F7F6F2] font-sans tabular-nums mt-1">
             <AnimatedNumber value={activeSlice.lr_a_minus_lr_b} format={(n) => formatSignedPp(n, 2)} />
           </div>
-          <div className="text-[11px] font-mono-tabular text-[#8A8F99] mt-0.5">
+          <div className="text-[11px] font-mono-tabular text-[#A4A7AE] mt-0.5">
             {ci ? formatCi(ci.ci_low, ci.ci_high, 4) : "—"} · profit Δ{" "}
             <AnimatedNumber value={activeSlice.profit_b_minus_profit_a} format={formatEurMillions} />
           </div>
-        </div>
+        </Card>
       </div>
 
-      {/* >>> Two charts with labels cleanly outside the plotted curves */}
+      {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card className="min-w-0">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div>
-              <h3 className="text-sm font-medium text-[#ECEBE6]">Loss Ratio by Choice Elasticity</h3>
-              <p className="text-xs text-[#666C77]">Shaded zone above 100% denotes underwriting loss</p>
+              <h3 className="text-sm font-medium text-[#F7F6F2]">Loss ratio by choice elasticity</h3>
+              <p className="text-xs text-[#6F747D]">Shaded loss zone above 100% breakeven</p>
             </div>
-            <Badge tone="simulated">SIMULATED</Badge>
+            <Badge tone="simulated">Simulated</Badge>
           </div>
           <div className="h-[280px] w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chartData} margin={{ top: 14, right: 86, left: 0, bottom: 4 }}>
-                <CartesianGrid stroke="#1A1E24" vertical={false} />
+                <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
                 <ReferenceArea
                   y1={100}
                   y2={lrDomainMax}
-                  fill="rgba(184,92,84,0.08)"
+                  fill="rgba(224,122,110,0.08)"
                   ifOverflow="extendDomain"
                 />
                 <XAxis
                   dataKey="regime"
                   tick={{ fill: "#8A8F99", fontSize: 10, fontFamily: "IBM Plex Mono" }}
-                  axisLine={{ stroke: "#262B33" }}
+                  axisLine={{ stroke: "rgba(255,255,255,0.12)" }}
                   tickLine={false}
                 />
                 <YAxis
@@ -268,44 +268,44 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
                 />
                 <ReferenceLine
                   y={100}
-                  stroke="#525866"
+                  stroke="rgba(255,255,255,0.34)"
                   strokeDasharray="4 4"
                   label={{
                     value: "100% BREAKEVEN",
                     position: "right",
-                    fill: "#8A8F99",
+                    fill: "#A4A7AE",
                     fontSize: 9,
                     fontFamily: "IBM Plex Mono",
                   }}
                 />
                 <ReferenceLine
                   x={activeRegimeShort}
-                  stroke="rgba(199,99,59,0.5)"
+                  stroke="rgba(245,158,11,0.52)"
                   strokeDasharray="3 3"
                 />
                 <Tooltip
                   content={<SmokedChartTooltip valueFormatter={(val) => `${Number(val).toFixed(2)}%`} />}
                 />
                 <Legend
-                  wrapperStyle={{ fontSize: 10, fontFamily: "IBM Plex Sans", color: "#8A8F99" }}
+                  wrapperStyle={{ fontSize: 11, fontFamily: "Plus Jakarta Sans", color: "#A4A7AE" }}
                   iconType="plainline"
                 />
                 <Line
                   type="monotone"
                   dataKey="lrA"
                   name={`Insurer A (${labelA})`}
-                  stroke="#8B95A5"
-                  strokeWidth={1.8}
+                  stroke="#9AA3B2"
+                  strokeWidth={2}
                   strokeDasharray="5 4"
-                  dot={{ r: 3, fill: "#8B95A5" }}
+                  dot={{ r: 3.5, fill: "#9AA3B2" }}
                 />
                 <Line
                   type="monotone"
                   dataKey="lrB"
                   name={`Insurer B (${labelB})`}
-                  stroke="#C7633B"
-                  strokeWidth={2}
-                  dot={{ r: 3.5, fill: "#C7633B" }}
+                  stroke="#E57A2E"
+                  strokeWidth={2.4}
+                  dot={{ r: 4, fill: "#F59E0B" }}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -315,21 +315,21 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
         <Card className="min-w-0">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div>
-              <h3 className="text-sm font-medium text-[#ECEBE6]">Edge vs. Equal-Spread Noise Placebo</h3>
-              <p className="text-xs text-[#666C77]">
+              <h3 className="text-sm font-medium text-[#F7F6F2]">Edge vs. equal-spread noise placebo</h3>
+              <p className="text-xs text-[#6F747D]">
                 Positive favors B; random noise (σ={formatFixed(plcSummary.sigma_log_ratio, 4)}) trails GLM
               </p>
             </div>
-            <Badge tone="simulated">SIMULATED</Badge>
+            <Badge tone="simulated">Simulated</Badge>
           </div>
           <div className="h-[280px] w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chartData} margin={{ top: 14, right: 54, left: 0, bottom: 4 }}>
-                <CartesianGrid stroke="#1A1E24" vertical={false} />
+                <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
                 <XAxis
                   dataKey="regime"
                   tick={{ fill: "#8A8F99", fontSize: 10, fontFamily: "IBM Plex Mono" }}
-                  axisLine={{ stroke: "#262B33" }}
+                  axisLine={{ stroke: "rgba(255,255,255,0.12)" }}
                   tickLine={false}
                 />
                 <YAxis
@@ -341,12 +341,12 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
                 />
                 <ReferenceLine
                   y={0}
-                  stroke="#525866"
+                  stroke="rgba(255,255,255,0.34)"
                   strokeDasharray="4 4"
                   label={{
                     value: "0.0pp",
                     position: "right",
-                    fill: "#8A8F99",
+                    fill: "#A4A7AE",
                     fontSize: 9,
                     fontFamily: "IBM Plex Mono",
                   }}
@@ -361,25 +361,25 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
                   }
                 />
                 <Legend
-                  wrapperStyle={{ fontSize: 10, fontFamily: "IBM Plex Sans", color: "#8A8F99" }}
+                  wrapperStyle={{ fontSize: 11, fontFamily: "Plus Jakarta Sans", color: "#A4A7AE" }}
                   iconType="plainline"
                 />
                 <Line
                   type="monotone"
                   dataKey="diffPp"
                   name={`${labelA} − ${labelB}`}
-                  stroke="#C7633B"
-                  strokeWidth={2}
-                  dot={{ r: 3.5, fill: "#C7633B" }}
+                  stroke="#E57A2E"
+                  strokeWidth={2.4}
+                  dot={{ r: 4, fill: "#F59E0B" }}
                 />
                 <Line
                   type="monotone"
                   dataKey="placeboPp"
                   name="GLM − Noise placebo (5-seed mean)"
-                  stroke="#B85C54"
-                  strokeWidth={1.6}
+                  stroke="#E07A6E"
+                  strokeWidth={1.8}
                   strokeDasharray="5 4"
-                  dot={{ r: 3, fill: "#B85C54" }}
+                  dot={{ r: 3, fill: "#E07A6E" }}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -387,48 +387,42 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
         </Card>
       </div>
 
-      {/* >>> Falsification controls table */}
-      <Card className="p-0 overflow-hidden">
-        <div className="border-b border-[#1F2329] px-5 py-3 flex items-center justify-between">
-          <h3 className="text-sm font-medium text-[#ECEBE6]">Falsification Controls</h3>
-          <span className="text-[11px] text-[#666C77]">Pre-registered Phase 4 checks</span>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#1F2329]">
-          <div className="p-4 flex flex-col gap-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#ECEBE6]">Control 1 · Identical</span>
-              <Badge tone="pass">PASS</Badge>
-            </div>
-            <span className="font-mono-tabular text-[11px] text-[#8A8F99]">
-              lr_err {identicalErr.toExponential(1)} · share_err {identicalShareErr.toExponential(1)}
-            </span>
-            <p className="text-[11px] text-[#666C77]">Exact 50% share and zero diff on GLM vs. GLM.</p>
+      {/* Falsification Controls */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="p-5 flex flex-col gap-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#F7F6F2]">Identical control</span>
+            <Badge tone="pass">Pass</Badge>
           </div>
-          <div className="p-4 flex flex-col gap-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#ECEBE6]">Control 2 · A/A Seeds</span>
-              <Badge tone="pass">PASS</Badge>
-            </div>
-            <span className="font-mono-tabular text-[11px] text-[#8A8F99]">
-              max |ΔLR| {formatFixed(aaMaxAbs, 6)} · std{" "}
-              {formatFixed(p4.model_training_noise_5_seeds.beta5_capped_lr_diff_summary.std, 5)}
-            </span>
-            <p className="text-[11px] text-[#666C77]">All 4 LightGBM seed pairs include 0 in 95% CI.</p>
+          <span className="font-mono-tabular text-[11px] text-[#A4A7AE]">
+            lr_err {identicalErr.toExponential(1)} · share_err {identicalShareErr.toExponential(1)}
+          </span>
+          <p className="text-xs text-[#6F747D]">GLM vs. GLM produces exact 50% share and zero diff.</p>
+        </Card>
+        <Card className="p-5 flex flex-col gap-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#F7F6F2]">A/A seed floor</span>
+            <Badge tone="pass">Pass</Badge>
           </div>
-          <div className="p-4 flex flex-col gap-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#ECEBE6]">Control 3 · Noise Placebo</span>
-              <Badge tone={plcSummary.all_failed_to_beat_glm ? "pass" : "loss"}>
-                {plcSummary.all_failed_to_beat_glm ? "PASS" : "FAIL"}
-              </Badge>
-            </div>
-            <span className="font-mono-tabular text-[11px] text-[#8A8F99]">
-              β=5 mean {formatSigned(plcMeanB5, 4)} · σ {formatFixed(plcSummary.sigma_log_ratio, 4)}
-            </span>
-            <p className="text-[11px] text-[#666C77]">Equal-spread random dispersion loses across all 5 seeds.</p>
+          <span className="font-mono-tabular text-[11px] text-[#A4A7AE]">
+            max |ΔLR| {formatFixed(aaMaxAbs, 6)} · std{" "}
+            {formatFixed(p4.model_training_noise_5_seeds.beta5_capped_lr_diff_summary.std, 5)}
+          </span>
+          <p className="text-xs text-[#6F747D]">All 4 LightGBM seed pairs include 0 in 95% CI.</p>
+        </Card>
+        <Card className="p-5 flex flex-col gap-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#F7F6F2]">Equal-spread placebo</span>
+            <Badge tone={plcSummary.all_failed_to_beat_glm ? "pass" : "loss"}>
+              {plcSummary.all_failed_to_beat_glm ? "Pass" : "Fail"}
+            </Badge>
           </div>
-        </div>
-      </Card>
+          <span className="font-mono-tabular text-[11px] text-[#A4A7AE]">
+            β=5 mean {formatSigned(plcMeanB5, 4)} · σ {formatFixed(plcSummary.sigma_log_ratio, 4)}
+          </span>
+          <p className="text-xs text-[#6F747D]">Random lognormal dispersion loses across all 5 seeds.</p>
+        </Card>
+      </div>
     </div>
   );
 }

@@ -1,48 +1,50 @@
 :root {
-  /* >>> Matte Carbon Research Shell */
-  --bg-canvas: #0a0b0d;
-  --bg-surface: #111316;
-  --bg-surface-elevated: #15181c;
-  --border-subtle: #1f2329;
-  --border-strong: #2d333c;
+  /* >>> Core Obsidian Canvas & Smoked Glass */
+  --bg-canvas: #08090b;
+  --bg-surface: rgba(17, 19, 23, 0.86);
+  --bg-surface-solid: #111317;
+  --bg-surface-elevated: rgba(25, 28, 34, 0.88);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
 
   /* >>> Ink Hierarchy */
-  --ink-primary: #ecebe6;
-  --ink-secondary: #8a8f99;
-  --ink-muted: #666c77;
+  --ink-primary: #f7f6f2;
+  --ink-secondary: #a4a7ae;
+  --ink-muted: #6f747d;
 
-  /* >>> Functional Inline Tags */
-  --tag-simulated-bg: rgba(212, 148, 58, 0.08);
-  --tag-simulated-border: rgba(212, 148, 58, 0.45);
-  --tag-simulated-ink: #d4943a;
+  /* >>> Honesty Tags (functional only) */
+  --sim-bg: rgba(245, 158, 11, 0.14);
+  --sim-border: rgba(245, 158, 11, 0.42);
+  --sim-ink: #fbbf24;
 
-  --tag-rules-bg: rgba(138, 143, 153, 0.09);
-  --tag-rules-border: rgba(138, 143, 153, 0.36);
-  --tag-rules-ink: #c9c6be;
+  --rules-bg: rgba(148, 163, 184, 0.14);
+  --rules-border: rgba(148, 163, 184, 0.34);
+  --rules-ink: #cbd5e1;
 
-  --status-pass: #689882;
-  --status-warn: #d4943a;
-  --status-loss: #b85c54;
+  --status-pass: #74c69d;
+  --status-warn: #f59e0b;
+  --status-loss: #e07a6e;
 
-  /* >>> Institutional Domain Accents */
-  /* Motor Pricing (/pricing) */
-  --m1-accent: #c7633b;
-  --m1-accent-soft: rgba(199, 99, 59, 0.11);
-  --m1-series-glm: #8b95a5;
-  --m1-series-lgbm: #c7633b;
-  --m1-series-int: #d4943a;
+  /* >>> Module 1 — Crocus Molten Amber / Copper */
+  --m1-accent: #e57a2e;
+  --m1-accent-bright: #f59e0b;
+  --m1-accent-deep: #5a180d;
+  --m1-accent-soft: rgba(229, 122, 46, 0.15);
+  --m1-series-glm: #9aa3b2;
+  --m1-series-lgbm: #e57a2e;
+  --m1-series-int: #f3c27a;
 
-  /* Product Recommender (/recommender) */
-  --m2-accent: #689882;
-  --m2-accent-soft: rgba(104, 152, 130, 0.12);
-  --m2-series-hit1: #689882;
-  --m2-series-hit3: #4a5d54;
-  --m2-series-mrr: #c9c6be;
-  --m2-series-tail: #525866;
-  --m2-bone: #d8d5cc;
+  /* >>> Module 2 — TokenEra Smoked Olive / Chartreuse Gold */
+  --m2-accent: #b8cc38;
+  --m2-accent-deep: #3c4a12;
+  --m2-accent-soft: rgba(184, 204, 56, 0.14);
+  --m2-series-hit1: #b8cc38;
+  --m2-series-hit3: #5c7330;
+  --m2-series-mrr: #e2e0d6;
+  --m2-series-tail: #5c6573;
 
   /* >>> Typography Stacks */
-  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
-  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }

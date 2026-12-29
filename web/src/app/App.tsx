@@ -10,8 +10,8 @@ const PricingPage = lazy(() =>
 const RecommenderPage = lazy(() =>
   import("../features/recommender/RecommenderPage").then((m) => ({ default: m.RecommenderPage })),
 );
-const MethodologyPage = lazy(() =>
-  import("../features/methodology/MethodologyPage").then((m) => ({ default: m.MethodologyPage })),
+const MethodPage = lazy(() =>
+  import("../features/method/MethodPage").then((m) => ({ default: m.MethodPage })),
 );
 
 function AnimatedRoutes() {
@@ -20,14 +20,14 @@ function AnimatedRoutes() {
     <AnimatePresence mode="wait">
       <motion.div
         key={location.pathname}
-        initial={{ opacity: 0, y: 6 }}
+        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -4 }}
-        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        exit={{ opacity: 0, y: -6 }}
+        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
       >
         <Suspense
           fallback={
-            <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12 text-xs text-[#666C77]">
+            <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12 text-xs text-[#6F747D]">
               Loading...
             </div>
           }
@@ -36,8 +36,9 @@ function AnimatedRoutes() {
             <Route path="/" element={<OverviewPage />} />
             <Route path="/pricing" element={<PricingPage />} />
             <Route path="/recommender" element={<RecommenderPage />} />
-            <Route path="/methodology" element={<MethodologyPage />} />
-            <Route path="/audit" element={<Navigate to="/methodology" replace />} />
+            <Route path="/method" element={<MethodPage />} />
+            <Route path="/audit" element={<Navigate to="/method" replace />} />
+            <Route path="/methodology" element={<Navigate to="/method" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

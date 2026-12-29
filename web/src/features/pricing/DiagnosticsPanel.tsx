@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Badge, Card, SmokedChartTooltip } from "../../components/Primitives";
+import { Card, SmokedChartTooltip } from "../../components/Primitives";
 import type { ResultsArtifact } from "../../lib/artifacts";
 import { formatCiRaw, formatFixed, formatInt, formatPct, formatSigned } from "../../lib/format";
 
@@ -66,26 +66,22 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* >>> Model Benchmark Table */}
       <Card>
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-[#1F2329] pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4 border-b border-white/[0.08] pb-3">
           <div>
-            <h3 className="text-sm font-medium text-[#ECEBE6]">Out-of-Fold Model Benchmark</h3>
-            <p className="text-xs text-[#666C77] mt-0.5">
+            <h3 className="text-sm font-medium text-[#F7F6F2]">Out-of-fold model benchmark</h3>
+            <p className="text-xs text-[#6F747D] mt-0.5">
               <span className="font-mono-tabular">{formatInt(p2.n_scored_policies)}</span> scored
               policies · <span className="font-mono-tabular">{formatInt(p2.n_scored_groups)}</span>{" "}
-              groups ·{" "}
-              <span className="font-mono-tabular">{formatInt(p2.n_scored_claim_policies)}</span>{" "}
-              claim policies
+              unique groups · 5-fold group CV
             </p>
           </div>
-          <Badge tone="neutral">5-FOLD GROUP CV</Badge>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-[#1F2329] text-[11px] text-[#666C77]">
+              <tr className="border-b border-white/[0.08] text-[11px] text-[#6F747D]">
                 <th className="py-2 text-left font-medium">Model</th>
                 <th className="py-2 text-right font-medium">Poisson dev.</th>
                 <th className="py-2 text-right font-medium">Gamma dev. (cap)</th>
@@ -99,8 +95,8 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
                 const m = p2.models[key];
                 if (!m) return null;
                 return (
-                  <tr key={key} className="border-b border-[#1A1E24] hover:bg-white/[0.015]">
-                    <td className="py-2.5 font-sans text-[#ECEBE6]">{label}</td>
+                  <tr key={key} className="border-b border-white/[0.05] hover:bg-white/[0.02]">
+                    <td className="py-2.5 font-sans text-[#F7F6F2]">{label}</td>
                     <td className="py-2.5 text-right">{formatFixed(m.poisson_deviance, 6)}</td>
                     <td className="py-2.5 text-right">{formatFixed(m.gamma_deviance_capped, 6)}</td>
                     <td className="py-2.5 text-right">{formatFixed(m.pure_premium_gini_capped, 4)}</td>
@@ -111,25 +107,23 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
                   </tr>
                 );
               })}
-              <tr className="border-b border-[#1A1E24] hover:bg-white/[0.015]">
-                <td className="py-2.5 font-sans text-[#D4943A]">GLM + 5 SHAP interactions</td>
-                <td className="py-2.5 text-right text-[#D4943A]">
-                  {formatFixed(gap.dev_glm_int, 6)}
-                </td>
-                <td className="py-2.5 text-right font-sans text-[#666C77]">base GLM sev</td>
-                <td className="py-2.5 text-right text-[#D4943A]">
+              <tr className="border-b border-white/[0.05] hover:bg-white/[0.02]">
+                <td className="py-2.5 font-sans text-[#F3C27A]">GLM + 5 SHAP interactions</td>
+                <td className="py-2.5 text-right text-[#F3C27A]">{formatFixed(gap.dev_glm_int, 6)}</td>
+                <td className="py-2.5 text-right font-sans text-[#6F747D]">base GLM sev</td>
+                <td className="py-2.5 text-right text-[#F3C27A]">
                   {formatFixed(p3.pure_premium_gini_capped.point.glm_int ?? 0, 4)}
                 </td>
-                <td className="py-2.5 text-right text-[#D4943A]">
+                <td className="py-2.5 text-right text-[#F3C27A]">
                   {glmIntCountPa !== null ? formatFixed(glmIntCountPa, 5) : "—"}
                 </td>
-                <td className="py-2.5 text-right text-[#666C77]">—</td>
+                <td className="py-2.5 text-right text-[#6F747D]">—</td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-[11px] font-mono-tabular text-[#8A8F99]">
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-[11px] font-mono-tabular text-[#A4A7AE]">
           <span>
             LGBM − GLM Poisson:{" "}
             {lgbmVsGlm?.poisson_deviance
@@ -151,23 +145,22 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
         </div>
       </Card>
 
-      {/* >>> Double-Lift Decile Chart */}
       <Card className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
-            <h3 className="text-sm font-medium text-[#ECEBE6]">
-              Double-Lift by LightGBM / GLM Ratio Decile
+            <h3 className="text-sm font-medium text-[#F7F6F2]">
+              Double-lift by LightGBM / GLM ratio decile
             </h3>
-            <p className="text-xs text-[#666C77]">
-              Exposure-weighted OOF deciles comparing actual capped pure premium against predictions
+            <p className="text-xs text-[#6F747D]">
+              Exposure-weighted OOF deciles comparing actual capped pure premium vs. predictions
             </p>
           </div>
-          <label className="inline-flex items-center gap-2 text-xs text-[#8A8F99] cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-xs text-[#A4A7AE] cursor-pointer">
             <input
               type="checkbox"
               checked={showGlmInt}
               onChange={(e) => setShowGlmInt(e.target.checked)}
-              className="accent-[#D4943A]"
+              className="accent-[#F3C27A]"
             />
             Show GLM + 5 int
           </label>
@@ -176,11 +169,11 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
         <div className="h-[300px] w-full min-w-0">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={p3.double_lift_deciles} margin={{ top: 12, right: 18, left: 4, bottom: 8 }}>
-              <CartesianGrid stroke="#1A1E24" vertical={false} />
+              <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
               <XAxis
                 dataKey="decile"
                 tick={{ fill: "#8A8F99", fontSize: 10, fontFamily: "IBM Plex Mono" }}
-                axisLine={{ stroke: "#262B33" }}
+                axisLine={{ stroke: "rgba(255,255,255,0.12)" }}
                 tickLine={false}
               />
               <YAxis
@@ -196,63 +189,58 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
                 }
               />
               <Legend
-                wrapperStyle={{ fontSize: 10, fontFamily: "IBM Plex Sans", color: "#8A8F99" }}
+                wrapperStyle={{ fontSize: 11, fontFamily: "Plus Jakarta Sans", color: "#A4A7AE" }}
                 iconType="plainline"
               />
               <Line
                 type="monotone"
                 dataKey="mean_actual_capped_pp"
                 name="Actual (capped PP)"
-                stroke="#ECEBE6"
-                strokeWidth={2}
-                dot={{ r: 3, fill: "#ECEBE6" }}
+                stroke="#F7F6F2"
+                strokeWidth={2.2}
+                dot={{ r: 3, fill: "#F7F6F2" }}
               />
               <Line
                 type="monotone"
                 dataKey="mean_pred_glm_pp"
                 name="GLM"
-                stroke="#8B95A5"
-                strokeWidth={1.6}
+                stroke="#9AA3B2"
+                strokeWidth={1.8}
                 strokeDasharray="5 4"
-                dot={{ r: 2.5, fill: "#8B95A5" }}
+                dot={{ r: 2.5, fill: "#9AA3B2" }}
               />
               {showGlmInt && (
                 <Line
                   type="monotone"
                   dataKey="mean_pred_glm_int_pp"
                   name="GLM + 5 int"
-                  stroke="#D4943A"
-                  strokeWidth={1.6}
+                  stroke="#F3C27A"
+                  strokeWidth={1.8}
                   strokeDasharray="6 4"
-                  dot={{ r: 2.5, fill: "#D4943A" }}
+                  dot={{ r: 2.5, fill: "#F3C27A" }}
                 />
               )}
               <Line
                 type="monotone"
                 dataKey="mean_pred_lgbm_pp"
                 name="LightGBM"
-                stroke="#C7633B"
-                strokeWidth={2}
-                dot={{ r: 3, fill: "#C7633B" }}
+                stroke="#E57A2E"
+                strokeWidth={2.3}
+                dot={{ r: 3.5, fill: "#F59E0B" }}
               />
             </LineChart>
           </ResponsiveContainer>
         </div>
       </Card>
 
-      {/* >>> SHAP Interactions & Gap Closed */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <Card className="lg:col-span-7">
-          <div className="flex items-center justify-between gap-2 mb-4 border-b border-[#1F2329] pb-3">
-            <div>
-              <h3 className="text-sm font-medium text-[#ECEBE6]">Top 10 Discovery SHAP Interactions</h3>
-              <p className="text-xs text-[#666C77]">
-                5,000-row discovery sample (one-hot LightGBM probe); ochre = frozen top 5
-              </p>
-            </div>
-            <Badge tone="ochre">FROZEN D-018</Badge>
+          <div className="mb-4 border-b border-white/[0.08] pb-3">
+            <h3 className="text-sm font-medium text-[#F7F6F2]">Top 10 discovery SHAP interactions</h3>
+            <p className="text-xs text-[#6F747D]">
+              5,000-row discovery sample (one-hot LightGBM probe); amber = top 5 frozen per D-018
+            </p>
           </div>
-
           <div className="flex flex-col gap-2.5">
             {p3.shap_top10.map((row) => {
               const key = [row.feature_a, row.feature_b].sort().join("::");
@@ -261,19 +249,19 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
               return (
                 <div key={key} className="flex flex-col gap-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className={isFrozen ? "text-[#ECEBE6]" : "text-[#8A8F99]"}>
+                    <span className={isFrozen ? "text-[#F7F6F2]" : "text-[#8A8F99]"}>
                       {row.feature_a} × {row.feature_b}
                     </span>
-                    <span className="font-mono-tabular text-[11px] text-[#8A8F99]">
+                    <span className="font-mono-tabular text-[11px] text-[#A4A7AE]">
                       {formatFixed(row.mean_abs_interaction, 6)}
                     </span>
                   </div>
-                  <div className="h-1.5 w-full bg-[#1C2026] overflow-hidden rounded-[1px]">
+                  <div className="h-2 w-full rounded-full bg-white/[0.06] overflow-hidden">
                     <div
-                      className="h-full"
+                      className="h-full rounded-full"
                       style={{
                         width: `${pct}%`,
-                        backgroundColor: isFrozen ? "#C7633B" : "#404652",
+                        backgroundColor: isFrozen ? "#E57A2E" : "rgba(154,163,178,0.40)",
                       }}
                     />
                   </div>
@@ -283,41 +271,40 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
           </div>
         </Card>
 
-        <Card className="lg:col-span-5 flex flex-col justify-between gap-5 border-[rgba(212,148,58,0.35)]">
+        <Card className="lg:col-span-5 flex flex-col justify-between gap-5 border-[rgba(243,194,122,0.3)]">
           <div>
-            <span className="text-xs text-[#8A8F99]">Poisson deviance gap closed</span>
-            <div className="font-mono-tabular text-4xl sm:text-5xl font-normal text-[#D4943A] mt-3">
+            <span className="text-xs text-[#A4A7AE]">Poisson deviance gap closed</span>
+            <div className="text-5xl font-extralight text-[#FFF2D6] font-sans tabular-nums mt-3">
               {formatPct(gap.gap_closed.point, 2)}
             </div>
-            <div className="font-mono-tabular text-xs text-[#8A8F99] mt-1.5">
+            <div className="font-mono-tabular text-xs text-[#A4A7AE] mt-1.5">
               95% cluster CI {formatCiRaw(gap.gap_closed.ci_low, gap.gap_closed.ci_high, 4)}
             </div>
           </div>
 
-          <dl className="border-t border-[#1F2329] pt-4 grid grid-cols-2 gap-y-2 text-xs font-mono-tabular">
-            <dt className="font-sans text-[#8A8F99]">dev_GLM</dt>
-            <dd className="text-right text-[#ECEBE6]">{formatFixed(gap.dev_glm, 6)}</dd>
-            <dt className="font-sans text-[#8A8F99]">dev_GLM_int</dt>
-            <dd className="text-right text-[#D4943A]">{formatFixed(gap.dev_glm_int, 6)}</dd>
-            <dt className="font-sans text-[#8A8F99]">dev_LGBM</dt>
-            <dd className="text-right text-[#C7633B]">{formatFixed(gap.dev_lgbm, 6)}</dd>
+          <dl className="border-t border-white/[0.08] pt-4 grid grid-cols-2 gap-y-2 text-xs font-mono-tabular">
+            <dt className="font-sans text-[#A4A7AE]">dev_GLM</dt>
+            <dd className="text-right text-[#F7F6F2]">{formatFixed(gap.dev_glm, 6)}</dd>
+            <dt className="font-sans text-[#A4A7AE]">dev_GLM_int</dt>
+            <dd className="text-right text-[#F3C27A]">{formatFixed(gap.dev_glm_int, 6)}</dd>
+            <dt className="font-sans text-[#A4A7AE]">dev_LGBM</dt>
+            <dd className="text-right text-[#E57A2E]">{formatFixed(gap.dev_lgbm, 6)}</dd>
           </dl>
 
-          <p className="text-xs text-[#666C77] leading-relaxed">
+          <p className="text-xs text-[#6F747D] leading-relaxed">
             Adding the 5 frozen BonusMalus pairwise interactions recovers roughly one fifth of
             LightGBM&apos;s Poisson deviance reduction over the base GLM.
           </p>
         </Card>
       </div>
 
-      {/* >>> Calibration by DrivAge, Area, Exposure Band */}
       <Card className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
-            <h3 className="text-sm font-medium text-[#ECEBE6]">Out-of-Fold Frequency Calibration</h3>
-            <p className="text-xs text-[#666C77]">Predicted / actual claim count</p>
+            <h3 className="text-sm font-medium text-[#F7F6F2]">Out-of-fold frequency calibration</h3>
+            <p className="text-xs text-[#6F747D]">Predicted / actual claim count</p>
           </div>
-          <div className="flex gap-5 border-b border-[#1F2329]">
+          <div className="inline-flex rounded-full border border-white/[0.10] bg-white/[0.03] p-0.5 text-[11px]">
             {(
               [
                 ["driv_age", "DrivAge"],
@@ -331,18 +318,18 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
                   key={key}
                   type="button"
                   onClick={() => setCalDim(key)}
-                  className={`relative pb-1.5 text-xs transition-colors cursor-pointer ${
-                    active ? "text-[#ECEBE6] font-medium" : "text-[#666C77] hover:text-[#ECEBE6]"
+                  className={`relative rounded-full px-3 py-1 transition-colors cursor-pointer ${
+                    active ? "text-[#F7F6F2]" : "text-[#6F747D] hover:text-[#A4A7AE]"
                   }`}
                 >
-                  {label}
                   {active && (
                     <motion.span
-                      layoutId="diag-cal-underline"
-                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#C7633B]"
+                      layoutId="diag-cal-tab"
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      className="absolute inset-0 rounded-full bg-white/[0.14]"
                     />
                   )}
+                  <span className="relative z-10">{label}</span>
                 </button>
               );
             })}
@@ -352,11 +339,11 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
         <div className="h-[270px] w-full min-w-0">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={calData} margin={{ top: 14, right: 92, left: 0, bottom: 8 }}>
-              <CartesianGrid stroke="#1A1E24" vertical={false} />
+              <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
               <XAxis
                 dataKey="band"
                 tick={{ fill: "#8A8F99", fontSize: 10, fontFamily: "IBM Plex Mono" }}
-                axisLine={{ stroke: "#262B33" }}
+                axisLine={{ stroke: "rgba(255,255,255,0.12)" }}
                 tickLine={false}
               />
               <YAxis
@@ -368,56 +355,55 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
               />
               <ReferenceLine
                 y={1}
-                stroke="#525866"
+                stroke="rgba(255,255,255,0.34)"
                 strokeDasharray="4 4"
                 label={{
                   value: "1.00 CALIBRATED",
                   position: "right",
-                  fill: "#8A8F99",
+                  fill: "#A4A7AE",
                   fontSize: 9,
                   fontFamily: "IBM Plex Mono",
                 }}
               />
               <Tooltip content={<SmokedChartTooltip valueFormatter={(v) => Number(v).toFixed(4)} />} />
               <Legend
-                wrapperStyle={{ fontSize: 10, fontFamily: "IBM Plex Sans", color: "#8A8F99" }}
+                wrapperStyle={{ fontSize: 11, fontFamily: "Plus Jakarta Sans", color: "#A4A7AE" }}
                 iconType="plainline"
               />
               <Line
                 type="monotone"
                 dataKey="glm"
                 name="GLM"
-                stroke="#8B95A5"
-                strokeWidth={1.6}
+                stroke="#9AA3B2"
+                strokeWidth={1.8}
                 strokeDasharray="5 4"
-                dot={{ r: 2.5, fill: "#8B95A5" }}
+                dot={{ r: 2.5, fill: "#9AA3B2" }}
               />
               <Line
                 type="monotone"
                 dataKey="glmInt"
                 name="GLM + 5 int"
-                stroke="#D4943A"
-                strokeWidth={1.6}
+                stroke="#F3C27A"
+                strokeWidth={1.8}
                 strokeDasharray="6 4"
-                dot={{ r: 2.5, fill: "#D4943A" }}
+                dot={{ r: 2.5, fill: "#F3C27A" }}
               />
               <Line
                 type="monotone"
                 dataKey="lgbm"
                 name="LightGBM"
-                stroke="#C7633B"
-                strokeWidth={2}
-                dot={{ r: 3, fill: "#C7633B" }}
+                stroke="#E57A2E"
+                strokeWidth={2.3}
+                dot={{ r: 3.5, fill: "#F59E0B" }}
               />
             </LineChart>
           </ResponsiveContainer>
         </div>
 
         {calDim === "exposure_band" && (
-          <p className="mt-3 text-xs text-[#8A8F99] leading-relaxed">
-            Both GLM and LightGBM under-predict short-exposure policies (P/A &lt; 1 on (0, 0.25],
-            indicating higher observed frequency per unit exposure) and over-predict full-year
-            policies. Per Invariant 1, Exposure remains strictly a weight and multiplier.
+          <p className="mt-3 text-xs text-[#A4A7AE] leading-relaxed">
+            Short-exposure policies show higher observed frequency per unit exposure than full-year
+            policies (P/A &lt; 1 on (0, 0.25]). Exposure remains strictly a weight and multiplier.
           </p>
         )}
       </Card>

@@ -35,7 +35,7 @@ export function RecommenderStudio() {
         if (err instanceof ApiError) {
           setError(`HTTP ${err.status}: ${err.detail}`);
         } else {
-          setError(err instanceof Error ? err.message : "Failed to reach POST /api/recommend");
+          setError(err instanceof Error ? err.message : "Failed to reach recommend endpoint");
         }
         setResult(null);
       } finally {
@@ -81,19 +81,15 @@ export function RecommenderStudio() {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      {/* >>> Left panel: holdings + needs input */}
+      {/* Left: searchable 22-policy pill grid + 13 needs */}
       <Card className="lg:col-span-6 flex flex-col gap-5">
-        <div className="flex items-start justify-between gap-2 border-b border-[#1F2329] pb-3.5">
-          <div>
-            <h2 className="text-sm font-medium text-[#ECEBE6]">Holdings &amp; Needs Input</h2>
-            <p className="text-xs text-[#666C77] mt-0.5">
-              22 CoIL 2000 policy types; attributes 44–64 excluded.
-            </p>
-          </div>
-          <span className="font-mono-tabular text-[11px] text-[#666C77]">/api/recommend</span>
+        <div className="border-b border-white/[0.08] pb-3.5">
+          <h2 className="text-base font-medium text-[#F7F6F2]">Holdings &amp; stated needs</h2>
+          <p className="text-xs text-[#8A8F99] mt-0.5">
+            22 CoIL 2000 policy types; contribution columns 44–64 dropped unconditionally.
+          </p>
         </div>
 
-        {/* Presets */}
         <div className="flex flex-wrap gap-1.5">
           {RECOMMENDER_PRESETS.map((preset) => (
             <button
@@ -105,24 +101,23 @@ export function RecommenderStudio() {
                 void runRecommend(preset.holdings, preset.needs, topK);
               }}
               title={preset.summary}
-              className="rounded-[3px] border border-[#1F2329] bg-[#0D0F12] px-2.5 py-1 text-[11px] text-[#8A8F99] hover:border-[#689882] hover:text-[#ECEBE6] transition-colors cursor-pointer"
+              className="rounded-full border border-white/[0.10] bg-white/[0.03] px-3 py-1 text-[11px] text-[#A4A7AE] hover:border-[rgba(184,204,56,0.55)] hover:text-[#ECF2BA] transition-colors cursor-pointer"
             >
               {preset.name}
             </button>
           ))}
         </div>
 
-        {/* Searchable 22-product selector */}
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-[#8A8F99]">
-              Currently held policies (<span className="font-mono-tabular text-[#ECEBE6]">{holdings.length}</span>)
+            <span className="text-xs text-[#C9C6BE]">
+              Currently held policies (<span className="font-mono-tabular">{holdings.length}</span>)
             </span>
             {holdings.length > 0 && (
               <button
                 type="button"
                 onClick={() => setHoldings([])}
-                className="text-[11px] text-[#666C77] hover:text-[#ECEBE6] cursor-pointer"
+                className="text-[11px] text-[#8A8F99] hover:text-[#F7F6F2] cursor-pointer"
               >
                 Clear holdings
               </button>
@@ -130,20 +125,20 @@ export function RecommenderStudio() {
           </div>
 
           <div className="relative">
-            <Search className="h-3.5 w-3.5 text-[#666C77] absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="h-3.5 w-3.5 text-[#6F747D] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter 22 policy types..."
-              className="w-full rounded-[3px] border border-[#2D333C] bg-[#15181C] pl-8 pr-3 py-1.5 text-xs text-[#ECEBE6] placeholder:text-[#666C77] focus:border-[#689882] focus:outline-none"
+              className="w-full rounded-xl border border-white/[0.12] bg-[#14171D] pl-8 pr-3 py-2 text-xs text-[#F7F6F2] placeholder:text-[#6F747D] focus:border-[#B8CC38] focus:outline-none"
             />
           </div>
 
           <div className="scroll-fade-bottom flex flex-col gap-3 max-h-[260px] overflow-y-auto pr-1.5 pb-4">
             {filteredGroups.map((group) => (
               <div key={group.label} className="flex flex-col gap-1.5">
-                <span className="text-[11px] text-[#666C77]">{group.label}</span>
+                <span className="text-[11px] text-[#6F747D]">{group.label}</span>
                 <div className="flex flex-wrap gap-1.5">
                   {group.codes.map((code) => {
                     const selected = holdings.includes(code);
@@ -153,10 +148,10 @@ export function RecommenderStudio() {
                         type="button"
                         onClick={() => toggleHolding(code)}
                         title={productLabels[code] ?? code}
-                        className={`rounded-[3px] border px-2 py-1 text-[11px] transition-colors cursor-pointer ${
+                        className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors cursor-pointer ${
                           selected
-                            ? "border-[#689882] bg-[rgba(104,152,130,0.14)] text-[#ECEBE6]"
-                            : "border-[#1F2329] bg-[#0D0F12] text-[#8A8F99] hover:border-[#2D333C] hover:text-[#ECEBE6]"
+                            ? "border-[rgba(184,204,56,0.58)] bg-[rgba(184,204,56,0.16)] text-[#ECF2BA]"
+                            : "border-white/[0.10] bg-white/[0.025] text-[#A4A7AE] hover:text-[#F7F6F2]"
                         }`}
                       >
                         {productLabels[code]?.replace(" insurance", "") ?? code}
@@ -169,14 +164,13 @@ export function RecommenderStudio() {
           </div>
         </div>
 
-        {/* Stated Needs */}
-        <div className="border-t border-[#1F2329] pt-4 flex flex-col gap-2.5">
+        <div className="border-t border-white/[0.08] pt-4 flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs text-[#8A8F99]">
-              Stated needs (<span className="font-mono-tabular text-[#ECEBE6]">{needs.length}</span>)
+            <span className="text-xs text-[#C9C6BE]">
+              Stated needs (<span className="font-mono-tabular">{needs.length}</span>)
             </span>
             {holdings.length === 0 ? (
-              <Badge tone="rules">RULES, NOT ML</Badge>
+              <Badge tone="rules">rules, not ML</Badge>
             ) : (
               <button
                 type="button"
@@ -184,7 +178,7 @@ export function RecommenderStudio() {
                   setHoldings([]);
                   void runRecommend([], needs, topK);
                 }}
-                className="text-[11px] text-[#689882] hover:underline underline-offset-2 cursor-pointer"
+                className="text-[11px] text-[#D6E671] hover:underline underline-offset-2 cursor-pointer"
               >
                 Clear holdings to test cold-start needs
               </button>
@@ -199,10 +193,10 @@ export function RecommenderStudio() {
                   type="button"
                   onClick={() => toggleNeed(need)}
                   title={needsPrompts[need] ?? need}
-                  className={`rounded-[3px] border px-2 py-1 text-[11px] transition-colors cursor-pointer ${
+                  className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors cursor-pointer ${
                     active
-                      ? "border-[#8A8F99] bg-[#1C2026] text-[#ECEBE6]"
-                      : "border-[#1F2329] bg-[#0D0F12] text-[#666C77] hover:text-[#8A8F99]"
+                      ? "border-[var(--rules-border)] bg-[var(--rules-bg)] text-[#F7F6F2]"
+                      : "border-white/[0.08] text-[#6F747D] hover:text-[#A4A7AE]"
                   }`}
                 >
                   {need}
@@ -210,14 +204,14 @@ export function RecommenderStudio() {
               );
             })}
           </div>
-          <p className="text-[11px] text-[#666C77]">
-            With 0 holdings selected, stated needs route through the hand-written rules table
-            ordered by prevalence (rules, not ML).
+          <p className="text-[11px] text-[#6F747D]">
+            Zero holdings selected falls back to deterministic cold-start rules ordered by training
+            prevalence (rules, not ML).
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <label htmlFor="rec-topk" className="text-xs text-[#8A8F99] shrink-0">
+          <label htmlFor="rec-topk" className="text-xs text-[#A4A7AE] shrink-0">
             Top K
           </label>
           <CleanSelect
@@ -225,58 +219,58 @@ export function RecommenderStudio() {
             value={topK}
             onChange={(val) => setTopK(Number(val))}
             options={[3, 5, 6, 8, 10].map((k) => ({ value: k, label: String(k) }))}
-            focusClass="focus:border-[#689882]"
-            className="w-20 font-mono-tabular"
+            focusClass="focus:border-[#B8CC38]"
+            className="w-20"
           />
           <button
             type="button"
             onClick={() => void runRecommend(holdings, needs, topK)}
             disabled={loading}
-            className="flex-1 inline-flex items-center justify-center gap-2 rounded-[3px] bg-[#ECEBE6] px-4 py-2 text-[13px] font-medium text-[#0A0B0D] hover:bg-white disabled:opacity-60 transition-colors cursor-pointer"
+            className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#B8CC38] px-5 py-2.5 text-sm font-medium text-[#0A0B0D] hover:brightness-110 disabled:opacity-60 transition cursor-pointer"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} strokeWidth={1.75} />
-            {loading ? "Ranking..." : "Get Recommendations"}
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            {loading ? "Ranking..." : "Get recommendations"}
           </button>
         </div>
       </Card>
 
-      {/* >>> Right panel: ranked output table with smooth layout reordering */}
-      <Card className="lg:col-span-6 flex flex-col gap-5">
-        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#1F2329] pb-3.5">
+      {/* Right: TokenEra dark ranked table */}
+      <Card className="lg:col-span-6 flex flex-col gap-5 bg-[#0C0F0A]/90">
+        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-white/[0.08] pb-3.5">
           <div>
-            <h2 className="text-sm font-medium text-[#ECEBE6]">Ranked Suggestions</h2>
-            <p className="text-xs text-[#666C77] mt-0.5">
-              Unheld products only; tag driven by API response source.
+            <h2 className="text-base font-medium text-[#F7F6F2]">Ranked suggestions</h2>
+            <p className="text-xs text-[#8A8F99] mt-0.5">
+              Unheld policy types only; tag driven directly by API response source.
             </p>
           </div>
           <AnimatePresence mode="wait">
             {result?.source === "model" && (
               <motion.div
                 key="mode-ease"
-                initial={{ opacity: 0, y: -3 }}
+                initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 3 }}
-                transition={{ duration: 0.16 }}
+                exit={{ opacity: 0, y: 4 }}
+                transition={{ duration: 0.18 }}
               >
-                <Badge tone="sage">EASE (22×22)</Badge>
+                <Badge tone="olive">Model · EASE (22×22)</Badge>
               </motion.div>
             )}
             {result?.source === "rules" && (
               <motion.div
                 key="mode-rules"
-                initial={{ opacity: 0, y: -3 }}
+                initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 3 }}
-                transition={{ duration: 0.16 }}
+                exit={{ opacity: 0, y: 4 }}
+                transition={{ duration: 0.18 }}
               >
-                <Badge tone="rules">RULES, NOT ML</Badge>
+                <Badge tone="rules">rules, not ML (Cold-Start)</Badge>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
 
         {error && (
-          <div className="flex items-start gap-2.5 rounded-[3px] border border-[#6E3631] bg-[#1A100F] p-3.5 text-xs text-[#D48780]">
+          <div className="flex items-start gap-3 rounded-2xl border border-[rgba(224,122,110,0.4)] bg-[rgba(224,122,110,0.1)] p-4 text-xs text-[#EEA197]">
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
             <div>
               <div className="font-medium">Recommendation request failed</div>
@@ -288,7 +282,7 @@ export function RecommenderStudio() {
         {result && result.recommendations.length > 0 ? (
           <div className="overflow-x-auto">
             <div className="min-w-[440px]">
-              <div className="grid grid-cols-[1.75rem_1fr_5.5rem_4.75rem_6.5rem] items-center gap-2 border-b border-[#1F2329] pb-2 text-[11px] text-[#666C77]">
+              <div className="grid grid-cols-[1.75rem_1fr_5.5rem_4.75rem_6.5rem] items-center gap-2 border-b border-white/[0.08] pb-2.5 text-[11px] text-[#6F747D]">
                 <span>#</span>
                 <span>Product</span>
                 <span>Code</span>
@@ -307,33 +301,33 @@ export function RecommenderStudio() {
                     <motion.div
                       layout
                       key={item.product_code}
-                      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                      className="grid grid-cols-[1.75rem_1fr_5.5rem_4.75rem_6.5rem] items-center gap-2 border-b border-[#1A1E24] py-3 text-xs hover:bg-white/[0.015] transition-colors"
+                      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                      className="grid grid-cols-[1.75rem_1fr_5.5rem_4.75rem_6.5rem] items-center gap-2 border-b border-white/[0.05] py-3.5 text-xs hover:bg-white/[0.03] transition-colors"
                     >
-                      <span className="font-mono-tabular text-[#666C77]">{idx + 1}</span>
+                      <span className="font-mono-tabular text-[#6F747D]">{idx + 1}</span>
                       <div className="pr-2 min-w-0">
-                        <div className="text-[#ECEBE6] font-medium leading-snug">
+                        <div className="text-[#F7F6F2] font-medium leading-snug">
                           {item.product_name}
                         </div>
-                        <div className="mt-1.5 h-1.5 w-full rounded-[1px] bg-[#1C2026] overflow-hidden">
+                        <div className="mt-1.5 h-1.5 w-full rounded-full bg-[#1C201B] overflow-hidden">
                           <motion.div
                             animate={{ width: `${pct}%` }}
-                            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                            className="h-full min-w-[3px]"
+                            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                            className="h-full min-w-[3px] rounded-full"
                             style={{
-                              backgroundColor: item.source === "model" ? "#689882" : "#8A8F99",
+                              backgroundColor: item.source === "model" ? "#B8CC38" : "#8A8F99",
                             }}
                           />
                         </div>
                       </div>
-                      <span className="font-mono-tabular text-[11px] text-[#8A8F99]">
+                      <span className="font-mono-tabular text-[11px] text-[#A4A7AE]">
                         {item.product_code}
                       </span>
-                      <span className="text-right font-mono-tabular text-[#ECEBE6]">
+                      <span className="text-right font-mono-tabular text-[#F7F6F2]">
                         {formatFixed(item.score, 4)}
                       </span>
                       <span className="text-right">
-                        <Badge tone={item.source === "model" ? "sage" : "rules"}>
+                        <Badge tone={item.source === "model" ? "olive" : "rules"}>
                           {item.label}
                         </Badge>
                       </span>
@@ -345,14 +339,14 @@ export function RecommenderStudio() {
           </div>
         ) : (
           !error && (
-            <p className="text-xs text-[#666C77]">
+            <p className="text-xs text-[#6F747D]">
               {loading ? "Fetching recommendations..." : "Select holdings or needs to rank products."}
             </p>
           )
         )}
 
-        <p className="mt-auto border-t border-[#1F2329] pt-3 text-[11px] text-[#666C77] leading-relaxed">
-          Source: UCI Machine Learning Repository and Sentient Machine Research (CoIL 2000,
+        <p className="mt-auto border-t border-white/[0.08] pt-3 text-[11px] text-[#6F747D] leading-relaxed">
+          Credit: UCI Machine Learning Repository and Sentient Machine Research (CoIL 2000,
           non-commercial use only). Independent population and catalog.
         </p>
       </Card>
