@@ -167,3 +167,10 @@ Every judgement call in this repository is recorded here with three fields: **ch
 - **Alternative:** Expand `POST /api/recommend` to collect 43 CoIL 2000 sociodemographic fields for live `logistic` inference.
 - **Reason:** Collecting 43 neighbourhood demographic percentages is unusable in a product API; `EASE` achieves `76.56%` `Hit@1` (`+11.71% [+10.77%, +12.61%]` vs popularity) from holdings alone as a single `22x22` NumPy matrix, while the README honestly records the offline `logistic` margin.
 
+## D-023: Phase 7 frontend stack and dual-lighting visual isolation
+- **Date:** 2026-12-29
+- **Phase:** 7 (design brief saved)
+- **Choice:** Build the Phase 7 frontend inside `web/` (co-located with `web/api/index.py` and `web/artifacts/` under Vercel root `web/`) using Vite 6 + React 19 + TypeScript (strict) + Tailwind CSS v4 + Recharts + Framer Motion + Lucide React, documented in `docs/DESIGN_BRIEF.md`. Use an obsidian monochrome shell (`#070808` / `#0E0F11`) with dual atmospheric themes — Ember/Copper (`#E86A2C`) on `/pricing` and Chartreuse/Olive (`#C5DA42`) on `/recommender` — enforced by `web/scripts/check_ui_isolation.mjs` in CI (zero cross-imports, zero pricing/currency terms in `recommender/`, and frontend JSON imports restricted strictly to `manifest.json`, `results.json`, and `schema.json`).
+- **Alternative:** Next.js inside `web/` or a single-theme shared dashboard layout.
+- **Reason:** Vite builds a lean static SPA under `dist/` cleanly alongside Vercel's Python serverless `/api/index.py` without adding a Node server layer. Dual route themes physically reinforce Invariant 6 (separate customers, countries, and products), while server-only weight JSONs keep the JS bundle compact and strictly decoupled from inference.
+
