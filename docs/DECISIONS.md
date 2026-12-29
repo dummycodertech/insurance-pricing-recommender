@@ -88,3 +88,38 @@ Every judgement call in this repository is recorded here with three fields: **ch
 - **Alternative:** Cap claim counts globally at 4 before severity and market accounting.
 - **Reason:** Per D-006, capping at 4 applies solely to the frequency training target so Phase 2 severity and Phase 4 market accounting reflect every matched claim row and exact total loss.
 
+## D-013: GLM preprocessing specification and unpenalised solver
+- **Date:** 2026-12-29
+- **Phase:** 2 (pre-registered)
+- **Choice:** Use an explicit train-only `GlmPreprocessor` with binned `VehPower` (`4..9`, `10+`), binned `VehAge` (`0`, `1`, `2-4`, `5-9`, `10-14`, `15-19`, `20+`), binned `DrivAge` (`18-20`, `21-23`, `24-26`, `27-30`, `31-35`, `36-40`, `41-50`, `51-60`, `61-70`, `71-80`, `81+`), `BonusMalus` capped at `150` (linear), `log(max(Density, 1))`, and one-hot `VehBrand`, `VehGas`, `Area`, `Region` (`drop_first=True`, sorted train-only categories). Fit unpenalised `sklearn.linear_model.PoissonRegressor(alpha=0.0, solver="lbfgs", max_iter=2000, tol=1e-12)` and `GammaRegressor(alpha=0.0, solver="lbfgs", max_iter=2000, tol=1e-12)` (explicit log link verified in installed docs/tests), standardizing continuous columns strictly on training data before optimization and folding scale/mean back into raw-space coefficients.
+- **Alternative:** `statsmodels` IRLS directly, linear `DrivAge`/`VehAge`, or sklearn default `alpha=1.0`.
+- **Reason:** Default `alpha=1.0` cripples the baseline. Standardizing continuous columns plus tight L-BFGS tolerance converges reliably even under near-collinearity between `Area`, `Region`, and `log(Density)` while remaining trivial to export to JSON for pure-NumPy scoring in Phase 6. Parity with `statsmodels` log-link GLM is verified in `test_glm.py`.
+
+## D-014: Additive excess loading for 99.5th-percentile claim capping
+- **Date:** 2026-12-29
+- **Phase:** 2 (pre-registered)
+- **Choice:** On each training fold's individual claims (`claims.parquet`), cap claims at the training 99.5th percentile `cap_k` and add back the training mean excess `excess_per_claim = mean(max(amt - cap_k, 0))` as an additive loading on predicted capped severity when reporting uncapped totals. Also record the multiplicative factor `sum(amt) / sum(min(amt, cap_k))` for transparency.
+- **Alternative:** Multiplicative excess loading only, or capping after summing claims per policy.
+- **Reason:** Capping per individual claim matches D-006; additive loading literally adds back the excess per claim without amplifying high-frequency/high-base-severity bodily-injury variance, and is exact in linear export.
+
+## D-015: Discovery-only LightGBM tuning with inner group split
+- **Date:** 2026-12-29
+- **Phase:** 2 (pre-registered)
+- **Choice:** Tune LightGBM Poisson and Gamma models exclusively on the 10% discovery slice using a deterministic 80/20 inner split grouped by `group_id`, with `monotone_constraints` set to `+1` on `BonusMalus` and `0` elsewhere, `deterministic=True`, and `force_col_wise=True`. Freeze the winning hyperparameters and `best_iteration` (as `n_estimators`) before running 5-fold CV on the remaining 90%. Never include the discovery slice in CV training or scoring.
+- **Alternative:** Tune on CV folds with nested CV or early-stop each CV fold on its own validation fold.
+- **Reason:** Early stopping on CV validation folds leaks validation signal into `n_estimators`, and using discovery rows in CV breaks the strict discovery/evaluation separation.
+
+## D-016: Paired cluster bootstrap and CV pool definition
+- **Date:** 2026-12-29
+- **Phase:** 2 (pre-registered)
+- **Choice:** Compute paired cluster-bootstrap 95% percentile CIs (`cluster = group_id`, `n_boot = 1,000`, `seed = 42`) for every model difference on exposure-weighted Poisson deviance, claim-count-weighted Gamma deviance, and exposure-weighted pure-premium Gini (tie-averaged Lorenz curve). Fit and evaluate each CV fold strictly on the other 4 CV folds.
+- **Alternative:** Row-level bootstrap (ignores exact rating-factor twins) or unadjusted normal-approximation SEs.
+- **Reason:** Policies sharing a `group_id` are dependent clusters; row-level bootstrap understates uncertainty. Pre-aggregating group contributions and sorting once makes 1,000 exact cluster resamples fast and reproducible.
+
+## D-017: Phase 2 frozen LightGBM hyperparameters and honest empirical notes
+- **Date:** 2026-12-29
+- **Phase:** 2
+- **Choice:** Freeze the discovery-tuned hyperparameters from `reports/phase2_models.json` for Phase 3/4 reference: frequency (`num_leaves=15`, `min_child_samples=50`, `learning_rate=0.03`, `reg_lambda=0.0`, `colsample_bytree=1.0`, `n_estimators=194`, inner-val deviance `0.458829`); severity (`num_leaves=31`, `min_child_samples=300`, `learning_rate=0.03`, `reg_lambda=10.0`, `colsample_bytree=0.8`, `n_estimators=29`, inner-val deviance `1.126506`). Leave `Exposure` strictly as a weight/multiplier despite strong observed short-exposure under-prediction (`freq_poa` from `0.619`/`0.628` on `(0, 0.25]` to `1.216`/`1.202` on `== 1.00`). Record that `constant` out-of-fold Gini is `-0.017495` (not `0.0`) because per-fold training means vary slightly across the 5 folds.
+- **Alternative:** Add `Exposure` as a feature or re-tune hyperparameters on CV folds to flatten `lgbm` `DrivAge`/`Area` calibration.
+- **Reason:** Adding `Exposure` violates Invariant 1 (and reflects mid-term cancellation/censoring artefacts rather than prospective policy risk), and re-tuning on CV folds violates Invariant 3 / D-015. All reported results come unchanged from the committed `reports/phase2_models.json`.
+
