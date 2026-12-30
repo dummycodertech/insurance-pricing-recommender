@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Info, RefreshCw, Search } from "lucide-react";
 import {
   ApiEmptyState,
@@ -7,6 +7,8 @@ import {
   ApiSkeleton,
   ColdStartNotice,
 } from "../../components/ApiState";
+import { MagneticButton } from "../../components/fx/MagneticButton";
+import { useSpotlight } from "../../components/fx/useSpotlight";
 import { Badge, Card, CleanSelect } from "../../components/Primitives";
 import { ApiError, fetchRecommend, type RecommendResponse } from "../../lib/api";
 import { schema } from "../../lib/artifacts";
@@ -24,6 +26,7 @@ export function RecommenderStudio() {
   const [error, setError] = useState<string | null>(null);
   const [scoreTipOpen, setScoreTipOpen] = useState(false);
   const coldTimerRef = useRef<number | null>(null);
+  const rowSpotlight = useSpotlight();
 
   const productLabels = schema.recommender.product_labels;
   const needsKeys = schema.recommender.needs_keys;
@@ -159,9 +162,9 @@ export function RecommenderStudio() {
             />
           </div>
 
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
             {filteredGroups.map((group) => (
-              <div key={group.label} className="flex flex-col gap-2">
+              <div key={group.label} className="flex flex-col gap-1.5">
                 <span className="text-xs font-medium text-[var(--text-2)]">{group.label}</span>
                 <div className="flex flex-wrap gap-1.5">
                   {group.codes.map((code) => {
@@ -190,50 +193,44 @@ export function RecommenderStudio() {
         </div>
 
         {/* Hide needs chips until holdings are empty */}
-        <AnimatePresence initial={false}>
-          {holdings.length === 0 && (
-            <motion.div
-              key="needs-panel"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className="border-t border-[var(--line)] pt-4 flex flex-col gap-2.5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-[var(--text)]">
-                  Stated needs (<span className="font-mono-tabular">{needs.length}</span>)
-                </span>
-                <Badge tone="rules">rules, not ML</Badge>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {needsKeys.map((need) => {
-                  const active = needs.includes(need);
-                  return (
-                    <button
-                      key={need}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => toggleNeed(need)}
-                      title={needsPrompts[need] ?? need}
-                      className={`rounded-[8px] border px-2.5 py-1 text-xs transition-colors cursor-pointer ${
-                        active
-                          ? "border-[var(--slate-border)] bg-[var(--slate-soft)] text-[var(--text)]"
-                          : "border-[var(--line)] bg-[var(--bg)] text-[var(--text-2)] hover:text-[var(--text)]"
-                      }`}
-                    >
-                      {need}
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="text-xs text-[var(--text-2)]">
-                With no policies held, stated needs are filtered by hand-written rules and ordered
-                by training prevalence (rules, not ML).
-              </p>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {holdings.length === 0 && (
+          <div
+            key="needs-panel"
+            className="animate-row-enter border-t border-[var(--line)] pt-4 flex flex-col gap-2.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-[var(--text)]">
+                Stated needs (<span className="font-mono-tabular">{needs.length}</span>)
+              </span>
+              <Badge tone="rules">rules, not ML</Badge>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {needsKeys.map((need) => {
+                const active = needs.includes(need);
+                return (
+                  <button
+                    key={need}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => toggleNeed(need)}
+                    title={needsPrompts[need] ?? need}
+                    className={`rounded-[8px] border px-2.5 py-1 text-xs transition-colors cursor-pointer ${
+                      active
+                        ? "border-[var(--slate-border)] bg-[var(--slate-soft)] text-[var(--text)]"
+                        : "border-[var(--line)] bg-[var(--bg)] text-[var(--text-2)] hover:text-[var(--text)]"
+                    }`}
+                  >
+                    {need}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-[var(--text-2)]">
+              With no policies held, stated needs are filtered by hand-written rules and ordered
+              by training prevalence (rules, not ML).
+            </p>
+          </div>
+        )}
 
         <div className="flex items-center gap-3 pt-1">
           <label htmlFor="rec-topk" className="text-xs text-[var(--text-2)] shrink-0">
@@ -247,15 +244,21 @@ export function RecommenderStudio() {
             focusClass="focus:border-[var(--lime)]"
             className="w-20"
           />
-          <button
-            type="button"
-            onClick={() => void runRecommend(holdings, needs, topK)}
-            disabled={loading}
-            className="flex-1 inline-flex items-center justify-center gap-2 rounded-[8px] bg-[var(--lime)] px-4 py-2.5 text-sm font-medium text-[var(--bg)] hover:brightness-105 disabled:opacity-60 transition cursor-pointer"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            {loading ? "Ranking..." : "Get recommendations"}
-          </button>
+          <MagneticButton className="flex-1">
+            {(labelStyle) => (
+              <button
+                type="button"
+                onClick={() => void runRecommend(holdings, needs, topK)}
+                disabled={loading}
+                className="w-full inline-flex items-center justify-center rounded-[8px] bg-[var(--lime)] px-4 py-2.5 text-sm font-medium text-[var(--bg)] hover:brightness-105 disabled:opacity-60 transition cursor-pointer"
+              >
+                <motion.span style={labelStyle} className="inline-flex items-center gap-2">
+                  <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+                  {loading ? "Ranking..." : "Get recommendations"}
+                </motion.span>
+              </button>
+            )}
+          </MagneticButton>
         </div>
       </Card>
 
@@ -317,40 +320,60 @@ export function RecommenderStudio() {
                   </div>
                 </div>
 
-                <div className="flex flex-col">
+                <div
+                  key={result.source}
+                  className="flex flex-col"
+                  onPointerLeave={rowSpotlight.clear}
+                >
                   {result.recommendations.map((item, idx) => {
                     const pct = Math.max(
                       0,
                       Math.min(100, (Math.max(0, item.score) / maxScore) * 100),
                     );
+                    const dimmed = rowSpotlight.isDimmed(item.product_code);
+                    const highlighted = rowSpotlight.isHighlighted(item.product_code);
                     return (
-                      <div
+                      <motion.div
                         key={item.product_code}
-                        className="grid grid-cols-[2rem_1fr_5.5rem_5.5rem] items-center gap-3 border-b border-[var(--line)] last:border-b-0 py-3 text-xs hover:bg-white/[0.02]"
+                        layout="position"
+                        transition={{ layout: { duration: 0.32, ease: [0.22, 1, 0.36, 1] } }}
+                        className={`transition-opacity duration-200 ${dimmed ? "opacity-30" : "opacity-100"}`}
                       >
-                        <span className="font-mono-tabular text-[var(--text-2)]">{idx + 1}</span>
-                        <div className="min-w-0">
-                          <div className="text-[var(--text)] font-medium leading-snug">
-                            {item.product_name}
+                        <div
+                          tabIndex={0}
+                          style={{ animationDelay: `${Math.min(idx * 40, 280)}ms` }}
+                          {...rowSpotlight.bindHandlers(item.product_code)}
+                          onPointerUp={(e) => {
+                            if (e.pointerType === "touch") rowSpotlight.toggle(item.product_code);
+                          }}
+                          className={`animate-row-enter grid grid-cols-[2rem_1fr_5.5rem_5.5rem] items-center gap-3 border-b border-[var(--line)] last:border-b-0 py-3 text-xs rounded-[4px] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--lime)] transition-colors ${
+                            highlighted ? "bg-white/[0.04]" : "hover:bg-white/[0.02]"
+                          }`}
+                        >
+                          <span className="font-mono-tabular text-[var(--text-2)]">{idx + 1}</span>
+                          <div className="min-w-0">
+                            <div className="text-[var(--text)] font-medium leading-snug">
+                              {item.product_name}
+                            </div>
+                            <div className="mt-1.5 h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
+                              <div
+                                className="h-full min-w-[3px] rounded-full"
+                                style={{
+                                  width: `${pct}%`,
+                                  backgroundColor:
+                                    item.source === "model" ? "var(--lime)" : "var(--slate)",
+                                }}
+                              />
+                            </div>
                           </div>
-                          <div className="mt-1.5 h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
-                            <div
-                              className="h-full min-w-[3px] rounded-full"
-                              style={{
-                                width: `${pct}%`,
-                                backgroundColor:
-                                  item.source === "model" ? "var(--lime)" : "var(--slate)",
-                              }}
-                            />
-                          </div>
+                          <span className="font-mono-tabular text-[var(--text-2)]">
+                            {item.product_code}
+                          </span>
+                          <span className="text-right font-mono-tabular text-[var(--text)]">
+                            {formatFixed(item.score, 4)}
+                          </span>
                         </div>
-                        <span className="font-mono-tabular text-[var(--text-2)]">
-                          {item.product_code}
-                        </span>
-                        <span className="text-right font-mono-tabular text-[var(--text)]">
-                          {formatFixed(item.score, 4)}
-                        </span>
-                      </div>
+                      </motion.div>
                     );
                   })}
                 </div>

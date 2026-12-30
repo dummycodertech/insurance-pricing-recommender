@@ -2,6 +2,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   Legend,
   ResponsiveContainer,
   Tooltip,
@@ -10,6 +11,7 @@ import {
 } from "recharts";
 import { CHART_THEME, orderedLegendSorter } from "../../components/chartConfig";
 import { ChartTooltip, ChartWithTable } from "../../components/ChartTheme";
+import { useSpotlight } from "../../components/fx/useSpotlight";
 import type { ResultsArtifact } from "../../lib/artifacts";
 import { formatCi, formatFixed, formatInt, formatSignedPp } from "../../lib/format";
 
@@ -24,6 +26,7 @@ const ORDER: Array<{ key: string; label: string; short: string }> = [
 const SERIES_ORDER = ["Hit@1", "Hit@3", "MRR", "Long-tail Hit@3"] as const;
 
 export function BenchmarkDisclosure({ results }: { results: ResultsArtifact }) {
+  const spotlight = useSpotlight();
   const p5 = results.phase5_recommender;
   const ev = p5.full_coil2000_9822;
   const logVsEase = p5.serving_decision.logistic_minus_ease_hit1;
@@ -33,6 +36,7 @@ export function BenchmarkDisclosure({ results }: { results: ResultsArtifact }) {
   const chartData = ORDER.map(({ key, short }) => {
     const m = ev.models[key]!;
     return {
+      key,
       model: short,
       hit1: Number((m.hit1 * 100).toFixed(2)),
       hit3: Number((m.hit3 * 100).toFixed(2)),
@@ -79,8 +83,18 @@ export function BenchmarkDisclosure({ results }: { results: ResultsArtifact }) {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={chartData}
-                margin={{ top: 12, right: 16, left: 4, bottom: 8 }}
+                margin={{ top: 12, right: 16, left: 4, bottom: 12 }}
                 barGap={3}
+                onMouseMove={(state) => {
+                  const idx =
+                    typeof state?.activeTooltipIndex === "number"
+                      ? state.activeTooltipIndex
+                      : -1;
+                  if (idx >= 0 && chartData[idx]) {
+                    spotlight.setActive(chartData[idx]!.key);
+                  }
+                }}
+                onMouseLeave={spotlight.clear}
               >
                 <CartesianGrid stroke={CHART_THEME.grid} vertical={false} />
                 <XAxis
@@ -102,18 +116,45 @@ export function BenchmarkDisclosure({ results }: { results: ResultsArtifact }) {
                   content={<ChartTooltip valueFormatter={(v) => `${Number(v).toFixed(2)}%`} />}
                 />
                 <Legend
-                  wrapperStyle={CHART_THEME.legendStyle}
+                  wrapperStyle={{ ...CHART_THEME.legendStyle, paddingTop: 14 }}
                   itemSorter={orderedLegendSorter(SERIES_ORDER)}
                 />
-                <Bar dataKey="hit1" name="Hit@1" fill={CHART_THEME.colors.lime} radius={[4, 4, 0, 0]} />
-                <Bar dataKey="hit3" name="Hit@3" fill={CHART_THEME.colors.limeMuted} radius={[4, 4, 0, 0]} />
-                <Bar dataKey="mrr" name="MRR" fill={CHART_THEME.colors.observed} radius={[4, 4, 0, 0]} />
-                <Bar
-                  dataKey="longtail"
-                  name="Long-tail Hit@3"
-                  fill={CHART_THEME.colors.slateMuted}
-                  radius={[4, 4, 0, 0]}
-                />
+                <Bar dataKey="hit1" name="Hit@1" fill={CHART_THEME.colors.lime} radius={[4, 4, 0, 0]} isAnimationActive={false}>
+                  {chartData.map((entry) => (
+                    <Cell
+                      key={entry.key}
+                      fill={CHART_THEME.colors.lime}
+                      fillOpacity={spotlight.isDimmed(entry.key) ? 0.3 : 1}
+                    />
+                  ))}
+                </Bar>
+                <Bar dataKey="hit3" name="Hit@3" fill={CHART_THEME.colors.limeMuted} radius={[4, 4, 0, 0]} isAnimationActive={false}>
+                  {chartData.map((entry) => (
+                    <Cell
+                      key={entry.key}
+                      fill={CHART_THEME.colors.limeMuted}
+                      fillOpacity={spotlight.isDimmed(entry.key) ? 0.3 : 1}
+                    />
+                  ))}
+                </Bar>
+                <Bar dataKey="mrr" name="MRR" fill={CHART_THEME.colors.observed} radius={[4, 4, 0, 0]} isAnimationActive={false}>
+                  {chartData.map((entry) => (
+                    <Cell
+                      key={entry.key}
+                      fill={CHART_THEME.colors.observed}
+                      fillOpacity={spotlight.isDimmed(entry.key) ? 0.3 : 1}
+                    />
+                  ))}
+                </Bar>
+                <Bar dataKey="longtail" name="Long-tail Hit@3" fill={CHART_THEME.colors.slateMuted} radius={[4, 4, 0, 0]} isAnimationActive={false}>
+                  {chartData.map((entry) => (
+                    <Cell
+                      key={entry.key}
+                      fill={CHART_THEME.colors.slateMuted}
+                      fillOpacity={spotlight.isDimmed(entry.key) ? 0.3 : 1}
+                    />
+                  ))}
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -136,11 +177,12 @@ export function BenchmarkDisclosure({ results }: { results: ResultsArtifact }) {
               <th className="py-2.5 text-right font-medium">Δ Hit@1 (95% CI)</th>
             </tr>
           </thead>
-          <tbody className="font-mono-tabular">
+          <tbody className="font-mono-tabular" onPointerLeave={spotlight.clear}>
             {ORDER.map(({ key, label }) => {
               const m = ev.models[key]!;
               const ci = ev.paired_bootstrap_vs_popularity[`${key}_minus_popularity`]?.hit1;
               const isEase = key === "ease";
+              const dimmed = spotlight.isDimmed(key);
               const lowPct = ci ? Math.max(0, Math.min(100, (ci.ci_low / maxDiff) * 100)) : 0;
               const highPct = ci ? Math.max(0, Math.min(100, (ci.ci_high / maxDiff) * 100)) : 0;
               const ptPct = ci ? Math.max(0, Math.min(100, (ci.diff_b_minus_a / maxDiff) * 100)) : 0;
@@ -148,9 +190,14 @@ export function BenchmarkDisclosure({ results }: { results: ResultsArtifact }) {
               return (
                 <tr
                   key={key}
-                  className={`border-b border-[var(--line)] hover:bg-white/[0.02] ${
-                    isEase ? "bg-[var(--lime-soft)]" : ""
-                  }`}
+                  tabIndex={0}
+                  {...spotlight.bindHandlers(key)}
+                  onPointerUp={(e) => {
+                    if (e.pointerType === "touch") spotlight.toggle(key);
+                  }}
+                  className={`border-b border-[var(--line)] transition-opacity duration-200 focus:outline-none focus-visible:bg-white/[0.04] cursor-default ${
+                    dimmed ? "opacity-30" : "opacity-100"
+                  } ${isEase ? "bg-[var(--lime-soft)]" : "hover:bg-white/[0.02]"}`}
                 >
                   <td className="py-3 pr-3 font-sans text-[var(--text)] whitespace-nowrap">
                     {label}
