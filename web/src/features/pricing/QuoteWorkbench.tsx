@@ -4,7 +4,7 @@ import { Info, RefreshCw } from "lucide-react";
 import { AnimatedNumber } from "../../components/AnimatedNumber";
 import { ApiErrorBox, ColdStartNotice } from "../../components/ApiState";
 import { MagneticButton } from "../../components/fx/MagneticButton";
-import { Badge, Card, CleanSelect } from "../../components/Primitives";
+import { Badge, CleanSelect, GlassCard } from "../../components/Primitives";
 import { ApiError, fetchQuote, type QuotePayload, type QuoteResponse } from "../../lib/api";
 import { manifest, schema } from "../../lib/artifacts";
 import { formatFixed, formatPct } from "../../lib/format";
@@ -162,10 +162,15 @@ export function QuoteWorkbench() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left inputs (sticky on desktop) */}
-      <Card className="lg:col-span-5 lg:sticky lg:top-24 flex flex-col gap-5">
-        <div className="border-b border-[var(--line)] pb-3">
-          <h2 className="text-base font-medium text-[var(--text)]">Risk profile</h2>
-          <p className="text-xs text-[var(--text-2)] mt-1">
+      <GlassCard
+        tone="amber"
+        intensity="workspace"
+        className="lg:col-span-5 lg:sticky lg:top-24"
+        innerClassName="p-6 flex flex-col gap-5"
+      >
+        <div className="border-b border-white/[0.12] pb-3">
+          <h2 className="text-base font-medium text-[#F4F1EA]">Risk profile</h2>
+          <p className="text-xs text-[#E4E0D8]/85 mt-1">
             Nine rating factors. Change any to re-quote.
           </p>
         </div>
@@ -325,7 +330,7 @@ export function QuoteWorkbench() {
             Auto
           </button>
         </div>
-      </Card>
+      </GlassCard>
 
       {/* Right results */}
       <div className="lg:col-span-7 flex flex-col gap-6">
@@ -363,17 +368,21 @@ export function QuoteWorkbench() {
             </Suspense>
 
             {/* Largest number: Price gap (B - A) */}
-            <Card className="flex flex-wrap items-end justify-between gap-4 border-[var(--amber-border)]">
+            <GlassCard
+              tone="amber"
+              intensity="feature"
+              innerClassName="p-6 flex flex-wrap items-end justify-between gap-4"
+            >
               <div className="flex flex-col gap-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-[var(--text-2)]">
+                  <span className="text-xs text-[#E4E0D8]/90">
                     Price gap (LightGBM minus GLM)
                   </span>
                   <Badge tone="simulated">Simulated</Badge>
                 </div>
                 <div
                   key={`gap-${quoteRev}`}
-                  className={`text-4xl sm:text-5xl font-light text-[var(--text)] tabular-nums tracking-tight ${quoteRev > 1 ? "animate-quote-flash" : ""}`}
+                  className={`text-4xl sm:text-5xl font-light text-[#FFF1CC] tabular-nums tracking-tight ${quoteRev > 1 ? "animate-quote-flash" : ""}`}
                 >
                   {quote ? (
                     <AnimatedNumber value={priceGap} format={(n) => formatEur(n, 2)} />
@@ -383,32 +392,37 @@ export function QuoteWorkbench() {
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-xs text-[var(--text-2)]">Price ratio (B / A)</div>
+                <div className="text-xs text-[#E4E0D8]/85">Price ratio (B / A)</div>
                 <div
                   key={`ratio-${quoteRev}`}
-                  className={`font-mono-tabular text-xl text-[var(--amber)] ${quoteRev > 1 ? "animate-quote-flash" : ""}`}
+                  className={`font-mono-tabular text-xl text-[#FFF1CC] ${quoteRev > 1 ? "animate-quote-flash" : ""}`}
                 >
                   {ratio !== null ? `${ratio.toFixed(4)}x` : "—"}
                 </div>
               </div>
-            </Card>
+            </GlassCard>
 
-            {/* Two insurer quotes */}
+            {/* Two insurer quotes (slate baseline A vs amber LightGBM B) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
-              <Card className="flex flex-col justify-between gap-5">
-                <div className="flex items-start justify-between gap-2 border-b border-[var(--line)] pb-3">
+              <GlassCard
+                tone="slate"
+                intensity="workspace"
+                className="h-full"
+                innerClassName="p-6 flex flex-col justify-between gap-5"
+              >
+                <div className="flex items-start justify-between gap-2 border-b border-white/[0.12] pb-3">
                   <div>
-                    <div className="text-xs text-[var(--slate)]">Insurer A</div>
-                    <h3 className="text-base font-medium text-[var(--text)]">Unpenalised GLM</h3>
+                    <div className="text-xs text-[#D5DCE8]">Insurer A</div>
+                    <h3 className="text-base font-medium text-[#F4F1EA]">Unpenalised GLM</h3>
                   </div>
                   <span className="h-2.5 w-2.5 rounded-full bg-[var(--slate)] mt-1.5" />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <span className="text-xs text-[var(--text-2)]">Annual premium (10% margin)</span>
+                  <span className="text-xs text-[#E4E0D8]/85">Annual premium (10% margin)</span>
                   <span
                     key={`premA-${quoteRev}`}
-                    className={`text-[26px] xl:text-[28px] font-light text-[var(--text)] tabular-nums whitespace-nowrap leading-tight ${quoteRev > 1 ? "animate-quote-flash" : ""}`}
+                    className={`text-[26px] xl:text-[28px] font-light text-[#F4F1EA] tabular-nums whitespace-nowrap leading-tight ${quoteRev > 1 ? "animate-quote-flash" : ""}`}
                   >
                     {quote ? (
                       <AnimatedNumber value={quote.insurer_a_glm.annual_premium} format={formatEur} />
@@ -418,68 +432,73 @@ export function QuoteWorkbench() {
                   </span>
                 </div>
 
-                <dl className="border-t border-[var(--line)] pt-3 grid grid-cols-2 gap-y-2 text-xs">
-                  <dt className="text-[var(--text-2)]">Frequency</dt>
-                  <dd className="text-right font-mono-tabular text-[var(--text)]">
+                <dl className="border-t border-white/[0.12] pt-3 grid grid-cols-2 gap-y-2 text-xs">
+                  <dt className="text-[#E4E0D8]/80">Frequency</dt>
+                  <dd className="text-right font-mono-tabular text-[#F4F1EA]">
                     {quote ? formatFixed(quote.insurer_a_glm.frequency, 4) : "—"}
                   </dd>
-                  <dt className="text-[var(--text-2)]">Severity (capped)</dt>
-                  <dd className="text-right font-mono-tabular text-[var(--text)]">
+                  <dt className="text-[#E4E0D8]/80">Severity (capped)</dt>
+                  <dd className="text-right font-mono-tabular text-[#F4F1EA]">
                     {quote ? formatEur(quote.insurer_a_glm.severity) : "—"}
                   </dd>
-                  <dt className="text-[var(--text-2)]">Pure premium</dt>
-                  <dd className="text-right font-mono-tabular text-[var(--text)]">
+                  <dt className="text-[#E4E0D8]/80">Pure premium</dt>
+                  <dd className="text-right font-mono-tabular text-[#F4F1EA]">
                     {quote ? formatEur(quote.insurer_a_glm.expected_annual_cost) : "—"}
                   </dd>
                 </dl>
-              </Card>
+              </GlassCard>
 
-              <Card className="flex flex-col justify-between gap-5">
-                <div className="flex items-start justify-between gap-2 border-b border-[var(--line)] pb-3">
+              <GlassCard
+                tone="amber"
+                intensity="workspace"
+                className="h-full"
+                innerClassName="p-6 flex flex-col justify-between gap-5"
+              >
+                <div className="flex items-start justify-between gap-2 border-b border-white/[0.12] pb-3">
                   <div>
-                    <div className="text-xs text-[var(--amber)]">Insurer B</div>
-                    <h3 className="text-base font-medium text-[var(--text)]">LightGBM</h3>
+                    <div className="text-xs text-[#FFF1CC]">Insurer B</div>
+                    <h3 className="text-base font-medium text-[#F4F1EA]">LightGBM</h3>
                   </div>
                   <span className="h-2.5 w-2.5 rounded-full bg-[var(--amber)] mt-1.5" />
                 </div>
 
                 <div className="flex flex-col gap-1">
                   <span
-                    className="text-xs text-[var(--text-2)]"
+                    className="text-xs text-[#E4E0D8]/85"
                     title={`Revenue-neutral scale factor ${(quote?.market_scale_b ?? manifest.pricing_market_scale_b).toFixed(6)}`}
                   >
                     Market-scaled premium
                   </span>
                   <span
                     key={`premB-${quoteRev}`}
-                    className={`text-[26px] xl:text-[28px] font-light text-[var(--text)] tabular-nums whitespace-nowrap leading-tight ${quoteRev > 1 ? "animate-quote-flash" : ""}`}
+                    className={`text-[26px] xl:text-[28px] font-light text-[#FFF1CC] tabular-nums whitespace-nowrap leading-tight ${quoteRev > 1 ? "animate-quote-flash" : ""}`}
                   >
                     {quote ? <AnimatedNumber value={priceB} format={formatEur} /> : "—"}
                   </span>
-                  <span className="text-xs font-mono-tabular text-[var(--text-2)]">
+                  <span className="text-xs font-mono-tabular text-[#E4E0D8]/75">
                     unscaled {quote ? formatEur(quote.insurer_b_lgbm.annual_premium) : "—"}
                   </span>
                 </div>
 
-                <dl className="border-t border-[var(--line)] pt-3 grid grid-cols-2 gap-y-2 text-xs">
-                  <dt className="text-[var(--text-2)]">Frequency</dt>
-                  <dd className="text-right font-mono-tabular text-[var(--text)]">
+                <dl className="border-t border-white/[0.12] pt-3 grid grid-cols-2 gap-y-2 text-xs">
+                  <dt className="text-[#E4E0D8]/80">Frequency</dt>
+                  <dd className="text-right font-mono-tabular text-[#F4F1EA]">
                     {quote ? formatFixed(quote.insurer_b_lgbm.frequency, 4) : "—"}
                   </dd>
-                  <dt className="text-[var(--text-2)]">Severity (capped)</dt>
-                  <dd className="text-right font-mono-tabular text-[var(--text)]">
+                  <dt className="text-[#E4E0D8]/80">Severity (capped)</dt>
+                  <dd className="text-right font-mono-tabular text-[#F4F1EA]">
                     {quote ? formatEur(quote.insurer_b_lgbm.severity) : "—"}
                   </dd>
-                  <dt className="text-[var(--text-2)]">Pure premium</dt>
-                  <dd className="text-right font-mono-tabular text-[var(--text)]">
+                  <dt className="text-[#E4E0D8]/80">Pure premium</dt>
+                  <dd className="text-right font-mono-tabular text-[#F4F1EA]">
                     {quote ? formatEur(quote.insurer_b_lgbm.expected_annual_cost) : "—"}
                   </dd>
                 </dl>
-              </Card>
+              </GlassCard>
             </div>
 
             {/* Simulated Choice Probability */}
-            <Card className="flex flex-col gap-4">
+            <GlassCard tone="copper" intensity="workspace" innerClassName="p-6 flex flex-col gap-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-medium text-[var(--text)]">
@@ -515,8 +534,8 @@ export function QuoteWorkbench() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
                 <div>
-                  <div className="text-xs text-[var(--text-2)]">P(choose A) at β={beta}</div>
-                  <div className="text-[26px] font-light text-[var(--slate)] tabular-nums leading-tight">
+                  <div className="text-xs text-[#E4E0D8]/85">P(choose A) at β={beta}</div>
+                  <div className="text-[26px] font-light text-[#E4EBF5] tabular-nums leading-tight">
                     {probB !== null ? (
                       <AnimatedNumber value={1 - probB} format={(n) => formatPct(n, 1)} />
                     ) : (
@@ -525,8 +544,8 @@ export function QuoteWorkbench() {
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-[var(--text-2)]">P(choose B) at β={beta}</div>
-                  <div className="text-[26px] font-light text-[var(--amber)] tabular-nums leading-tight">
+                  <div className="text-xs text-[#E4E0D8]/85">P(choose B) at β={beta}</div>
+                  <div className="text-[26px] font-light text-[#FFF1CC] tabular-nums leading-tight">
                     {probB !== null ? (
                       <AnimatedNumber value={probB} format={(n) => formatPct(n, 1)} />
                     ) : (
@@ -553,22 +572,22 @@ export function QuoteWorkbench() {
                 />
               </div>
 
-              <p className="text-xs text-[var(--text-2)] leading-relaxed">
+              <p className="text-xs text-[#E4E0D8]/85 leading-relaxed">
                 Formula:{" "}
-                <code className="font-mono-tabular text-[var(--text)]">
+                <code className="font-mono-tabular text-[#F4F1EA]">
                   P(choose B) = 1 / (1 + (price_B / price_A)^β)
                 </code>
                 . Price elasticity is assumed, not observed.
               </p>
-            </Card>
+            </GlassCard>
 
             {/* Signal decomposition */}
-            <div className="border-t border-[var(--line)] pt-6 flex flex-col gap-3">
+            <GlassCard tone="amber" intensity="workspace" innerClassName="p-6 flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-medium text-[var(--text)]">
+                <h3 className="text-sm font-medium text-[#F4F1EA]">
                   Signal decomposition (B / A)
                 </h3>
-                <span className="font-mono-tabular text-xs text-[var(--text-2)]">1.00x = parity</span>
+                <span className="font-mono-tabular text-xs text-[#E4E0D8]/85">1.00x = parity</span>
               </div>
 
               {[
@@ -581,12 +600,12 @@ export function QuoteWorkbench() {
                 return (
                   <div key={row.label} className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-[var(--text-2)]">{row.label}</span>
-                      <span className="font-mono-tabular text-[var(--text)]">
+                      <span className="text-[#E4E0D8]/85">{row.label}</span>
+                      <span className="font-mono-tabular text-[#F4F1EA]">
                         {row.val !== null ? `${row.val.toFixed(4)}x` : "—"}
                       </span>
                     </div>
-                    <div className="relative h-2 w-full rounded-full bg-white/[0.08] overflow-hidden">
+                    <div className="relative h-2 w-full rounded-full bg-white/[0.10] overflow-hidden">
                       <div
                         aria-hidden="true"
                         className="absolute inset-y-0 w-px bg-white/50 z-10"
@@ -603,8 +622,8 @@ export function QuoteWorkbench() {
                 );
               })}
 
-              <p className="text-xs text-[var(--text-2)] leading-relaxed">{signalSummary}</p>
-            </div>
+              <p className="text-xs text-[#E4E0D8]/85 leading-relaxed">{signalSummary}</p>
+            </GlassCard>
           </div>
         )}
       </div>

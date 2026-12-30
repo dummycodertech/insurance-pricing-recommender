@@ -3,9 +3,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { AnimatedNumber } from "../../components/AnimatedNumber";
-import { Badge } from "../../components/Primitives";
-import type { ResultsArtifact } from "../../lib/artifacts";
-import { formatFixed, formatPct, formatSignedPp } from "../../lib/format";
+import { Badge, GlassCard } from "../../components/Primitives";
+import { manifest, type ResultsArtifact } from "../../lib/artifacts";
+import { formatFixed, formatInt, formatPct, formatSignedPp } from "../../lib/format";
 
 type StageTab = "motor" | "ranking";
 type BetaKey = "beta_2" | "beta_5" | "beta_10" | "beta_20" | "cheapest_wins";
@@ -59,9 +59,13 @@ export function HeroStageConsole({ results }: { results: ResultsArtifact | null 
     arr.map((v, i) => `${i === 0 ? "M" : "L"}${sx(i).toFixed(1)} ${sy(v).toFixed(1)}`).join(" ");
 
   return (
-    <div className="panel-surface w-full min-w-0 overflow-hidden shadow-2xl">
+    <GlassCard
+      tone="twilight"
+      intensity="workspace"
+      className="w-full min-w-0"
+    >
       {/* Header switcher — never shows both systems together */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--surface-2)]/60 px-4 sm:px-6 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.10] bg-black/25 px-4 sm:px-6 py-3">
         <div className="flex flex-wrap items-center gap-1 rounded-[8px] border border-[var(--line)] bg-[var(--bg)] p-1 max-w-full">
           {(
             [
@@ -296,7 +300,7 @@ export function HeroStageConsole({ results }: { results: ResultsArtifact | null 
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs text-[var(--text-2)]">
-                    CoIL 2000 offline CV (9,822 customers, 5-fold × 10 hide seeds)
+                    CoIL 2000 offline CV ({formatInt(manifest.recommender_n_customers)} customers, 5-fold × 10 hide seeds)
                   </span>
                   <Badge tone="lime">EASE</Badge>
                 </div>
@@ -376,6 +380,6 @@ export function HeroStageConsole({ results }: { results: ResultsArtifact | null 
           )}
         </AnimatePresence>
       </div>
-    </div>
+    </GlassCard>
   );
 }

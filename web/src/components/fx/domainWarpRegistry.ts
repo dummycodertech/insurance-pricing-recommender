@@ -3,13 +3,24 @@
 // to the hero section AND render all mounted DomainWarpCard elements (E9)
 // inside the exact same RenderLoop via gl.scissor + low-res FBO upscaling.
 
-export type DomainWarpTone = "amber" | "olive";
+export type DomainWarpTone = "amber" | "copper" | "olive" | "moss" | "slate" | "twilight";
 
 export interface DomainWarpTarget {
   id: string;
   tone: DomainWarpTone;
+  phaseOffset: number;
   radiusPx: number;
   getElement: () => HTMLElement | null;
+  getCanvas: () => HTMLCanvasElement | null;
+}
+
+export function hashPhaseOffset(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) {
+    h ^= id.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return ((h >>> 0) % 2000) / 100.0;
 }
 
 const targets = new Map<string, DomainWarpTarget>();

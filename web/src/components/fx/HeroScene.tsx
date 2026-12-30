@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { TIER_CONFIGS, type QualityTier } from "../../lib/quality";
 import { rendererManager, type RenderTask } from "../../lib/rendererManager";
-import { getDomainWarpTargets, getHeroElement } from "./domainWarpRegistry";
+import { getHeroElement } from "./domainWarpRegistry";
+import { createDomainWarpTask } from "./domainWarpTask";
 
 // >>> HeroScene (E1 curl-noise particle wave + E6 god rays + E9 domain-warp cards)
 // Single raw WebGL2 context managed by rendererManager on "/" (no Three.js).
@@ -11,8 +12,6 @@ import { getDomainWarpTargets, getHeroElement } from "./domainWarpRegistry";
 const MAX_PARTICLES = TIER_CONFIGS.high.particleCount; // 40,000
 const LOW_PARTICLES = TIER_CONFIGS.low.particleCount; // 12,000
 const ROUTE_KEY = "/";
-const WARP_FBO_W = 160;
-const WARP_FBO_H = 120;
 
 // >>> E6 God Rays shaders (NaN-safe for ANGLE/D3D11)
 const GOD_RAYS_VERT = `#version 300 es
@@ -155,15 +154,15 @@ void main() {
   float ribbonX = u * 0.98;
   vec2 ribbonPos = vec2(ribbonX, targetY);
 
-  // --- Curl-noise transition (peaks mid-scroll, reversible) ---
+  // --- Curl-noise transition (peaks mid-scroll, broad swirl before settling) ---
   float s = clamp(uScroll, 0.0, 1.0);
-  float ribbonMix = smoothstep(0.28, 0.84, s);
+  float ribbonMix = smoothstep(0.24, 0.90, s);
   vec2 basePos = mix(wavePos, ribbonPos, ribbonMix);
 
   float swirlEnv = sin(s * 3.14159265);
-  float curlStrength = swirlEnv * swirlEnv * 0.24 + swirlEnv * 0.16;
-  vec2 c1 = curl2(basePos * 1.15 + vec2(lane * 1.7, -lane * 1.3), uTime * 0.7 + s * 4.2);
-  vec2 c2 = curl2(basePos * 2.4 + c1 * 0.45, -uTime * 0.5 + s * 2.8);
+  float curlStrength = swirlEnv * swirlEnv * 0.22 + swirlEnv * 0.28;
+  vec2 c1 = curl2(basePos * 1.15 + vec2(lane * 1.7, -lane * 1.3), uTime * 0.7 + s * 4.8);
+  vec2 c2 = curl2(basePos * 2.4 + c1 * 0.45, -uTime * 0.5 + s * 3.2);
   vec2 pos = basePos + (c1 * 0.72 + c2 * 0.28) * curlStrength;
 
   // --- Pointer gentle local push ---
@@ -228,133 +227,6 @@ void main() {
   if (r2 > 0.25) discard;
   float core = exp(-r2 * 15.0);
   fragColor = vec4(vColor, vAlpha * core);
-}
-`;
-
-// >>> E9 Domain-Warping liquid shaders (low-res FBO pass -> rounded SDF upscale)
-const WARP_VERT = `#version 300 es
-precision highp float;
-out vec2 vUv;
-void main() {
-  vec2 pos = vec2(
-    (gl_VertexID == 1) ? 3.0 : -1.0,
-    (gl_VertexID == 2) ? 3.0 : -1.0
-  );
-  vUv = pos * 0.5 + 0.5;
-  gl_Position = vec4(pos, 0.0, 1.0);
-}
-`;
-
-const WARP_FRAG = `#version 300 es
-precision highp float;
-in vec2 vUv;
-out vec4 fragColor;
-
-uniform float uTime;
-uniform float uTone; // 0.0 = amber (pricing), 1.0 = olive (ranking)
-
-float hash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-}
-
-float noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-    u.y
-  );
-}
-
-float fbm(vec2 p) {
-  float v = 0.0;
-  float a = 0.5;
-  mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
-  for (int i = 0; i < 4; i++) {
-    v += a * noise(p);
-    p = rot * p * 2.02 + vec2(1.7, 9.2);
-    a *= 0.5;
-  }
-  return v;
-}
-
-void main() {
-  // ~20s periodic liquid cycle
-  float t = uTime * 0.31415926;
-  vec2 drift = vec2(cos(t), sin(t)) * 0.65;
-  vec2 p = (vUv - 0.5) * vec2(2.6, 2.9);
-
-  vec2 q = vec2(
-    fbm(p + drift),
-    fbm(p + vec2(5.2, 1.3) - drift * 0.8)
-  );
-  vec2 r = vec2(
-    fbm(p + 2.8 * q + vec2(1.7, 9.2) + drift * 0.55),
-    fbm(p + 2.8 * q + vec2(8.3, 2.8) - drift * 0.45)
-  );
-  float f = fbm(p + 2.5 * r);
-  float ridge = smoothstep(0.28, 0.86, f);
-  float caustic = smoothstep(0.45, 0.92, length(r) * 0.72 + f * 0.45);
-
-  // Amber / Motor Pricing (clean luminous gold/ember over deep espresso, never muddy brown)
-  vec3 aDark = vec3(0.070, 0.024, 0.008);
-  vec3 aMid = vec3(0.910, 0.420, 0.130);
-  vec3 aBright = vec3(0.960, 0.650, 0.040);
-  vec3 aCream = vec3(1.000, 0.945, 0.800); // #FFF1CC
-  vec3 colAmber = mix(aDark, aMid, smoothstep(0.06, 0.46, ridge));
-  colAmber = mix(colAmber, aBright, smoothstep(0.32, 0.72, ridge));
-  colAmber = mix(colAmber, aCream, smoothstep(0.56, 0.96, caustic) * 0.78);
-
-  // Olive / Product Ranking (clean luminous chartreuse/lime over deep moss)
-  vec3 oDark = vec3(0.032, 0.052, 0.016);
-  vec3 oMid = vec3(0.424, 0.541, 0.106);
-  vec3 oBright = vec3(0.769, 0.859, 0.204);
-  vec3 oCream = vec3(0.933, 0.961, 0.745); // #EEF5BE
-  vec3 colOlive = mix(oDark, oMid, smoothstep(0.06, 0.46, ridge));
-  colOlive = mix(colOlive, oBright, smoothstep(0.32, 0.72, ridge));
-  colOlive = mix(colOlive, oCream, smoothstep(0.56, 0.96, caustic) * 0.72);
-
-  // Lift upper-right diagonally to mirror ref-2 optical light angle
-  float sheen = smoothstep(-0.25, 0.92, vUv.x * 0.62 + vUv.y * 0.62);
-  vec3 col = mix(colAmber, colOlive, uTone);
-  col = mix(col * 0.82, col * 1.18, sheen);
-  fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
-}
-`;
-
-const WARP_BLIT_VERT = `#version 300 es
-precision highp float;
-out vec2 vUv;
-void main() {
-  vec2 pos = vec2(
-    (gl_VertexID == 1) ? 3.0 : -1.0,
-    (gl_VertexID == 2) ? 3.0 : -1.0
-  );
-  vUv = pos * 0.5 + 0.5;
-  gl_Position = vec4(pos, 0.0, 1.0);
-}
-`;
-
-const WARP_BLIT_FRAG = `#version 300 es
-precision highp float;
-in vec2 vUv;
-out vec4 fragColor;
-
-uniform sampler2D uTex;
-uniform vec2 uSizePx;
-uniform float uRadiusPx;
-
-void main() {
-  vec2 p = (vUv - 0.5) * uSizePx;
-  vec2 halfSize = uSizePx * 0.5 - vec2(uRadiusPx);
-  vec2 q = abs(p) - halfSize;
-  float dist = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - uRadiusPx;
-  float mask = 1.0 - smoothstep(-0.75, 0.75, dist);
-  if (mask <= 0.001) discard;
-  vec3 col = texture(uTex, vUv).rgb;
-  fragColor = vec4(col, mask);
 }
 `;
 
@@ -624,7 +496,7 @@ export default function HeroScene({
           (pointerTargetRef.current.active - pointerSmoothRef.current.active) * lerp;
 
         const scrollVal = Math.max(0, Math.min(1, scrollProgressRef.current));
-        const labelAlpha = Math.max(0, Math.min(1, (scrollVal - 0.68) / 0.22));
+        const labelAlpha = Math.max(0, Math.min(1, (scrollVal - 0.72) / 0.22));
         if (labelPricingRef?.current) {
           labelPricingRef.current.style.opacity = labelAlpha.toFixed(3);
         }
@@ -664,134 +536,12 @@ export default function HeroScene({
       },
     };
 
-    // >>> Task 2: E9 Domain-Warped Cards (shared low-res FBO -> upscaled SDF quad)
-    let warpProg: WebGLProgram | null = null;
-    let warpBlitProg: WebGLProgram | null = null;
-    let warpVao: WebGLVertexArrayObject | null = null;
-    let warpFbo: WebGLFramebuffer | null = null;
-    let warpTex: WebGLTexture | null = null;
-    let warpTimeLoc: WebGLUniformLocation | null = null;
-    let warpToneLoc: WebGLUniformLocation | null = null;
-    let blitTexLoc: WebGLUniformLocation | null = null;
-    let blitSizeLoc: WebGLUniformLocation | null = null;
-    let blitRadiusLoc: WebGLUniformLocation | null = null;
-
-    const domainWarpTask: RenderTask = {
+    // >>> Task -1: E9 Domain-Warped Cards (shared module covering all 6 tones)
+    const domainWarpTask = createDomainWarpTask({
       id: "domain-warp-cards",
-      order: 2,
-      isVisible: () => {
-        const list = getDomainWarpTargets();
-        for (const t of list) {
-          const el = t.getElement();
-          if (!el) continue;
-          const r = el.getBoundingClientRect();
-          if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight) {
-            return true;
-          }
-        }
-        return false;
-      },
-      init: (ctx) => {
-        warpProg = linkProgram(ctx, WARP_VERT, WARP_FRAG);
-        warpBlitProg = linkProgram(ctx, WARP_BLIT_VERT, WARP_BLIT_FRAG);
-        if (!warpProg || !warpBlitProg) return;
-        warpVao = ctx.createVertexArray();
-        warpTimeLoc = ctx.getUniformLocation(warpProg, "uTime");
-        warpToneLoc = ctx.getUniformLocation(warpProg, "uTone");
-        blitTexLoc = ctx.getUniformLocation(warpBlitProg, "uTex");
-        blitSizeLoc = ctx.getUniformLocation(warpBlitProg, "uSizePx");
-        blitRadiusLoc = ctx.getUniformLocation(warpBlitProg, "uRadiusPx");
-
-        // Low-resolution render target (160x120 linear-filtered upscale)
-        warpTex = ctx.createTexture();
-        ctx.bindTexture(ctx.TEXTURE_2D, warpTex);
-        ctx.texImage2D(
-          ctx.TEXTURE_2D,
-          0,
-          ctx.RGBA,
-          WARP_FBO_W,
-          WARP_FBO_H,
-          0,
-          ctx.RGBA,
-          ctx.UNSIGNED_BYTE,
-          null,
-        );
-        ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_MIN_FILTER, ctx.LINEAR);
-        ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_MAG_FILTER, ctx.LINEAR);
-        ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_WRAP_S, ctx.CLAMP_TO_EDGE);
-        ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_WRAP_T, ctx.CLAMP_TO_EDGE);
-        warpFbo = ctx.createFramebuffer();
-        ctx.bindFramebuffer(ctx.FRAMEBUFFER, warpFbo);
-        ctx.framebufferTexture2D(
-          ctx.FRAMEBUFFER,
-          ctx.COLOR_ATTACHMENT0,
-          ctx.TEXTURE_2D,
-          warpTex,
-          0,
-        );
-        ctx.bindFramebuffer(ctx.FRAMEBUFFER, null);
-        ctx.bindTexture(ctx.TEXTURE_2D, null);
-      },
-      render: (ctx, w, h, elapsed, _dt, activeTier) => {
-        if (!warpProg || !warpBlitProg || !warpVao || !warpFbo || !warpTex) return;
-        const dpr = Math.min(window.devicePixelRatio || 1, TIER_CONFIGS[activeTier].maxDpr);
-        const list = getDomainWarpTargets();
-        if (list.length === 0) return;
-
-        ctx.bindVertexArray(warpVao);
-        for (const t of list) {
-          const clip = computeScissor(t.getElement(), h, dpr);
-          if (!clip) continue;
-
-          // Pass 1: render domain-warped field into 160x120 FBO
-          ctx.bindFramebuffer(ctx.FRAMEBUFFER, warpFbo);
-          ctx.disable(ctx.SCISSOR_TEST);
-          ctx.disable(ctx.BLEND);
-          ctx.viewport(0, 0, WARP_FBO_W, WARP_FBO_H);
-          ctx.useProgram(warpProg);
-          ctx.uniform1f(warpTimeLoc, elapsed + (t.tone === "olive" ? 6.4 : 0.0));
-          ctx.uniform1f(warpToneLoc, t.tone === "olive" ? 1.0 : 0.0);
-          ctx.drawArrays(ctx.TRIANGLES, 0, 3);
-
-          // Pass 2: upscale into card rect with anti-aliased SDF rounded corners
-          ctx.bindFramebuffer(ctx.FRAMEBUFFER, null);
-          ctx.viewport(clip.vx, clip.vy, clip.vw, clip.vh);
-          ctx.enable(ctx.SCISSOR_TEST);
-          ctx.scissor(
-            clip.vx,
-            Math.max(0, clip.vy),
-            clip.vw,
-            Math.max(0, clip.vh + Math.min(0, clip.vy)),
-          );
-          ctx.enable(ctx.BLEND);
-          ctx.blendFunc(ctx.SRC_ALPHA, ctx.ONE_MINUS_SRC_ALPHA);
-          ctx.useProgram(warpBlitProg);
-          ctx.activeTexture(ctx.TEXTURE0);
-          ctx.bindTexture(ctx.TEXTURE_2D, warpTex);
-          ctx.uniform1i(blitTexLoc, 0);
-          ctx.uniform2f(blitSizeLoc, clip.vw, clip.vh);
-          ctx.uniform1f(blitRadiusLoc, t.radiusPx * dpr);
-          ctx.drawArrays(ctx.TRIANGLES, 0, 3);
-        }
-        ctx.disable(ctx.BLEND);
-        ctx.disable(ctx.SCISSOR_TEST);
-        ctx.bindVertexArray(null);
-        ctx.bindTexture(ctx.TEXTURE_2D, null);
-        ctx.viewport(0, 0, w, h);
-      },
-      dispose: (ctx) => {
-        if (warpFbo) ctx.deleteFramebuffer(warpFbo);
-        if (warpTex) ctx.deleteTexture(warpTex);
-        if (warpVao) ctx.deleteVertexArray(warpVao);
-        if (warpProg) ctx.deleteProgram(warpProg);
-        if (warpBlitProg) ctx.deleteProgram(warpBlitProg);
-        warpFbo = null;
-        warpTex = null;
-        warpVao = null;
-        warpProg = null;
-        warpBlitProg = null;
-      },
-    };
+      clearColor: [0.027, 0.031, 0.043, 1.0],
+      clearAfter: true,
+    });
 
     rendererManager.registerTask(godRaysTask);
     rendererManager.registerTask(particlesTask);

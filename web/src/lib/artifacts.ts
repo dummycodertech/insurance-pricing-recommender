@@ -11,6 +11,7 @@ export interface ManifestArtifact {
   pricing_n_claim_policies: number;
   pricing_market_scale_b: number;
   recommender_n_customers: number;
+  recommender_n_products: number;
   recommender_ease_lambda: number;
   recommender_served_api_model: string;
   pricing_data_hashes: Record<string, string>;

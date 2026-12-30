@@ -52,7 +52,7 @@ export function PricingPage() {
           <div
             role="tablist"
             aria-label="Pricing sections"
-            className="pt-3 inline-flex self-start flex-wrap items-center gap-1 rounded-[8px] border border-[var(--line-strong)] bg-[var(--surface-1)]/90 p-1"
+            className="mt-3 inline-flex w-fit self-start flex-wrap items-center gap-1 rounded-[8px] border border-[var(--line-strong)] bg-[var(--surface-1)]/90 p-1"
           >
             {TABS.map((item) => {
               const active = tab === item.key;
@@ -63,7 +63,7 @@ export function PricingPage() {
                   aria-selected={active}
                   type="button"
                   onClick={() => setTab(item.key)}
-                  className={`relative rounded-[6px] px-4 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`relative inline-flex items-center justify-center rounded-[6px] px-4 py-2 text-xs font-medium leading-none whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-[var(--text)] focus-visible:outline-offset-2 ${
                     active ? "text-[var(--bg)]" : "text-[var(--text-2)] hover:text-[var(--text)]"
                   }`}
                 >

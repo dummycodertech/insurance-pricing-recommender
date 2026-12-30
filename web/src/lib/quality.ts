@@ -55,15 +55,12 @@ export function getInitialQualityTier(): QualityTier {
   if (prefersReducedMotion()) return "static";
   if (!detectWebGL2Support()) return "static";
 
-  // Check optional URL override (?tier=low|high|static) for laptop verification
+  // Check optional URL override (?tier=low|high|static) for manual inspection
   if (typeof window !== "undefined") {
     const param = new URLSearchParams(window.location.search).get("tier");
     if (param === "high" || param === "low" || param === "static") return param;
   }
 
-  // Conservative hint for very low-core devices
-  if (typeof navigator !== "undefined" && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) {
-    return "low";
-  }
+  // Always serve the full high tier regardless of core count or GPU class
   return "high";
 }

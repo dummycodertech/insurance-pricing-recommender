@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { GlassCard } from "../Primitives";
 import { TIER_CONFIGS, type QualityTier } from "../../lib/quality";
 import { rendererManager, type RenderTask } from "../../lib/rendererManager";
+import { createDomainWarpTask } from "./domainWarpTask";
 
 // >>> E2 Holographic Shader Car (Kenney Car Kit CC0 sedan.glb, raw WebGL2)
 // Band speed and warmth are driven strictly by the live frequency ratio
@@ -426,6 +428,12 @@ export default function HoloCar({ freqRatio }: { freqRatio: number | null }) {
       },
     };
 
+    const warpTask = createDomainWarpTask({
+      id: "pricing-domain-warp-cards",
+      clearColor: [0.043, 0.051, 0.071, 1.0],
+      clearAfter: true,
+    });
+    rendererManager.registerTask(warpTask);
     rendererManager.registerTask(task);
 
     fetch(GLB_URL)
@@ -445,6 +453,7 @@ export default function HoloCar({ freqRatio }: { freqRatio: number | null }) {
 
     return () => {
       cancelled = true;
+      rendererManager.unregisterTask("pricing-domain-warp-cards");
       rendererManager.unregisterTask("pricing-holo-car");
       rendererManager.disposeRoute(ROUTE_KEY);
     };
@@ -453,26 +462,28 @@ export default function HoloCar({ freqRatio }: { freqRatio: number | null }) {
   const useFallback = tier === "static" || contextLost || loadFailed;
 
   return (
-    <div ref={hostRef} className="panel-surface p-4 flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="text-[var(--text-2)]">Frequency ratio indicator (LightGBM / GLM)</span>
-        <span className="font-mono-tabular text-[var(--text)]">
-          {freqRatio !== null ? `${freqRatio.toFixed(4)}x` : "—"}
-        </span>
-      </div>
-
-      {useFallback ? (
-        <HoloCarFallback freqRatio={freqRatio} />
-      ) : (
-        <div className="relative h-[168px] w-full overflow-hidden rounded-[12px] bg-[#0B0D12]">
-          <canvas ref={canvasRef} className="block w-full h-full" />
+    <div ref={hostRef}>
+      <GlassCard tone="copper" intensity="workspace" innerClassName="p-5 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="text-[#E4E0D8]/90">Frequency ratio indicator (LightGBM / GLM)</span>
+          <span className="font-mono-tabular text-[#FFF1CC]">
+            {freqRatio !== null ? `${freqRatio.toFixed(4)}x` : "—"}
+          </span>
         </div>
-      )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-2)]">
-        <span>Band speed and warmth follow the live frequency ratio (1.00x neutral, higher is warmer).</span>
-        <span className="shrink-0">Kenney Car Kit · CC0 1.0</span>
-      </div>
+        {useFallback ? (
+          <HoloCarFallback freqRatio={freqRatio} />
+        ) : (
+          <div className="relative h-[168px] w-full overflow-hidden rounded-[12px] border border-white/[0.10] bg-[#0B0D12]">
+            <canvas ref={canvasRef} className="block w-full h-full" />
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#E4E0D8]/80">
+          <span>Band speed and warmth follow the live frequency ratio (1.00x neutral, higher is warmer).</span>
+          <span className="shrink-0">Kenney Car Kit · CC0 1.0</span>
+        </div>
+      </GlassCard>
     </div>
   );
 }

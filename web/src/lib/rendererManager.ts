@@ -2,7 +2,7 @@ import { getInitialQualityTier, prefersReducedMotion, TIER_CONFIGS, type Quality
 
 // >>> Shared WebGL2 Renderer Manager
 // Enforces: one render loop at a time, one live WebGL2 context per route,
-// clean disposal on route change, off-screen/hidden pause, and frame-time tier fallback.
+// clean disposal on route change, and off-screen/hidden pause. No auto-downgrade.
 
 export interface RenderTask {
   id: string;
@@ -53,11 +53,10 @@ class SharedRendererManager {
   private elapsed = 0;
   private contextLost = false;
   private tier: QualityTier = "high";
-  private tierLockedByUser = false;
   private rendererName = "unavailable";
+  private pendingDisposeTimer: number | null = null;
 
-  // Frame-time probe state
-  private probeSamples: number[] = [];
+  // FPS telemetry window (display-only; never auto-downgrades quality tier)
   private fpsWindow: number[] = [];
   private lastStatsEmit = 0;
   private stats: RendererStats = {
@@ -78,10 +77,6 @@ class SharedRendererManager {
   constructor() {
     this.tier = getInitialQualityTier();
     if (typeof window !== "undefined") {
-      const override = new URLSearchParams(window.location.search).get("tier");
-      if (override === "high" || override === "low" || override === "static") {
-        this.tierLockedByUser = true;
-      }
       document.addEventListener("visibilitychange", this.handleVisibility);
       window.addEventListener("resize", this.handleResize);
     }
@@ -92,14 +87,12 @@ class SharedRendererManager {
   }
 
   setTier(next: QualityTier): void {
-    this.tierLockedByUser = true;
     this.applyTier(next);
   }
 
   private applyTier(next: QualityTier): void {
     if (this.tier === next) return;
     this.tier = next;
-    this.probeSamples = [];
     this.handleResize();
     this.stats = {
       ...this.stats,
@@ -136,6 +129,34 @@ class SharedRendererManager {
       this.stats = { ...this.stats, activeRoute: routeKey, tier: "static" };
       this.emitStats();
       return null;
+    }
+
+    // Cancel any deferred StrictMode disposal before attaching/reusing
+    if (this.pendingDisposeTimer !== null) {
+      window.clearTimeout(this.pendingDisposeTimer);
+      this.pendingDisposeTimer = null;
+    }
+
+    // Reuse live context on same route + canvas (handles React 19 StrictMode remounts)
+    if (
+      this.routeKey === routeKey &&
+      this.canvas === canvas &&
+      this.gl &&
+      !this.contextLost &&
+      !this.gl.isContextLost()
+    ) {
+      this.clearDepth = options?.depth ?? false;
+      this.clearColor = options?.clearColor ?? [0.027, 0.031, 0.043, 1.0];
+      this.handleResize();
+      this.stats = {
+        ...this.stats,
+        activeRoute: routeKey,
+        contextLost: false,
+        rendererName: this.rendererName,
+        particleCount: TIER_CONFIGS[this.tier].particleCount,
+      };
+      this.emitStats();
+      return this.gl;
     }
 
     // Dispose any prior route's context immediately before creating the new one
@@ -223,12 +244,25 @@ class SharedRendererManager {
   }
 
   disposeRoute(routeKey: string): void {
-    if (this.routeKey === routeKey) {
-      this.disposeCurrent();
+    if (this.routeKey !== routeKey) return;
+    this.stopLoop();
+    if (this.pendingDisposeTimer !== null) {
+      window.clearTimeout(this.pendingDisposeTimer);
     }
+    // Defer loseContext() one tick so React 19 StrictMode remounts can reuse the same canvas
+    this.pendingDisposeTimer = window.setTimeout(() => {
+      this.pendingDisposeTimer = null;
+      if (this.routeKey === routeKey && this.tasks.size === 0) {
+        this.disposeCurrent();
+      }
+    }, 0);
   }
 
   private disposeCurrent(): void {
+    if (this.pendingDisposeTimer !== null) {
+      window.clearTimeout(this.pendingDisposeTimer);
+      this.pendingDisposeTimer = null;
+    }
     this.stopLoop();
     if (this.gl && !this.contextLost) {
       this.tasks.forEach((task) => {
@@ -254,7 +288,6 @@ class SharedRendererManager {
     this.gl = null;
     this.canvas = null;
     this.routeKey = null;
-    this.probeSamples = [];
     this.fpsWindow = [];
     this.stats = { ...this.stats, activeTasks: 0, fps: 0, frameMs: 0 };
     this.emitStats();
@@ -351,24 +384,10 @@ class SharedRendererManager {
       this.elapsed += dt;
       this.renderOnce(dt);
 
-      // Update FPS window + frame-time tier probe (only when actively visible)
+      // Update FPS telemetry window (only when actively visible)
       if (rawDtMs > 0 && rawDtMs < 250) {
         this.fpsWindow.push(rawDtMs);
         if (this.fpsWindow.length > 30) this.fpsWindow.shift();
-
-        if (!this.tierLockedByUser && this.tier === "high") {
-          this.probeSamples.push(rawDtMs);
-          if (this.probeSamples.length >= 24) {
-            const sorted = [...this.probeSamples].sort((a, b) => a - b);
-            const medianMs = sorted[Math.floor(sorted.length / 2)]!;
-            if (medianMs > 28) {
-              // Below ~35 fps on sustained load -> drop cleanly to low tier
-              this.applyTier("low");
-            } else {
-              this.probeSamples = [];
-            }
-          }
-        }
       }
 
       if (now - this.lastStatsEmit > 450 && this.fpsWindow.length > 0) {

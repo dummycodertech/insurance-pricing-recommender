@@ -69,17 +69,17 @@
       "Regular"
     ]
   },
-  "freq_n_trees": 194,
+  "freq_n_trees": 430,
   "freq_params": {
     "colsample_bytree": 1.0,
     "learning_rate": 0.03,
     "min_child_samples": 50,
-    "n_estimators": 194,
+    "n_estimators": 430,
     "num_leaves": 15,
     "reg_lambda": 0.0
   },
   "margin": 0.1,
-  "market_scale_b_over_all_policies": 1.0196479951448951,
+  "market_scale_b_over_all_policies": 1.0106332230153396,
   "sev_categories": {
     "Area": [
       "A",
@@ -131,12 +131,12 @@
       "Regular"
     ]
   },
-  "sev_n_trees": 29,
+  "sev_n_trees": 11,
   "sev_params": {
     "colsample_bytree": 0.8,
     "learning_rate": 0.03,
     "min_child_samples": 300,
-    "n_estimators": 29,
+    "n_estimators": 11,
     "num_leaves": 31,
     "reg_lambda": 10.0
   },

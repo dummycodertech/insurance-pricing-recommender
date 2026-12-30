@@ -6,7 +6,7 @@
   },
   "model_name": "ease",
   "n_customers": 9822,
-  "offline_cv_note": "Exported EASE (22x22 matrix) for holdings-only API (Hit@1 0.7656 vs popularity 0.6486). Offline with all 43 CoIL 2000 sociodemographics, logistic reached Hit@1 0.7731 (+0.0075 [+0.0038, +0.0111] vs EASE; Hit@3 and long-tail CIs include 0).",
+  "offline_cv_note": "Exported EASE (22x22 matrix): logistic regression needs demographic inputs a visitor cannot supply. Offline with all 43 CoIL 2000 sociodemographics, logistic reached Hit@1 0.7731 (+0.0075 [+0.0038, +0.0111] vs EASE; Hit@3 and long-tail CIs include 0).",
   "prevalence": [
     0.3990022398696803,
     0.01364284259824883,

@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { motion } from "framer-motion";
 import { ApiErrorBox, ApiSkeleton } from "../../components/ApiState";
 import { Badge } from "../../components/Primitives";
 import { useResults } from "../../lib/artifacts";
 import { BenchmarkDisclosure } from "./BenchmarkDisclosure";
 import { RecommenderStudio } from "./RecommenderStudio";
+
+const WarpCanvasHost = lazy(() => import("../../components/fx/WarpCanvasHost"));
 
 type RecommenderTab = "studio" | "benchmark";
 
@@ -19,6 +21,9 @@ export function RecommenderPage() {
 
   return (
     <div className="flex flex-col">
+      <Suspense fallback={null}>
+        <WarpCanvasHost routeKey="/recommender" />
+      </Suspense>
       <div className="relative w-full overflow-hidden -mt-[72px] pt-28 pb-8 border-b border-[var(--line)]">
         <motion.span
           layoutId="domain-header-recommender"
@@ -51,7 +56,7 @@ export function RecommenderPage() {
           <div
             role="tablist"
             aria-label="Recommender sections"
-            className="pt-3 inline-flex self-start flex-wrap items-center gap-1 rounded-[8px] border border-[var(--line-strong)] bg-[var(--surface-1)]/90 p-1"
+            className="mt-3 inline-flex w-fit self-start flex-wrap items-center gap-1 rounded-[8px] border border-[var(--line-strong)] bg-[var(--surface-1)]/90 p-1"
           >
             {TABS.map((item) => {
               const active = tab === item.key;
@@ -62,7 +67,7 @@ export function RecommenderPage() {
                   aria-selected={active}
                   type="button"
                   onClick={() => setTab(item.key)}
-                  className={`relative rounded-[6px] px-4 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`relative inline-flex items-center justify-center rounded-[6px] px-4 py-2 text-xs font-medium leading-none whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-[var(--text)] focus-visible:outline-offset-2 ${
                     active ? "text-[var(--bg)]" : "text-[var(--text-2)] hover:text-[var(--text)]"
                   }`}
                 >

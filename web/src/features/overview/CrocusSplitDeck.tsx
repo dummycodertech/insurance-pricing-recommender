@@ -3,6 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ApiSkeleton } from "../../components/ApiState";
 import { DomainWarpCard } from "../../components/fx/DomainWarpCard";
+import { GlassCard } from "../../components/Primitives";
 import { manifest, type ResultsArtifact } from "../../lib/artifacts";
 import { formatFixed, formatInt, formatPct, formatSignedPp } from "../../lib/format";
 
@@ -45,40 +46,51 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
 
   return (
     <section className="mx-auto w-full max-w-6xl px-4 sm:px-6 pt-20 sm:pt-24 flex flex-col gap-10">
-      {/* Feature Bento: 2 luminous glass cards (max 25 words each) + main finding */}
+      {/* Feature Bento: 3 luminous optical-glass cards (copper summary + amber & olive E9 liquid) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-4 panel-surface p-6 flex flex-col justify-between gap-6">
+        <GlassCard
+          tone="copper"
+          intensity="feature"
+          className="lg:col-span-4 rounded-[28px]"
+          innerClassName="p-7 flex flex-col justify-between gap-6"
+        >
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium text-[var(--text)]">
-                Simulated β=5 market edge
-              </span>
+              <div className="flex flex-col gap-2">
+                <span className="text-sm font-medium text-[#F4F1EA]">
+                  Simulated β=5 market edge
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="block h-[2px] w-10 rounded-full bg-[var(--ember)]"
+                />
+              </div>
               <Link
                 to="/pricing"
                 aria-label="Open Pricing"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--line-strong)] text-[var(--text)] hover:border-[var(--amber)] transition-colors"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.26] bg-black/25 text-[#F4F1EA] hover:border-[var(--amber)] transition-colors shrink-0"
               >
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
             </div>
-            <div className="text-5xl sm:text-6xl font-light text-[var(--amber)] tabular-nums tracking-tight leading-none">
+            <div className="text-5xl sm:text-6xl font-light text-[#FFF1CC] tabular-nums tracking-tight leading-none pt-2">
               {lrEdgeSign}
               {lrEdgeVal}
-              <span className="ml-1.5 text-xl font-normal text-[var(--text-2)]">pp</span>
+              <span className="ml-1.5 text-xl font-normal text-[#E4E0D8]/85">pp</span>
             </div>
-            <p className="text-sm text-[var(--text-2)] leading-relaxed">
+            <p className="text-sm text-[#E4E0D8]/90 leading-relaxed">
               Loss-ratio gap (GLM minus LightGBM) under simulated price elasticity. Claims are real;
               customer switching is assumed.
             </p>
           </div>
 
-          <div className="border-t border-[var(--line)] pt-4 flex items-center justify-between text-xs text-[var(--text-2)]">
+          <div className="border-t border-white/[0.14] pt-4 flex items-center justify-between gap-2 text-xs text-[#E4E0D8]/80">
             <span>GLM vs LightGBM profit</span>
-            <span className="font-mono-tabular text-[var(--text)]">
+            <span className="font-mono-tabular text-[#F4F1EA] whitespace-nowrap">
               {profAStr} / {profBStr}
             </span>
           </div>
-        </div>
+        </GlassCard>
 
         <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
           <DomainWarpCard
@@ -108,97 +120,121 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
         </div>
       </div>
 
-      {/* Stat tiles (all data-backed; Decision 3 replaces parity tile with capped Gini) */}
+      {/* Stat tiles (distinct coherent optical-glass palette matching each dataset/domain) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Link
-          to="/method"
-          className="group panel-surface p-5 flex flex-col justify-between gap-4 hover:border-[var(--line-strong)] transition-colors"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-xs text-[var(--text-2)]">French motor policies</span>
-            <ArrowUpRight className="h-4 w-4 text-[var(--text-2)] group-hover:text-[var(--text)]" />
-          </div>
-          <div className="text-[36px] font-light text-[var(--text)] tabular-nums leading-none whitespace-nowrap">
-            {formatInt(manifest.pricing_n_policies)}
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-end gap-1.5 h-6" aria-hidden="true">
-              {expBands.map((b) => {
-                const h = Math.max(18, Math.min(100, (b.freq_p_over_a ?? 0.5) * 76));
-                return (
+        <Link to="/method" className="group block transition-transform duration-200 hover:-translate-y-0.5">
+          <GlassCard
+            tone="copper"
+            intensity="feature"
+            className="h-full"
+            innerClassName="p-5 flex flex-col justify-between gap-4"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-xs font-medium text-[#F4F1EA]">French motor policies</span>
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/[0.22] bg-black/20 text-[#F4F1EA] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0">
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </span>
+            </div>
+            <div className="text-[36px] font-light text-[#F4F1EA] tabular-nums leading-none whitespace-nowrap">
+              {formatInt(manifest.pricing_n_policies)}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-end gap-1.5 h-6" aria-hidden="true">
+                {expBands.map((b) => {
+                  const h = Math.max(18, Math.min(100, (b.freq_p_over_a ?? 0.5) * 76));
+                  return (
+                    <span
+                      key={b.band}
+                      className="flex-1 rounded-[2px] bg-[#F7D6B5]/80"
+                      style={{ height: `${h}%` }}
+                      title={`${b.band}: P/A ${b.freq_p_over_a?.toFixed(3) ?? "—"}`}
+                    />
+                  );
+                })}
+              </div>
+              <span className="text-xs text-[#E4E0D8]/85">
+                {nGroups > 0 ? `${formatInt(nGroups)} unique groups` : "Group-split CV"}
+              </span>
+            </div>
+          </GlassCard>
+        </Link>
+
+        <Link to="/pricing" className="group block transition-transform duration-200 hover:-translate-y-0.5">
+          <GlassCard
+            tone="amber"
+            intensity="feature"
+            className="h-full"
+            innerClassName="p-5 flex flex-col justify-between gap-4"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-xs font-medium text-[#F4F1EA]">Deviance gap closed</span>
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/[0.22] bg-black/20 text-[#F4F1EA] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0">
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </span>
+            </div>
+            <div className="text-[36px] font-light text-[#FFF1CC] tabular-nums leading-none whitespace-nowrap">
+              {gapClosed !== undefined ? formatPct(gapClosed, 2) : "—"}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-end gap-1.5 h-6" aria-hidden="true">
+                {shapTop5.map((s) => (
                   <span
-                    key={b.band}
-                    className="flex-1 rounded-[2px] bg-[var(--ember)]/80"
-                    style={{ height: `${h}%` }}
-                    title={`${b.band}: P/A ${b.freq_p_over_a?.toFixed(3) ?? "—"}`}
+                    key={`${s.feature_a}-${s.feature_b}`}
+                    className="flex-1 rounded-[2px] bg-[#FFF1CC]/85"
+                    style={{ height: `${Math.max(18, (s.mean_abs_interaction / maxShap) * 100)}%` }}
+                    title={`${s.feature_a} × ${s.feature_b}`}
                   />
-                );
-              })}
+                ))}
+              </div>
+              <span className="text-xs text-[#E4E0D8]/85">Top 5 Bonus-Malus pairs</span>
             </div>
-            <span className="text-xs text-[var(--text-2)]">
-              {nGroups > 0 ? `${formatInt(nGroups)} unique groups` : "Group-split CV"}
-            </span>
-          </div>
+          </GlassCard>
         </Link>
 
-        <Link
-          to="/pricing"
-          className="group panel-surface p-5 flex flex-col justify-between gap-4 hover:border-[var(--line-strong)] transition-colors"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-xs text-[var(--text-2)]">Deviance gap closed</span>
-            <ArrowUpRight className="h-4 w-4 text-[var(--text-2)] group-hover:text-[var(--text)]" />
-          </div>
-          <div className="text-[36px] font-light text-[var(--text)] tabular-nums leading-none whitespace-nowrap">
-            {gapClosed !== undefined ? formatPct(gapClosed, 2) : "—"}
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-end gap-1.5 h-6" aria-hidden="true">
-              {shapTop5.map((s) => (
-                <span
-                  key={`${s.feature_a}-${s.feature_b}`}
-                  className="flex-1 rounded-[2px] bg-[var(--amber)]/80"
-                  style={{ height: `${Math.max(18, (s.mean_abs_interaction / maxShap) * 100)}%` }}
-                  title={`${s.feature_a} × ${s.feature_b}`}
-                />
-              ))}
+        <Link to="/recommender" className="group block transition-transform duration-200 hover:-translate-y-0.5">
+          <GlassCard
+            tone="olive"
+            intensity="feature"
+            className="h-full"
+            innerClassName="p-5 flex flex-col justify-between gap-4"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-xs font-medium text-[#F4F1EA]">CoIL 2000 customers</span>
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/[0.22] bg-black/20 text-[#F4F1EA] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0">
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </span>
             </div>
-            <span className="text-xs text-[var(--text-2)]">Top 5 Bonus-Malus pairs</span>
-          </div>
-        </Link>
-
-        <Link
-          to="/recommender"
-          className="group panel-surface p-5 flex flex-col justify-between gap-4 hover:border-[var(--line-strong)] transition-colors"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-xs text-[var(--text-2)]">CoIL 2000 customers</span>
-            <ArrowUpRight className="h-4 w-4 text-[var(--text-2)] group-hover:text-[var(--text)]" />
-          </div>
-          <div className="text-[36px] font-light text-[var(--text)] tabular-nums leading-none whitespace-nowrap">
-            {formatInt(manifest.recommender_n_customers)}
-          </div>
-          <span className="text-xs text-[var(--text-2)]">5-fold × 10 hide seeds</span>
+            <div className="text-[36px] font-light text-[#EEF5BE] tabular-nums leading-none whitespace-nowrap">
+              {formatInt(manifest.recommender_n_customers)}
+            </div>
+            <span className="text-xs text-[#E4E0D8]/85">5-fold × 10 hide seeds</span>
+          </GlassCard>
         </Link>
 
         {/* Decision 3: Capped pure-premium Gini, LightGBM beside GLM */}
-        <Link
-          to="/pricing"
-          className="group panel-surface p-5 flex flex-col justify-between gap-4 hover:border-[var(--line-strong)] transition-colors"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-xs text-[var(--text-2)]">Pure-premium Gini (capped)</span>
-            <ArrowUpRight className="h-4 w-4 text-[var(--text-2)] group-hover:text-[var(--text)]" />
-          </div>
-          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 font-mono-tabular whitespace-nowrap">
-            <span className="text-[28px] font-normal text-[var(--amber)] leading-none">
-              {lgbmGini !== undefined ? formatFixed(lgbmGini, 4) : "—"}
-            </span>
-            <span className="text-xs text-[var(--slate)]">
-              vs {glmGini !== undefined ? formatFixed(glmGini, 4) : "—"}
-            </span>
-          </div>
-          <span className="text-xs text-[var(--text-2)]">LightGBM vs GLM out-of-fold</span>
+        <Link to="/pricing" className="group block transition-transform duration-200 hover:-translate-y-0.5">
+          <GlassCard
+            tone="slate"
+            intensity="feature"
+            className="h-full"
+            innerClassName="p-5 flex flex-col justify-between gap-4"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-xs font-medium text-[#F4F1EA]">Pure-premium Gini (capped)</span>
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/[0.22] bg-black/20 text-[#F4F1EA] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0">
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </span>
+            </div>
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 font-mono-tabular whitespace-nowrap">
+              <span className="text-[28px] font-normal text-[#FFF1CC] leading-none">
+                {lgbmGini !== undefined ? formatFixed(lgbmGini, 4) : "—"}
+              </span>
+              <span className="text-xs text-[#D5DCE8]">
+                vs {glmGini !== undefined ? formatFixed(glmGini, 4) : "—"}
+              </span>
+            </div>
+            <span className="text-xs text-[#E4E0D8]/85">LightGBM vs GLM out-of-fold</span>
+          </GlassCard>
         </Link>
       </div>
 

@@ -9,9 +9,9 @@ import {
 } from "../../components/ApiState";
 import { MagneticButton } from "../../components/fx/MagneticButton";
 import { useSpotlight } from "../../components/fx/useSpotlight";
-import { Badge, Card, CleanSelect } from "../../components/Primitives";
+import { Badge, CleanSelect, GlassCard } from "../../components/Primitives";
 import { ApiError, fetchRecommend, type RecommendResponse } from "../../lib/api";
-import { schema } from "../../lib/artifacts";
+import { manifest, schema } from "../../lib/artifacts";
 import { formatFixed } from "../../lib/format";
 import { PRODUCT_GROUPS, RECOMMENDER_PRESETS } from "./presets";
 
@@ -104,10 +104,15 @@ export function RecommenderStudio() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Left: ALL 22 policies visible (no clipped scroll box) */}
-      <Card className="lg:col-span-6 flex flex-col gap-5">
-        <div className="border-b border-[var(--line)] pb-3">
-          <h2 className="text-base font-medium text-[var(--text)]">Household holdings</h2>
-          <p className="text-xs text-[var(--text-2)] mt-1">
+      <GlassCard
+        tone="olive"
+        intensity="workspace"
+        className="lg:col-span-6"
+        innerClassName="p-6 flex flex-col gap-5"
+      >
+        <div className="border-b border-white/[0.12] pb-3">
+          <h2 className="text-base font-medium text-[#F4F1EA]">Household holdings</h2>
+          <p className="text-xs text-[#E4E0D8]/85 mt-1">
             Contribution fields are excluded to prevent leakage.
           </p>
         </div>
@@ -156,7 +161,7 @@ export function RecommenderStudio() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter 22 policy types..."
+              placeholder={`Filter ${manifest.recommender_n_products} policy types...`}
               aria-label="Filter policy types"
               className="w-full control-surface pl-8 pr-3 py-2 text-xs text-[var(--text)] placeholder:text-[var(--text-2)] focus:border-[var(--lime)] focus:outline-none"
             />
@@ -260,7 +265,7 @@ export function RecommenderStudio() {
             )}
           </MagneticButton>
         </div>
-      </Card>
+      </GlassCard>
 
       {/* Right: ranked suggestions (single source badge in header, not per row) */}
       <div className="lg:col-span-6 flex flex-col gap-4">
@@ -274,11 +279,11 @@ export function RecommenderStudio() {
           />
         )}
 
-        <Card className="flex flex-col gap-5">
-          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--line)] pb-3">
+        <GlassCard tone="moss" intensity="workspace" innerClassName="p-6 flex flex-col gap-5">
+          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-white/[0.12] pb-3">
             <div>
-              <h2 className="text-base font-medium text-[var(--text)]">Ranked suggestions</h2>
-              <p className="text-xs text-[var(--text-2)] mt-1">
+              <h2 className="text-base font-medium text-[#F4F1EA]">Ranked suggestions</h2>
+              <p className="text-xs text-[#E4E0D8]/85 mt-1">
                 Only policies the household does not hold.
               </p>
             </div>
@@ -322,7 +327,7 @@ export function RecommenderStudio() {
 
                 <div
                   key={result.source}
-                  className="flex flex-col"
+                  className="flex flex-col pb-2"
                   onPointerLeave={rowSpotlight.clear}
                 >
                   {result.recommendations.map((item, idx) => {
@@ -385,11 +390,11 @@ export function RecommenderStudio() {
             )
           )}
 
-          <p className="border-t border-[var(--line)] pt-3 text-xs text-[var(--text-2)] leading-relaxed">
+          <p className="border-t border-white/[0.12] pt-3 text-xs text-[#E4E0D8]/80 leading-relaxed">
             Credit: UCI Machine Learning Repository and Sentient Machine Research (CoIL 2000,
             non-commercial use only).
           </p>
-        </Card>
+        </GlassCard>
       </div>
     </div>
   );

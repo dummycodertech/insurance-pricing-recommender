@@ -141,12 +141,12 @@ export function OverviewPage() {
         gsap.registerPlugin(ScrollTrigger);
 
         const ctx = gsap.context(() => {
-          // Scrub E1 curl-noise wave -> two isolated ribbons in upper sky above console
+          // Scrub E1 curl-noise wave -> two isolated ribbons slowly so the swirl reads clearly
           ScrollTrigger.create({
             trigger: section,
             start: "top top",
-            end: "+=420",
-            scrub: true,
+            end: "+=1050",
+            scrub: 0.75,
             onUpdate: (self) => {
               scrollProgressRef.current = self.progress;
               rendererManager.requestFrame();
@@ -165,8 +165,8 @@ export function OverviewPage() {
                 scrollTrigger: {
                   trigger: section,
                   start: "top top",
-                  end: "+=230",
-                  scrub: true,
+                  end: "+=440",
+                  scrub: 0.75,
                 },
               },
             );
@@ -188,9 +188,9 @@ export function OverviewPage() {
               ease: "none",
               scrollTrigger: {
                 trigger: consoleEl,
-                start: "top 96%",
-                end: "top 44%",
-                scrub: true,
+                start: "top 95%",
+                end: "top 28%",
+                scrub: 0.75,
               },
             },
           );
@@ -218,10 +218,10 @@ export function OverviewPage() {
         />
       </Suspense>
 
-      {/* Hero (natural scroll height; capped so ultra-tall viewports stay balanced) */}
+      {/* Hero (natural scroll height; enough room for unhurried curl transition) */}
       <section
         ref={heroSectionRef}
-        className="relative z-10 w-full min-h-[min(115svh,1040px)] overflow-x-clip -mt-[72px]"
+        className="relative z-10 w-full min-h-[min(138svh,1260px)] overflow-x-clip -mt-[72px]"
       >
         {heroFallback && (
           <div className="absolute inset-x-0 top-0 h-[min(100svh,900px)] pointer-events-none z-0">

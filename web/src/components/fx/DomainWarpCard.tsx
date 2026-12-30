@@ -4,7 +4,11 @@ import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { QualityTier } from "../../lib/quality";
 import { rendererManager } from "../../lib/rendererManager";
-import { registerDomainWarpTarget, type DomainWarpTone } from "./domainWarpRegistry";
+import {
+  hashPhaseOffset,
+  registerDomainWarpTarget,
+  type DomainWarpTone,
+} from "./domainWarpRegistry";
 
 // >>> E9 Domain-Warped Feature Card
 // When WebGL2 is active, registers its DOM element with HeroScene's shared
@@ -14,8 +18,16 @@ import { registerDomainWarpTarget, type DomainWarpTone } from "./domainWarpRegis
 const STATIC_GRADIENTS: Record<DomainWarpTone, string> = {
   amber:
     "radial-gradient(90% 80% at 78% 18%, #FFF1CC 0%, #E79E05 34%, #D67A2F 62%, #180A04 100%)",
+  copper:
+    "radial-gradient(92% 84% at 18% 12%, #F7D6B5 0%, #D67A2F 32%, #763012 64%, #140905 100%)",
   olive:
     "radial-gradient(90% 80% at 78% 18%, #EEF5BE 0%, #B9CC2F 34%, #5B6E1C 64%, #0B1006 100%)",
+  moss:
+    "radial-gradient(92% 84% at 16% 14%, #E2F0B2 0%, #8EA826 34%, #344A18 64%, #090E06 100%)",
+  slate:
+    "radial-gradient(92% 84% at 82% 14%, #E2EAF6 0%, #9AA3B5 32%, #3E4A60 64%, #0B0E14 100%)",
+  twilight:
+    "radial-gradient(95% 88% at 50% 0%, #CFC6F5 0%, #3B2A7A 34%, #161326 68%, #090A0F 100%)",
 };
 
 export interface DomainWarpCardProps {
@@ -35,6 +47,7 @@ export function DomainWarpCard({
 }: DomainWarpCardProps) {
   const reactId = useId();
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [tier, setTier] = useState<QualityTier>(() => rendererManager.getTier());
   const [contextLost, setContextLost] = useState(false);
 
@@ -56,8 +69,10 @@ export function DomainWarpCard({
     return registerDomainWarpTarget({
       id: reactId,
       tone,
+      phaseOffset: hashPhaseOffset(reactId),
       radiusPx: 28,
       getElement: () => cardRef.current,
+      getCanvas: () => canvasRef.current,
     });
   }, [reactId, tone, tier, contextLost]);
 
@@ -68,32 +83,43 @@ export function DomainWarpCard({
       ref={cardRef}
       whileHover={{ y: -4 }}
       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-      className="group relative min-h-[360px] rounded-[28px] overflow-hidden"
+      className="group relative min-h-[360px] rounded-[28px] overflow-hidden isolate"
       style={{
-        background: useFallback ? STATIC_GRADIENTS[tone] : "transparent",
-        backdropFilter: "blur(24px) saturate(140%)",
-        WebkitBackdropFilter: "blur(24px) saturate(140%)",
+        background: STATIC_GRADIENTS[tone],
         boxShadow:
           "inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 24px 56px rgba(0, 0, 0, 0.45)",
       }}
     >
-      {/* Contrast scrim: guarantees >= 4.5:1 even at brightest liquid caustic */}
+      {/* In-DOM 160x120 canvas fed by HeroScene's single WebGL2 context (0px scroll lag) */}
+      {!useFallback && (
+        <canvas
+          ref={canvasRef}
+          width={160}
+          height={120}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full z-0"
+        />
+      )}
+
+      {/* Contrast scrim + optical frost: guarantees >= 4.5:1 even at brightest liquid caustic */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none absolute inset-0 z-[1]"
         style={{
+          backdropFilter: "blur(24px) saturate(140%)",
+          WebkitBackdropFilter: "blur(24px) saturate(140%)",
           background:
             "linear-gradient(180deg, rgba(7, 8, 11, 0.44) 0%, rgba(7, 8, 11, 0.14) 36%, rgba(7, 8, 11, 0.72) 74%, rgba(7, 8, 11, 0.88) 100%)",
         }}
       />
 
       {/* Fine 3% optical frost grain */}
-      <div className="frost-grain absolute inset-0" aria-hidden="true" />
+      <div className="frost-grain absolute inset-0 z-[2]" aria-hidden="true" />
 
       {/* Subtle gradient border */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-[28px] p-px"
+        className="pointer-events-none absolute inset-0 z-[3] rounded-[28px] p-px"
         style={{
           background:
             tone === "amber"
@@ -106,22 +132,23 @@ export function DomainWarpCard({
         }}
       />
 
-      {/* Shared-element accent ribbon expanding into destination route header */}
-      <motion.span
-        layoutId={tone === "amber" ? "domain-header-pricing" : "domain-header-recommender"}
-        transition={{ duration: 0.42, ease: [0.65, 0, 0.35, 1] }}
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[2px] z-20"
-        style={{ backgroundColor: tone === "amber" ? "var(--amber)" : "var(--lime)" }}
-      />
-
       <Link
         to={to}
         className="relative z-10 flex h-full min-h-[360px] flex-col justify-between p-7 sm:p-8"
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-medium text-[#F4F1EA]">{label}</span>
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.26] bg-black/25 text-[#F4F1EA] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium text-[#F4F1EA]">{label}</span>
+            {/* Shared-element accent bar expanding into destination header (clear of rounded corners) */}
+            <motion.span
+              layoutId={tone === "amber" ? "domain-header-pricing" : "domain-header-recommender"}
+              transition={{ duration: 0.42, ease: [0.65, 0, 0.35, 1] }}
+              aria-hidden="true"
+              className="block h-[2px] w-10 rounded-full"
+              style={{ backgroundColor: tone === "amber" ? "var(--amber)" : "var(--lime)" }}
+            />
+          </div>
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.26] bg-black/25 text-[#F4F1EA] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0">
             <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
           </span>
         </div>
