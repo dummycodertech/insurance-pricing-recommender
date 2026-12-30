@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { ApiErrorBox, ApiSkeleton } from "../../components/ApiState";
 import { Badge } from "../../components/Primitives";
@@ -6,7 +6,12 @@ import { fetchHealth, type HealthResponse } from "../../lib/api";
 import { manifest, useResults, type GateCheck } from "../../lib/artifacts";
 import { formatFixed, formatInt, formatPct, formatSignedPp } from "../../lib/format";
 
+const PipelinePlanes = lazy(() =>
+  import("../../components/fx/PipelinePlanes").then((m) => ({ default: m.PipelinePlanes })),
+);
+
 const SECTIONS = [
+  { id: "pipeline", label: "00 Pipeline stages" },
   { id: "data-integrity", label: "01 Data integrity" },
   { id: "controls", label: "02 Controls & isolation" },
   { id: "scope", label: "03 Scope & tradeoffs" },
@@ -186,6 +191,14 @@ export function MethodPage() {
 
         {loading && <ApiSkeleton rows={5} />}
         {error && <ApiErrorBox title="Could not load committed results" detail={error} />}
+
+        {/* E5 3D canvas-texture pipeline planes (schema + aggregates only, zero rows) */}
+        <section id="pipeline" className="scroll-mt-24 flex flex-col gap-4">
+          <h2 className="text-xl font-medium text-[var(--text)]">Pipeline stages</h2>
+          <Suspense fallback={<ApiSkeleton rows={4} />}>
+            <PipelinePlanes results={results} />
+          </Suspense>
+        </section>
 
         {/* 01 Data integrity (tables sit directly on background with hairline rules) */}
         {results && (
