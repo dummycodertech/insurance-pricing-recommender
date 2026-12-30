@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { fetchHealth, type HealthResponse } from "../lib/api";
 import { manifest } from "../lib/artifacts";
+import { FpsDebugOverlay } from "../components/FpsDebugOverlay";
 import { Footer } from "./Footer";
 import { Navbar } from "./Navbar";
 
@@ -57,6 +58,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </main>
 
       <Footer modelVersion={modelVersion} />
+      <FpsDebugOverlay />
     </div>
   );
 }

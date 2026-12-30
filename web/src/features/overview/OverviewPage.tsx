@@ -1,24 +1,121 @@
+import { lazy, Suspense, useEffect, useRef } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { VolumetricWaves } from "../../components/VolumetricWaves";
 import { useResults } from "../../lib/artifacts";
+import { prefersReducedMotion } from "../../lib/quality";
+import { rendererManager } from "../../lib/rendererManager";
 import { CrocusSplitDeck } from "./CrocusSplitDeck";
 import { HeroStageConsole } from "./HeroStageConsole";
+
+const HeroScene = lazy(() => import("../../components/fx/HeroScene"));
+gsap.registerPlugin(ScrollTrigger);
 
 const LANE_A = ["freMTPL2", "Group split", "GLM / LightGBM", "Simulated market", "Quote API"];
 const LANE_B = ["CoIL 2000", "Leakage excluded", "22×22 EASE", "Cold-start rules", "Recommend API"];
 
 export function OverviewPage() {
   const { data: results } = useResults();
+  const heroSectionRef = useRef<HTMLElement | null>(null);
+  const heroCopyRef = useRef<HTMLDivElement | null>(null);
+  const consoleWrapRef = useRef<HTMLDivElement | null>(null);
+  const scrollProgressRef = useRef(0);
+  const labelPricingRef = useRef<HTMLSpanElement | null>(null);
+  const labelRankingRef = useRef<HTMLSpanElement | null>(null);
+
+  // >>> GSAP ScrollTrigger (scroll-linked motion only; zero scroll-locking)
+  useEffect(() => {
+    const section = heroSectionRef.current;
+    const consoleEl = consoleWrapRef.current;
+    const copyEl = heroCopyRef.current;
+    if (!section || !consoleEl) return;
+
+    if (prefersReducedMotion()) {
+      scrollProgressRef.current = 0;
+      consoleEl.style.transform = "none";
+      if (copyEl) copyEl.style.opacity = "1";
+      return;
+    }
+
+    const ctx = gsap.context(() => {
+      // Scrub E1 curl-noise wave -> two isolated ribbons in upper sky above console
+      ScrollTrigger.create({
+        trigger: section,
+        start: "top top",
+        end: "+=420",
+        scrub: true,
+        onUpdate: (self) => {
+          scrollProgressRef.current = self.progress;
+          rendererManager.requestFrame();
+        },
+      });
+
+      // Fade hero copy gracefully as curl swirl opens into the two ribbons
+      if (copyEl) {
+        gsap.fromTo(
+          copyEl,
+          { opacity: 1, y: 0 },
+          {
+            opacity: 0,
+            y: -36,
+            ease: "none",
+            scrollTrigger: {
+              trigger: section,
+              start: "top top",
+              end: "+=230",
+              scrub: true,
+            },
+          },
+        );
+      }
+
+      // Rise & flatten dashboard window (rotateX 18deg -> 0deg, GPU transform only)
+      gsap.fromTo(
+        consoleEl,
+        {
+          transformPerspective: 1200,
+          rotateX: 18,
+          y: 36,
+          transformOrigin: "center top",
+        },
+        {
+          transformPerspective: 1200,
+          rotateX: 0,
+          y: 0,
+          ease: "none",
+          scrollTrigger: {
+            trigger: consoleEl,
+            start: "top 96%",
+            end: "top 44%",
+            scrub: true,
+          },
+        },
+      );
+    }, section);
+
+    return () => ctx.revert();
+  }, []);
 
   return (
     <div className="flex flex-col pb-8 min-w-0">
-      {/* Hero (100svh; existing VolumetricWaves left untouched until Phase 2 E1/E6) */}
-      <section className="relative w-full min-h-[100svh] overflow-hidden -mt-[72px] pt-28 sm:pt-32 pb-12">
-        <VolumetricWaves variant="hero" />
+      {/* Hero (sticky WebGL2 backdrop inside natural scroll height; zero pinning) */}
+      <section
+        ref={heroSectionRef}
+        className="relative w-full min-h-[125svh] overflow-x-clip -mt-[72px]"
+      >
+        <div className="sticky top-0 h-[100svh] w-full pointer-events-none z-0">
+          <Suspense fallback={<div className="absolute inset-0 bg-[var(--bg)]" />}>
+            <HeroScene
+              scrollProgressRef={scrollProgressRef}
+              labelPricingRef={labelPricingRef}
+              labelRankingRef={labelRankingRef}
+            />
+          </Suspense>
+        </div>
 
-        <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 flex flex-col items-center min-w-0">
-          <div className="flex flex-col items-center text-center max-w-4xl">
+        <div className="relative z-10 -mt-[100svh] mx-auto max-w-6xl px-4 sm:px-6 pt-28 sm:pt-32 pb-12 flex flex-col items-center min-w-0">
+          <div ref={heroCopyRef} className="flex flex-col items-center text-center max-w-4xl">
             <h1
               className="font-display font-semibold text-[var(--text)] leading-[1.04]"
               style={{ fontSize: "clamp(40px, 6.5vw, 88px)" }}
@@ -49,7 +146,10 @@ export function OverviewPage() {
             </div>
           </div>
 
-          <div className="mt-12 sm:mt-16 w-full min-w-0">
+          <div
+            ref={consoleWrapRef}
+            className="mt-32 sm:mt-56 w-full min-w-0 will-change-transform"
+          >
             <HeroStageConsole results={results} />
           </div>
         </div>

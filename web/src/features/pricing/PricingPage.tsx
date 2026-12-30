@@ -2,7 +2,6 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { ApiErrorBox, ApiSkeleton } from "../../components/ApiState";
 import { Badge } from "../../components/Primitives";
-import { VolumetricWaves } from "../../components/VolumetricWaves";
 import { useResults } from "../../lib/artifacts";
 import { DiagnosticsPanel } from "./DiagnosticsPanel";
 import { QuoteWorkbench } from "./QuoteWorkbench";
@@ -23,9 +22,14 @@ export function PricingPage() {
   return (
     <div className="flex flex-col">
       <div className="relative w-full overflow-hidden -mt-[72px] pt-28 pb-8 border-b border-[var(--line)]">
-        <div className="absolute inset-x-0 top-0 h-60 pointer-events-none">
-          <VolumetricWaves variant="pricing" />
-        </div>
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              "radial-gradient(60% 95% at 18% 0%, rgba(231, 158, 5, 0.14), rgba(59, 42, 122, 0.08) 52%, transparent 100%)",
+          }}
+        />
         <header className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="text-xs text-[var(--text-2)]">freMTPL2 · France</span>
