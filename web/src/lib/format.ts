@@ -22,7 +22,7 @@ export function formatSignedPp(value: number, digits = 2): string {
   if (!Number.isFinite(value)) return "—";
   const pp = value * 100;
   const sign = pp >= 0 ? "+" : "";
-  return `${sign}${pp.toFixed(digits)}pp`;
+  return `${sign}${pp.toFixed(digits)} pp`;
 }
 
 export function formatCi(low: number, high: number, digits = 4): string {

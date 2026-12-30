@@ -1,43 +1,16 @@
 import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { Badge, Card } from "../../components/Primitives";
+import { ApiErrorBox, ApiSkeleton } from "../../components/ApiState";
+import { Badge } from "../../components/Primitives";
 import { fetchHealth, type HealthResponse } from "../../lib/api";
 import { manifest, useResults, type GateCheck } from "../../lib/artifacts";
-import { formatFixed, formatInt, formatPct } from "../../lib/format";
+import { formatFixed, formatInt, formatPct, formatSignedPp } from "../../lib/format";
 
 const SECTIONS = [
-  { id: "data-integrity", label: "01 Data Integrity" },
-  { id: "controls", label: "02 Controls & Isolation" },
-  { id: "scope", label: "03 Scope & Tradeoffs" },
-  { id: "appendix", label: "04 Verification Appendix" },
-];
-
-const TECH_NOTES = [
-  {
-    n: "01",
-    title: "Simulated demand assumptions",
-    body: "Choice probabilities follow 1 / (1 + (price_B / price_A)^beta) across beta in {2, 5, 10, 20} plus cheapest-wins. Elasticities are assumed parameters rather than estimates fitted to observed quote-to-bind conversion data.",
-  },
-  {
-    n: "02",
-    title: "Single underwriting period",
-    body: "freMTPL2 omits policy inception and claim occurrence dates, precluding an out-of-time validation split. Reported metrics summarize cross-validated performance within one historical French portfolio.",
-  },
-  {
-    n: "03",
-    title: "Missing claim amounts block",
-    body: "Policies with IDpol <= 25000 account for nearly all ClaimNb > 0 rows lacking matching severity records. Primary models define claim count from matched severity rows, with a clean-block sensitivity run excluding IDpol <= 25000.",
-  },
-  {
-    n: "04",
-    title: "Proxy and fairness considerations",
-    body: "DrivAge and Region can correlate with protected or socioeconomic attributes. These models are research benchmarks for comparative pricing evaluation, not a deployable or regulated insurance tariff.",
-  },
-  {
-    n: "05",
-    title: "Recommender serving selection (D-022)",
-    body: "Per-product logistic regression with 43 Dutch postal-code sociodemographics slightly exceeded EASE on offline Hit@1 (+0.75 pp). Because collecting 43 postal attributes in a public form is impractical, the live API serves the holdings-only 22×22 EASE matrix.",
-  },
+  { id: "data-integrity", label: "01 Data integrity" },
+  { id: "controls", label: "02 Controls & isolation" },
+  { id: "scope", label: "03 Scope & tradeoffs" },
+  { id: "appendix", label: "04 Verification appendix" },
 ];
 
 function formatGateActual(value: GateCheck["actual"]): string {
@@ -49,8 +22,12 @@ function formatGateActual(value: GateCheck["actual"]): string {
 
 function formatTotalEur(raw: string): string {
   const num = Number(raw);
-  if (!Number.isFinite(num)) return `${raw} EUR`;
-  return `${num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EUR`;
+  if (!Number.isFinite(num)) return `EUR ${raw}`;
+  const prefix = num < 0 ? "-EUR " : "EUR ";
+  return `${prefix}${Math.abs(num).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 }
 
 function GateGroup({
@@ -64,16 +41,16 @@ function GateGroup({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between border-b border-white/[0.08] pb-1.5">
-        <span className="text-xs font-medium text-[#F7F6F2]">{title}</span>
-        <span className="font-mono-tabular text-[11px] text-[#6F747D]">
+      <div className="flex items-center justify-between border-b border-[var(--line)] pb-1.5">
+        <span className="text-xs font-medium text-[var(--text)]">{title}</span>
+        <span className="font-mono-tabular text-xs text-[var(--text-2)]">
           {gates.filter((g) => g.passed).length}/{gates.length} passed
         </span>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
           <thead>
-            <tr className="text-[11px] text-[#6F747D]">
+            <tr className="text-[var(--text-2)]">
               <th className="py-1.5 text-left font-medium">Check</th>
               <th className="py-1.5 text-left font-medium">Expected</th>
               <th className="py-1.5 text-right font-medium">Actual</th>
@@ -82,10 +59,10 @@ function GateGroup({
           </thead>
           <tbody className="font-mono-tabular">
             {gates.map((gate, idx) => (
-              <tr key={`${gate.check}-${idx}`} className="border-t border-white/[0.05]">
-                <td className="py-2 pr-3 font-sans text-[#F7F6F2]">{gate.check}</td>
-                <td className="py-2 pr-3 text-[#A4A7AE]">{String(gate.expected)}</td>
-                <td className="py-2 pr-3 text-right text-[#F7F6F2]">
+              <tr key={`${gate.check}-${idx}`} className="border-t border-[var(--line)]">
+                <td className="py-2 pr-3 font-sans text-[var(--text)]">{gate.check}</td>
+                <td className="py-2 pr-3 text-[var(--text-2)]">{String(gate.expected)}</td>
+                <td className="py-2 pr-3 text-right text-[var(--text)]">
                   {formatGateActual(gate.actual)}
                 </td>
                 <td className="py-2 text-right">
@@ -98,7 +75,7 @@ function GateGroup({
           </tbody>
         </table>
       </div>
-      {footnote && <p className="text-[11px] text-[#6F747D] leading-relaxed">{footnote}</p>}
+      {footnote && <p className="text-xs text-[var(--text-2)] leading-relaxed">{footnote}</p>}
     </div>
   );
 }
@@ -129,6 +106,8 @@ export function MethodPage() {
   const expGlm = results?.phase2_models.primary_evaluation.calibration.glm?.exposure_band ?? [];
   const expLgbm = results?.phase2_models.primary_evaluation.calibration.lgbm?.exposure_band ?? [];
   const p5 = results?.phase5_recommender;
+  const hit1Gap = p5?.serving_decision.logistic_minus_ease_hit1.diff_b_minus_a;
+  const modelVersion = (health?.git_sha ?? manifest.git_sha).slice(0, 7);
 
   const allGates = results
     ? [
@@ -140,17 +119,52 @@ export function MethodPage() {
     : [];
   const totalPassed = allGates.filter((g) => g.passed).length;
 
+  const techNotes = [
+    {
+      n: "01",
+      title: "Simulated demand assumptions",
+      body: "Choice probabilities follow P(choose B) = 1 / (1 + (price_B / price_A)^beta) across beta in {2, 5, 10, 20} plus cheapest-wins. Elasticities are assumed, not fitted to observed quote conversion data.",
+    },
+    {
+      n: "02",
+      title: "Single underwriting period",
+      body: "freMTPL2 omits policy inception and claim occurrence dates, so no out-of-time validation split is possible. Metrics reflect cross-validated performance inside one historical French portfolio.",
+    },
+    {
+      n: "03",
+      title: "Missing claim amounts block",
+      body: "Policies with IDpol <= 25000 account for nearly all ClaimNb > 0 rows lacking matching severity records. Primary models define claim count from matched severity rows, with a sensitivity run excluding IDpol <= 25000.",
+    },
+    {
+      n: "04",
+      title: "Proxy and fairness considerations",
+      body: "DrivAge and Region can correlate with protected or socioeconomic attributes. Outputs are research benchmarks, not a deployable or regulated insurance tariff.",
+    },
+    {
+      n: "05",
+      title: "Why the live model is not the top scorer",
+      body:
+        hit1Gap !== undefined
+          ? `Per-product logistic regression with 43 Dutch postal-code sociodemographics edged EASE on offline Hit@1 by ${formatSignedPp(hit1Gap, 2)}. Because collecting 43 postal fields in a public form is impractical, the live API serves the holdings-only 22×22 EASE matrix.`
+          : "Because logistic regression requires 43 Dutch postal-code sociodemographics impractical for a public form, the live API serves the holdings-only 22×22 EASE matrix.",
+    },
+    {
+      n: "06",
+      title: "Inference runtime and numerical parity",
+      body: "Inference runs without training libraries (FastAPI and NumPy only). An automated test suite checks parity between training outputs and pure-NumPy serving on 1,000 synthetic rows to within 1e-9 maximum absolute difference.",
+    },
+  ];
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[13rem_1fr] gap-10">
-      {/* Calm deep graphite atmosphere — zero moving waves behind long-form reading */}
       <aside className="hidden lg:block">
-        <div className="sticky top-24 flex flex-col gap-2 border-l border-white/[0.10] pl-4">
-          <span className="text-[11px] text-[#6F747D] mb-1">Technical Method</span>
+        <div className="sticky top-24 flex flex-col gap-2 border-l border-[var(--line)] pl-4">
+          <span className="text-xs text-[var(--text-2)] mb-1">Contents</span>
           {SECTIONS.map((sec) => (
             <a
               key={sec.id}
               href={`#${sec.id}`}
-              className="text-xs text-[#A4A7AE] hover:text-[#F7F6F2] py-1 transition-colors"
+              className="text-xs text-[var(--text-2)] hover:text-[var(--text)] py-1 transition-colors"
             >
               {sec.label}
             </a>
@@ -159,49 +173,50 @@ export function MethodPage() {
       </aside>
 
       <div className="flex flex-col gap-12 min-w-0">
-        <header className="flex flex-col gap-3 border-b border-white/[0.08] pb-8">
-          <span className="text-xs text-[#8A8F99]">Research Technical Note</span>
-          <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[#F7F6F2]">
-            Method &amp; Verification
+        <header className="flex flex-col gap-3 border-b border-[var(--line)] pb-8">
+          <span className="text-xs text-[var(--text-2)]">Technical note</span>
+          <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text)]">
+            Method &amp; verification
           </h1>
-          <p className="max-w-2xl text-sm font-light text-[#C9C6BE] leading-relaxed">
+          <p className="max-w-2xl text-sm text-[var(--text-2)] leading-relaxed">
             Data anomalies, leakage controls, scope assumptions, and reproducible artifact checks
             across both independent systems.
           </p>
         </header>
 
-        {loading && <p className="text-xs text-[#6F747D]">Loading committed results artifact...</p>}
-        {error && <p className="text-xs text-[#EEA197]">{error}</p>}
+        {loading && <ApiSkeleton rows={5} />}
+        {error && <ApiErrorBox title="Could not load committed results" detail={error} />}
 
-        {/* 01 Data Integrity */}
+        {/* 01 Data integrity (tables sit directly on background with hairline rules) */}
         {results && (
-          <section id="data-integrity" className="scroll-mt-24 flex flex-col gap-5">
-            <h2 className="text-lg font-medium text-[#F7F6F2]">01 Data Integrity</h2>
+          <section id="data-integrity" className="scroll-mt-24 flex flex-col gap-8">
+            <h2 className="text-xl font-medium text-[var(--text)]">01 Data integrity</h2>
 
-            <Card className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-medium text-[#F7F6F2]">
+                <h3 className="text-base font-medium text-[var(--text)]">
                   freMTPL2 IDpol &lt;= 25000 reporting anomaly
                 </h3>
-                <span className="font-mono-tabular text-[11px] text-[#8A8F99]">
-                  matched total: {formatTotalEur(results.phase1_data_audit.claim_anomalies.claim_amount_total_decimal)}
+                <span className="font-mono-tabular text-xs text-[var(--text-2)]">
+                  Matched total:{" "}
+                  {formatTotalEur(results.phase1_data_audit.claim_anomalies.claim_amount_total_decimal)}
                 </span>
               </div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto border-t border-[var(--line)]">
                 <table className="w-full text-xs font-mono-tabular">
                   <thead>
-                    <tr className="border-b border-white/[0.08] text-[11px] font-sans text-[#6F747D]">
-                      <th className="py-2 text-left font-medium">Block</th>
-                      <th className="py-2 text-right font-medium">Policies</th>
-                      <th className="py-2 text-right font-medium">No-amt ClaimNb&gt;0</th>
-                      <th className="py-2 text-right font-medium">Published freq.</th>
-                      <th className="py-2 text-right font-medium">Matched freq.</th>
+                    <tr className="border-b border-[var(--line)] text-[var(--text-2)] font-sans">
+                      <th className="py-2.5 text-left font-medium">Block</th>
+                      <th className="py-2.5 text-right font-medium">Policies</th>
+                      <th className="py-2.5 text-right font-medium">No-amt ClaimNb&gt;0</th>
+                      <th className="py-2.5 text-right font-medium">Published freq.</th>
+                      <th className="py-2.5 text-right font-medium">Matched freq.</th>
                     </tr>
                   </thead>
                   <tbody>
                     {lowBlock && (
-                      <tr className="border-b border-white/[0.05]">
-                        <td className="py-2.5 text-[#FBBF24]">IDpol &lt;= 25000</td>
+                      <tr className="border-b border-[var(--line)]">
+                        <td className="py-2.5 text-[var(--amber)]">IDpol &lt;= 25000</td>
                         <td className="py-2.5 text-right">{formatInt(lowBlock.n_policies)}</td>
                         <td className="py-2.5 text-right">
                           {formatInt(lowBlock.n_policies_claimnb_pos_no_amount)}
@@ -215,8 +230,8 @@ export function MethodPage() {
                       </tr>
                     )}
                     {highBlock && (
-                      <tr className="border-b border-white/[0.05]">
-                        <td className="py-2.5 text-[#F7F6F2]">IDpol &gt; 25000</td>
+                      <tr className="border-b border-[var(--line)]">
+                        <td className="py-2.5 text-[var(--text)]">IDpol &gt; 25000</td>
                         <td className="py-2.5 text-right">{formatInt(highBlock.n_policies)}</td>
                         <td className="py-2.5 text-right">
                           {formatInt(highBlock.n_policies_claimnb_pos_no_amount)}
@@ -232,44 +247,47 @@ export function MethodPage() {
                   </tbody>
                 </table>
               </div>
-              <p className="text-xs text-[#A4A7AE] leading-relaxed">
-                Aggregating matched severity rows yields{" "}
-                <span className="font-mono-tabular text-[#F7F6F2]">
+              <p className="text-xs text-[var(--text-2)] leading-relaxed">
+                Matched severity rows give{" "}
+                <span className="font-mono-tabular text-[var(--text)]">
                   {formatInt(results.phase1_data_audit.claim_anomalies.n_matched_claims)}
                 </span>{" "}
-                claims (<span className="font-mono-tabular">{formatInt(results.phase1_data_audit.claim_anomalies.n_orphan_claim_rows)}</span>{" "}
+                claims (
+                <span className="font-mono-tabular">
+                  {formatInt(results.phase1_data_audit.claim_anomalies.n_orphan_claim_rows)}
+                </span>{" "}
                 orphan claim rows excluded). Sensitivity runs exclude IDpol &lt;= 25000.
               </p>
-            </Card>
+            </div>
 
-            <Card className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3 border-t border-[var(--line)] pt-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-medium text-[#F7F6F2]">
+                <h3 className="text-base font-medium text-[var(--text)]">
                   Exposure-band calibration bias
                 </h3>
-                <span className="text-[11px] text-[#6F747D]">Exposure used strictly as weight</span>
+                <span className="text-xs text-[var(--text-2)]">Exposure used strictly as weight</span>
               </div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto border-t border-[var(--line)]">
                 <table className="w-full text-xs font-mono-tabular">
                   <thead>
-                    <tr className="border-b border-white/[0.08] text-[11px] font-sans text-[#6F747D]">
-                      <th className="py-2 text-left font-medium">Exposure band</th>
-                      <th className="py-2 text-right font-medium">Policies</th>
-                      <th className="py-2 text-right font-medium">GLM P/A</th>
-                      <th className="py-2 text-right font-medium">LightGBM P/A</th>
+                    <tr className="border-b border-[var(--line)] text-[var(--text-2)] font-sans">
+                      <th className="py-2.5 text-left font-medium">Exposure band</th>
+                      <th className="py-2.5 text-right font-medium">Policies</th>
+                      <th className="py-2.5 text-right font-medium">GLM P/A</th>
+                      <th className="py-2.5 text-right font-medium">LightGBM P/A</th>
                     </tr>
                   </thead>
                   <tbody>
                     {expGlm.map((row, idx) => (
-                      <tr key={row.band} className="border-b border-white/[0.05]">
-                        <td className="py-2 text-[#F7F6F2]">{row.band}</td>
-                        <td className="py-2 text-right text-[#A4A7AE]">
+                      <tr key={row.band} className="border-b border-[var(--line)]">
+                        <td className="py-2.5 text-[var(--text)]">{row.band}</td>
+                        <td className="py-2.5 text-right text-[var(--text-2)]">
                           {formatInt(row.n_policies)}
                         </td>
-                        <td className="py-2 text-right">
+                        <td className="py-2.5 text-right">
                           {row.freq_p_over_a !== null ? formatFixed(row.freq_p_over_a, 3) : "—"}
                         </td>
-                        <td className="py-2 text-right">
+                        <td className="py-2.5 text-right">
                           {expLgbm[idx]?.freq_p_over_a !== null &&
                           expLgbm[idx]?.freq_p_over_a !== undefined
                             ? formatFixed(expLgbm[idx].freq_p_over_a, 3)
@@ -280,190 +298,186 @@ export function MethodPage() {
                   </tbody>
                 </table>
               </div>
-              <p className="text-xs text-[#A4A7AE] leading-relaxed">
+              <p className="text-xs text-[var(--text-2)] leading-relaxed">
                 Short-exposure policies carry higher observed frequency per unit exposure than
                 full-year policies (P/A &lt; 1 on (0, 0.25]). Exposure remains strictly a weight and
-                multiplier per Invariant 1.
+                multiplier.
               </p>
-            </Card>
+            </div>
           </section>
         )}
 
-        {/* 02 Controls & Isolation */}
+        {/* 02 Controls & isolation */}
         {results && (
-          <section id="controls" className="scroll-mt-24 flex flex-col gap-5">
-            <h2 className="text-lg font-medium text-[#F7F6F2]">02 Controls &amp; Isolation</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <Card className="flex flex-col gap-3">
-                <h3 className="text-sm font-medium text-[#F7F6F2]">
+          <section id="controls" className="scroll-mt-24 flex flex-col gap-5 border-t border-[var(--line)] pt-8">
+            <h2 className="text-xl font-medium text-[var(--text)]">02 Controls &amp; isolation</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="flex flex-col gap-3">
+                <h3 className="text-base font-medium text-[var(--text)]">
                   Random-split exact-twin leakage
                 </h3>
                 {twin && (
                   <>
-                    <div className="text-4xl font-extralight text-[#F7F6F2] font-sans tabular-nums">
+                    <div className="text-4xl font-light text-[var(--text)] tabular-nums">
                       {formatPct(twin.overall_share, 2)}
                     </div>
-                    <p className="text-xs text-[#A4A7AE] leading-relaxed">
-                      Share of CV rows that would have an exact rating-factor twin in train under a
-                      random row split across{" "}
-                      <span className="font-mono-tabular text-[#F7F6F2]">
+                    <p className="text-xs text-[var(--text-2)] leading-relaxed">
+                      Share of CV rows that would have an exact rating-factor twin in training under
+                      a random row split across{" "}
+                      <span className="font-mono-tabular text-[var(--text)]">
                         {formatInt(twin.n_cv_rows)}
                       </span>{" "}
                       policies ({formatInt(twin.n_cv_groups)} groups). The 5-fold group split
                       guarantees 0% overlap.
                     </p>
-                    <div className="grid grid-cols-5 gap-1.5 pt-1 text-center font-mono-tabular text-[11px]">
+                    <div className="grid grid-cols-5 gap-2 pt-1 text-center font-mono-tabular text-xs">
                       {twin.per_fold_share.map((s, i) => (
-                        <div
-                          key={i}
-                          className="rounded-lg border border-white/[0.08] bg-white/[0.02] py-1.5"
-                        >
-                          <div className="text-[10px] text-[#6F747D]">F{i}</div>
-                          <div className="text-[#F7F6F2]">{formatPct(s, 1)}</div>
+                        <div key={i} className="border-t border-[var(--line-strong)] pt-2">
+                          <div className="text-[var(--text-2)]">F{i}</div>
+                          <div className="text-[var(--text)] mt-0.5">{formatPct(s, 1)}</div>
                         </div>
                       ))}
                     </div>
                   </>
                 )}
-              </Card>
+              </div>
 
-              <Card className="flex flex-col gap-3">
-                <h3 className="text-sm font-medium text-[#F7F6F2]">
-                  CoIL 2000 contribution-column guard
+              <div className="flex flex-col gap-3">
+                <h3 className="text-base font-medium text-[var(--text)]">
+                  CoIL 2000 leakage guard
                 </h3>
                 {p5 && (
                   <>
-                    <div className="text-4xl font-extralight text-[#B8CC38] font-sans tabular-nums">
-                      {p5.dataset.n_forbidden_contribution_cols_dropped} dropped
+                    <div className="text-4xl font-light text-[var(--lime)] tabular-nums">
+                      {p5.dataset.n_forbidden_contribution_cols_dropped} excluded
                     </div>
-                    <p className="text-xs text-[#A4A7AE] leading-relaxed">
-                      Attributes 44–64 (policy contribution amounts) directly reveal held products
-                      and are dropped unconditionally prior to modeling. Mutation tests verify
-                      identical features and predictions.
+                    <p className="text-xs text-[var(--text-2)] leading-relaxed">
+                      Premium-contribution fields are excluded to prevent leakage. Mutation tests
+                      verify that altering those attributes leaves features and rankings identical.
                     </p>
-                    <p className="text-[11px] text-[#6F747D] mt-auto">
+                    <p className="text-xs text-[var(--text-2)]">
                       {p5.dataset.name} (UCI id {p5.dataset.uci_id}). {p5.dataset.credit}.
                     </p>
                   </>
                 )}
-              </Card>
+              </div>
             </div>
           </section>
         )}
 
-        {/* 03 Scope & Tradeoffs */}
-        <section id="scope" className="scroll-mt-24 flex flex-col gap-5">
-          <h2 className="text-lg font-medium text-[#F7F6F2]">03 Scope &amp; Tradeoffs</h2>
-          <Card className="p-0 divide-y divide-white/[0.08]">
-            {TECH_NOTES.map((note) => (
-              <div key={note.n} className="grid grid-cols-1 sm:grid-cols-[2.5rem_1fr] gap-2 p-5">
-                <span className="font-mono-tabular text-xs text-[#6F747D]">{note.n}</span>
+        {/* 03 Scope & tradeoffs */}
+        <section id="scope" className="scroll-mt-24 flex flex-col gap-5 border-t border-[var(--line)] pt-8">
+          <h2 className="text-xl font-medium text-[var(--text)]">03 Scope &amp; tradeoffs</h2>
+          <div className="divide-y divide-[var(--line)] border-t border-b border-[var(--line)]">
+            {techNotes.map((note) => (
+              <div key={note.n} className="grid grid-cols-1 sm:grid-cols-[2.5rem_1fr] gap-2 py-4">
+                <span className="font-mono-tabular text-xs text-[var(--text-2)]">{note.n}</span>
                 <div className="flex flex-col gap-1">
-                  <h3 className="text-sm font-medium text-[#F7F6F2]">{note.title}</h3>
-                  <p className="text-xs text-[#A4A7AE] leading-relaxed">{note.body}</p>
+                  <h3 className="text-sm font-medium text-[var(--text)]">{note.title}</h3>
+                  <p className="text-xs text-[var(--text-2)] leading-relaxed">{note.body}</p>
                 </div>
               </div>
             ))}
-          </Card>
+          </div>
         </section>
 
-        {/* 04 Verification Appendix (collapsed by default) */}
-        <section id="appendix" className="scroll-mt-24 flex flex-col gap-4">
-          <h2 className="text-lg font-medium text-[#F7F6F2]">04 Verification Appendix</h2>
+        {/* 04 Verification appendix (collapsed by default) */}
+        <section id="appendix" className="scroll-mt-24 flex flex-col gap-4 border-t border-[var(--line)] pt-8">
+          <h2 className="text-xl font-medium text-[var(--text)]">04 Verification appendix</h2>
 
           {results && (
-            <Card className="p-0 overflow-hidden">
+            <div className="border-t border-b border-[var(--line)]">
               <button
                 type="button"
                 onClick={() => setGatesOpen((v) => !v)}
                 aria-expanded={gatesOpen}
-                className="flex w-full items-center justify-between gap-3 px-6 py-4 text-left hover:bg-white/[0.02] transition-colors cursor-pointer"
+                className="flex w-full items-center justify-between gap-3 py-4 text-left hover:text-white transition-colors cursor-pointer"
               >
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-sm font-medium text-[#F7F6F2]">Verification Suite</span>
-                  <span className="font-mono-tabular text-xs text-[#74C69D]">
+                  <span className="text-sm font-medium text-[var(--text)]">Verification suite</span>
+                  <span className="font-mono-tabular text-xs text-[var(--pass)]">
                     {totalPassed}/{allGates.length} checks passed
                   </span>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-xs text-[#A4A7AE]">
-                  {gatesOpen ? "Collapse raw gates" : "Expand raw artifacts"}
+                <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-2)]">
+                  {gatesOpen ? "Collapse" : "View raw gates"}
                   <ChevronDown
-                    className={`h-3.5 w-3.5 transition-transform ${gatesOpen ? "rotate-180" : ""}`}
+                    className={`h-4 w-4 transition-transform ${gatesOpen ? "rotate-180" : ""}`}
                   />
                 </span>
               </button>
               {gatesOpen && (
-                <div className="border-t border-white/[0.08] p-6 flex flex-col gap-6">
-                  <GateGroup title="Phase 2 · Motor Models" gates={results.phase2_models.gates} />
+                <div className="pb-6 pt-2 flex flex-col gap-6">
+                  <GateGroup title="Phase 2 · Motor models" gates={results.phase2_models.gates} />
                   <GateGroup
-                    title="Phase 3 · SHAP Interactions & Gap Closed"
+                    title="Phase 3 · SHAP interactions"
                     gates={results.phase3_interactions.gates}
                   />
                   <GateGroup
-                    title="Phase 4 · Simulated Market & Controls"
+                    title="Phase 4 · Simulated market & controls"
                     gates={results.phase4_market.gates}
                   />
                   <GateGroup
-                    title="Phase 5 · CoIL 2000 Recommender"
+                    title="Phase 5 · CoIL 2000 recommender"
                     gates={results.phase5_recommender.gates}
-                    footnote="The Phase 5 offline gate checked logistic (43 sociodemographics) before Decision D-022 exported the holdings-only 22x22 EASE matrix for live serving."
+                    footnote="The offline gate evaluated logistic regression before holdings-only 22×22 EASE was exported for live serving."
                   />
                 </div>
               )}
-            </Card>
+            </div>
           )}
 
-          <Card className="p-0 overflow-hidden">
+          <div className="border-b border-[var(--line)]">
             <button
               type="button"
               onClick={() => setManifestOpen((v) => !v)}
               aria-expanded={manifestOpen}
-              className="flex w-full items-center justify-between gap-3 px-6 py-4 text-left hover:bg-white/[0.02] transition-colors cursor-pointer"
+              className="flex w-full items-center justify-between gap-3 py-4 text-left hover:text-white transition-colors cursor-pointer"
             >
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-sm font-medium text-[#F7F6F2]">
-                  Manifest &amp; Runtime Health Inspector
+                <span className="text-sm font-medium text-[var(--text)]">
+                  Manifest &amp; runtime health
                 </span>
-                <span className="font-mono-tabular text-xs text-[#6F747D]">
-                  bundle {manifest.git_sha.slice(0, 7)}
+                <span className="font-mono-tabular text-xs text-[var(--text-2)]">
+                  Model version {modelVersion}
                 </span>
               </div>
-              <span className="inline-flex items-center gap-1.5 text-xs text-[#A4A7AE]">
-                {manifestOpen ? "Collapse JSON" : "Expand raw JSON"}
+              <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-2)]">
+                {manifestOpen ? "Collapse" : "View raw JSON"}
                 <ChevronDown
-                  className={`h-3.5 w-3.5 transition-transform ${manifestOpen ? "rotate-180" : ""}`}
+                  className={`h-4 w-4 transition-transform ${manifestOpen ? "rotate-180" : ""}`}
                 />
               </span>
             </button>
             {manifestOpen && (
-              <div className="border-t border-white/[0.08] p-6 grid grid-cols-1 gap-6">
+              <div className="pb-6 pt-2 grid grid-cols-1 gap-6">
                 <div>
-                  <div className="text-xs font-medium text-[#F7F6F2] mb-2">
-                    web/artifacts/manifest.json (SHA-256 prefixes)
+                  <div className="text-xs font-medium text-[var(--text)] mb-2">
+                    Artifact SHA-256 prefixes
                   </div>
-                  <div className="grid grid-cols-1 gap-1.5 font-mono-tabular text-[11px]">
+                  <div className="grid grid-cols-1 gap-1.5 font-mono-tabular text-xs">
                     {Object.entries(manifest.artifact_sha256).map(([name, sha]) => (
                       <div
                         key={name}
-                        className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-1.5"
+                        className="flex items-center justify-between gap-3 border-b border-[var(--line)] py-1.5"
                       >
-                        <span className="text-[#F7F6F2] whitespace-nowrap">{name}</span>
-                        <span className="text-[#6F747D] shrink-0">{sha.slice(0, 12)}</span>
+                        <span className="text-[var(--text)] whitespace-nowrap">{name}</span>
+                        <span className="text-[var(--text-2)] shrink-0">{sha.slice(0, 12)}</span>
                       </div>
                     ))}
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs font-medium text-[#F7F6F2] mb-2">GET /api/health</div>
-                  <pre className="rounded-xl border border-white/[0.06] bg-black/30 p-3.5 font-mono-tabular text-[11px] text-[#A4A7AE] overflow-x-auto">
+                  <div className="text-xs font-medium text-[var(--text)] mb-2">GET /api/health</div>
+                  <pre className="rounded-[8px] border border-[var(--line)] bg-[var(--surface-1)] p-3 font-mono-tabular text-xs text-[var(--text-2)] overflow-x-auto">
                     {health
                       ? JSON.stringify(health, null, 2)
-                      : "Backend unreachable at time of request."}
+                      : "Model server unreachable at time of request."}
                   </pre>
                 </div>
               </div>
             )}
-          </Card>
+          </div>
         </section>
       </div>
     </div>

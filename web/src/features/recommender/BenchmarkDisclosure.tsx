@@ -8,9 +8,10 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Card, SmokedChartTooltip } from "../../components/Primitives";
+import { CHART_THEME, orderedLegendSorter } from "../../components/chartConfig";
+import { ChartTooltip, ChartWithTable } from "../../components/ChartTheme";
 import type { ResultsArtifact } from "../../lib/artifacts";
-import { formatCi, formatFixed, formatInt, formatPct } from "../../lib/format";
+import { formatCi, formatFixed, formatInt, formatSignedPp } from "../../lib/format";
 
 const ORDER: Array<{ key: string; label: string; short: string }> = [
   { key: "popularity", label: "Popularity", short: "Pop" },
@@ -19,6 +20,8 @@ const ORDER: Array<{ key: string; label: string; short: string }> = [
   { key: "ease", label: "EASE (live API)", short: "EASE" },
   { key: "logistic", label: "Logistic (43 sociodem.)", short: "Logistic" },
 ];
+
+const SERIES_ORDER = ["Hit@1", "Hit@3", "MRR", "Long-tail Hit@3"] as const;
 
 export function BenchmarkDisclosure({ results }: { results: ResultsArtifact }) {
   const p5 = results.phase5_recommender;
@@ -38,132 +41,186 @@ export function BenchmarkDisclosure({ results }: { results: ResultsArtifact }) {
     };
   });
 
+  const maxDiff = 0.16;
+
   return (
-    <div className="flex flex-col gap-6">
-      <Card className="min-w-0">
-        <div className="mb-4 border-b border-white/[0.08] pb-3">
-          <h3 className="text-sm font-medium text-[#F7F6F2]">
+    <div className="flex flex-col gap-10">
+      {/* Chart directly on background */}
+      <section className="flex flex-col gap-4 min-w-0">
+        <div className="border-b border-[var(--line)] pb-3">
+          <h3 className="text-base font-medium text-[var(--text)]">
             Offline benchmark (5-fold × 10 hide seeds)
           </h3>
-          <p className="text-xs text-[#6F747D] mt-0.5">
+          <p className="text-xs text-[var(--text-2)] mt-1">
             <span className="font-mono-tabular">{formatInt(p5.dataset.n_total_customers)}</span>{" "}
-            customers · <span className="font-mono-tabular">{formatInt(ev.n_eligible_customers)}</span>{" "}
-            eligible (2+ held) ·{" "}
+            customers ·{" "}
+            <span className="font-mono-tabular">{formatInt(ev.n_eligible_customers)}</span> eligible
+            (2+ held) ·{" "}
             <span className="font-mono-tabular">{formatInt(ev.n_longtail_customer_trials)}</span>{" "}
-            long-tail trials · {p5.dataset.n_forbidden_contribution_cols_dropped} forbidden
-            attributes (44–64) dropped
+            long-tail trials. Contribution fields are excluded to prevent leakage.
           </p>
         </div>
 
-        <div className="h-[290px] w-full min-w-0">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} margin={{ top: 10, right: 16, left: 0, bottom: 8 }} barGap={3}>
-              <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
-              <XAxis
-                dataKey="model"
-                tick={{ fill: "#A4A7AE", fontSize: 11, fontFamily: "IBM Plex Mono" }}
-                axisLine={{ stroke: "rgba(255,255,255,0.12)" }}
-                tickLine={false}
-              />
-              <YAxis
-                domain={[0, 100]}
-                tickFormatter={(v: number) => `${v}%`}
-                tick={{ fill: "#A4A7AE", fontSize: 11, fontFamily: "IBM Plex Mono" }}
-                axisLine={false}
-                tickLine={false}
-                width={48}
-              />
-              <Tooltip
-                content={<SmokedChartTooltip valueFormatter={(v) => `${Number(v).toFixed(2)}%`} />}
-              />
-              <Legend
-                wrapperStyle={{ fontSize: 11, fontFamily: "Plus Jakarta Sans", color: "#A4A7AE" }}
-              />
-              <Bar dataKey="hit1" name="Hit@1" fill="#B8CC38" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="hit3" name="Hit@3" fill="#5C7330" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="mrr" name="MRR" fill="#E2E0D6" radius={[4, 4, 0, 0]} />
-              <Bar
-                dataKey="longtail"
-                name="Long-tail Hit@3"
-                fill="#5C6573"
-                radius={[4, 4, 0, 0]}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+        <ChartWithTable
+          caption="CoIL 2000 offline cross-validation metrics across five ranking methods"
+          headers={["Method", "Hit@1", "Hit@3", "MRR", "Long-tail Hit@3"]}
+          rows={ORDER.map(({ key, label }) => {
+            const m = ev.models[key]!;
+            return [
+              label,
+              `${(m.hit1 * 100).toFixed(2)}%`,
+              `${(m.hit3 * 100).toFixed(2)}%`,
+              `${(m.mrr * 100).toFixed(2)}%`,
+              `${(m.hit3_longtail * 100).toFixed(2)}%`,
+            ];
+          })}
+        >
+          <div className="h-[310px] w-full min-w-0">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={chartData}
+                margin={{ top: 12, right: 16, left: 4, bottom: 8 }}
+                barGap={3}
+              >
+                <CartesianGrid stroke={CHART_THEME.grid} vertical={false} />
+                <XAxis
+                  dataKey="model"
+                  tick={CHART_THEME.tickStyle}
+                  axisLine={{ stroke: CHART_THEME.axisLine }}
+                  tickLine={false}
+                />
+                <YAxis
+                  domain={[0, 100]}
+                  tickFormatter={(v: number) => `${v}%`}
+                  tick={CHART_THEME.tickStyle}
+                  axisLine={false}
+                  tickLine={false}
+                  width={52}
+                />
+                <Tooltip
+                  cursor={{ fill: "rgba(255,255,255,0.03)" }}
+                  content={<ChartTooltip valueFormatter={(v) => `${Number(v).toFixed(2)}%`} />}
+                />
+                <Legend
+                  wrapperStyle={CHART_THEME.legendStyle}
+                  itemSorter={orderedLegendSorter(SERIES_ORDER)}
+                />
+                <Bar dataKey="hit1" name="Hit@1" fill={CHART_THEME.colors.lime} radius={[4, 4, 0, 0]} />
+                <Bar dataKey="hit3" name="Hit@3" fill={CHART_THEME.colors.limeMuted} radius={[4, 4, 0, 0]} />
+                <Bar dataKey="mrr" name="MRR" fill={CHART_THEME.colors.observed} radius={[4, 4, 0, 0]} />
+                <Bar
+                  dataKey="longtail"
+                  name="Long-tail Hit@3"
+                  fill={CHART_THEME.colors.slateMuted}
+                  radius={[4, 4, 0, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </ChartWithTable>
+      </section>
 
-        <div className="mt-5 overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-white/[0.08] text-[11px] text-[#6F747D]">
-                <th className="py-2 text-left font-medium">Method</th>
-                <th className="py-2 text-right font-medium">Hit@1</th>
-                <th className="py-2 text-right font-medium">Hit@3</th>
-                <th className="py-2 text-right font-medium">MRR</th>
-                <th className="py-2 text-right font-medium">Long-tail Hit@3</th>
-                <th className="py-2 text-right font-medium">Hit@1 vs popularity (95% CI)</th>
-              </tr>
-            </thead>
-            <tbody className="font-mono-tabular">
-              {ORDER.map(({ key, label }) => {
-                const m = ev.models[key]!;
-                const ci = ev.paired_bootstrap_vs_popularity[`${key}_minus_popularity`]?.hit1;
-                const isEase = key === "ease";
-                return (
-                  <tr
-                    key={key}
-                    className={`border-b border-white/[0.05] hover:bg-white/[0.02] ${
-                      isEase ? "bg-[rgba(184,204,56,0.06)]" : ""
-                    }`}
-                  >
-                    <td className="py-3 font-sans text-[#F7F6F2] whitespace-nowrap">{label}</td>
-                    <td className="py-3 text-right">{formatFixed(m.hit1, 4)}</td>
-                    <td className="py-3 text-right">{formatFixed(m.hit3, 4)}</td>
-                    <td className="py-3 text-right">{formatFixed(m.mrr, 4)}</td>
-                    <td className="py-3 text-right">{formatFixed(m.hit3_longtail, 4)}</td>
-                    <td className="py-3 text-right text-[#A4A7AE] whitespace-nowrap">
-                      {ci
-                        ? `${ci.diff_b_minus_a >= 0 ? "+" : ""}${formatFixed(ci.diff_b_minus_a, 4)} ${formatCi(ci.ci_low, ci.ci_high, 4)}`
-                        : "baseline"}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      {/* Table with inline CI whisker plots */}
+      <section className="overflow-x-auto border-t border-[var(--line)] pt-6">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="border-b border-[var(--line)] text-[var(--text-2)]">
+              <th className="py-2.5 text-left font-medium">Method</th>
+              <th className="py-2.5 text-right font-medium">Hit@1</th>
+              <th className="py-2.5 text-right font-medium">Hit@3</th>
+              <th className="py-2.5 text-right font-medium">MRR</th>
+              <th className="py-2.5 text-right font-medium">Long-tail Hit@3</th>
+              <th className="py-2.5 pl-4 text-left font-medium min-w-[140px]">
+                Hit@1 lift CI vs Pop
+              </th>
+              <th className="py-2.5 text-right font-medium">Δ Hit@1 (95% CI)</th>
+            </tr>
+          </thead>
+          <tbody className="font-mono-tabular">
+            {ORDER.map(({ key, label }) => {
+              const m = ev.models[key]!;
+              const ci = ev.paired_bootstrap_vs_popularity[`${key}_minus_popularity`]?.hit1;
+              const isEase = key === "ease";
+              const lowPct = ci ? Math.max(0, Math.min(100, (ci.ci_low / maxDiff) * 100)) : 0;
+              const highPct = ci ? Math.max(0, Math.min(100, (ci.ci_high / maxDiff) * 100)) : 0;
+              const ptPct = ci ? Math.max(0, Math.min(100, (ci.diff_b_minus_a / maxDiff) * 100)) : 0;
 
-      <Card className="border-[rgba(184,204,56,0.28)]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-2.5 mb-3">
-          <h3 className="text-sm font-medium text-[#F7F6F2]">
-            Serving tradeoff (Decision D-022)
-          </h3>
-          <span className="text-xs text-[#D6E671]">Live: EASE · Offline leader: logistic</span>
-        </div>
-        <p className="text-sm font-light text-[#C9C6BE] leading-relaxed">
-          Per-product <span className="font-mono-tabular text-[#F7F6F2]">logistic</span> regression
-          edged <span className="font-mono-tabular text-[#F7F6F2]">EASE</span> on Hit@1 by{" "}
-          <span className="font-mono-tabular text-[#B8CC38]">
-            +{formatPct(logVsEase.diff_b_minus_a, 2)}
+              return (
+                <tr
+                  key={key}
+                  className={`border-b border-[var(--line)] hover:bg-white/[0.02] ${
+                    isEase ? "bg-[var(--lime-soft)]" : ""
+                  }`}
+                >
+                  <td className="py-3 pr-3 font-sans text-[var(--text)] whitespace-nowrap">
+                    {label}
+                  </td>
+                  <td className="py-3 text-right">{formatFixed(m.hit1, 4)}</td>
+                  <td className="py-3 text-right">{formatFixed(m.hit3, 4)}</td>
+                  <td className="py-3 text-right">{formatFixed(m.mrr, 4)}</td>
+                  <td className="py-3 text-right">{formatFixed(m.hit3_longtail, 4)}</td>
+                  <td className="py-3 pl-4">
+                    {ci ? (
+                      <div className="relative h-4 flex items-center" aria-hidden="true">
+                        <div className="w-full h-px bg-[var(--line-strong)]" />
+                        <div
+                          className="absolute h-[2px]"
+                          style={{
+                            left: `${lowPct}%`,
+                            width: `${Math.max(1.5, highPct - lowPct)}%`,
+                            backgroundColor: isEase ? "var(--lime)" : "var(--slate)",
+                          }}
+                        />
+                        <div
+                          className="absolute h-2 w-2 -translate-x-1/2 rounded-full"
+                          style={{
+                            left: `${ptPct}%`,
+                            backgroundColor: isEase ? "var(--lime)" : "var(--text)",
+                          }}
+                        />
+                      </div>
+                    ) : (
+                      <span className="font-sans text-[var(--text-2)]">baseline</span>
+                    )}
+                  </td>
+                  <td className="py-3 pl-3 text-right text-[var(--text-2)] whitespace-nowrap">
+                    {ci
+                      ? `${formatSignedPp(ci.diff_b_minus_a, 2)} ${formatCi(ci.ci_low, ci.ci_high, 4)}`
+                      : "—"}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
+
+      {/* Plain-prose explanation */}
+      <section className="border-t border-[var(--line)] pt-6 flex flex-col gap-2 max-w-3xl">
+        <h3 className="text-lg font-medium text-[var(--text)]">
+          Why the live model is not the top scorer
+        </h3>
+        <p className="text-sm text-[var(--text-2)] leading-relaxed">
+          Per-product logistic regression edged EASE on Hit@1 by{" "}
+          <span className="font-mono-tabular text-[var(--lime)]">
+            {formatSignedPp(logVsEase.diff_b_minus_a, 2)}
           </span>{" "}
-          <span className="font-mono-tabular text-[#8A8F99]">
+          <span className="font-mono-tabular text-[var(--text)]">
             {formatCi(logVsEase.ci_low, logVsEase.ci_high, 4)}
-          </span>{" "}
-          (Hit@3:{" "}
+          </span>
+          , while Hit@3{" "}
           <span className="font-mono-tabular">
             {logVsEaseHit3 ? formatCi(logVsEaseHit3.ci_low, logVsEaseHit3.ci_high, 4) : "—"}
-          </span>
-          ; long-tail Hit@3:{" "}
+          </span>{" "}
+          and long-tail Hit@3{" "}
           <span className="font-mono-tabular">
             {logVsEaseLt ? formatCi(logVsEaseLt.ci_low, logVsEaseLt.ci_high, 4) : "—"}
-          </span>
-          ). Because logistic requires 43 Dutch postal-code sociodemographics impractical for a
-          public form, the live API serves the holdings-only{" "}
-          <span className="font-mono-tabular text-[#F7F6F2]">22×22</span> EASE matrix. Mutating
-          forbidden attributes 44–64 leaves all features and outputs unchanged.
+          </span>{" "}
+          both cross zero. Because logistic requires 43 Dutch postal-code sociodemographic
+          attributes impractical to request in a public form, the live API serves the holdings-only{" "}
+          <span className="font-mono-tabular text-[var(--text)]">22×22</span> EASE matrix.
         </p>
-      </Card>
+      </section>
     </div>
   );
 }

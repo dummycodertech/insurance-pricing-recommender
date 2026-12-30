@@ -3,11 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Insurance Intelligence — Motor Pricing &amp; Policy Ranking</title>
+    <title>Insurance Intelligence — Price the risk. Then test the price.</title>
     <meta
       name="description"
-      content="Two strictly isolated applied-ML systems over one pure-NumPy FastAPI runtime: freMTPL2 French motor pricing with simulated market competition and CoIL 2000 Dutch policy ranking."
+      content="A LightGBM motor pricing model competes against a GLM in a simulated two-insurer market (freMTPL2, France). A separate recommender ranks unheld policies from household holdings (CoIL 2000, Netherlands)."
     />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Insurance Intelligence — Price the risk. Then test the price." />
+    <meta
+      property="og:description"
+      content="Motor pricing competition (freMTPL2) and separate policy ranking (CoIL 2000), served with pure-NumPy FastAPI inference."
+    />
+    <meta property="og:image" content="/og-preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="/og-preview.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -15,7 +27,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#08090B] text-[#F7F6F2] antialiased selection:bg-[#D95B16]/35 selection:text-[#FFF8EC]">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

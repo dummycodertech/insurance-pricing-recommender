@@ -1,50 +1,67 @@
 :root {
-  /* >>> Core Obsidian Canvas & Smoked Glass */
-  --bg-canvas: #08090b;
-  --bg-surface: rgba(17, 19, 23, 0.86);
-  --bg-surface-solid: #111317;
-  --bg-surface-elevated: rgba(25, 28, 34, 0.88);
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
+  /* >>> Core Palette (one hue, one meaning) */
+  --bg: #07080b;
+  --surface-1: #0e1015;
+  --surface-2: #15171d;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
 
-  /* >>> Ink Hierarchy */
-  --ink-primary: #f7f6f2;
-  --ink-secondary: #a4a7ae;
-  --ink-muted: #6f747d;
+  --text: #f4f1ea;
+  --text-2: #a9a69f;
+  --text-muted: #8b8f98; /* >= 5.5:1 on #07080B and #0E1015 */
 
-  /* >>> Honesty Tags (functional only) */
-  --sim-bg: rgba(245, 158, 11, 0.14);
-  --sim-border: rgba(245, 158, 11, 0.42);
-  --sim-ink: #fbbf24;
+  /* >>> Domain & Semantic Hues */
+  --amber: #e79e05;
+  --ember: #d67a2f;
+  --amber-soft: rgba(231, 158, 5, 0.14);
+  --amber-border: rgba(231, 158, 5, 0.42);
 
-  --rules-bg: rgba(148, 163, 184, 0.14);
-  --rules-border: rgba(148, 163, 184, 0.34);
-  --rules-ink: #cbd5e1;
+  --lime: #b9cc2f;
+  --lime-muted: #6c7c28;
+  --lime-soft: rgba(185, 204, 47, 0.14);
+  --lime-border: rgba(185, 204, 47, 0.42);
 
-  --status-pass: #74c69d;
-  --status-warn: #f59e0b;
-  --status-loss: #e07a6e;
+  --slate: #9aa3b5;
+  --slate-soft: rgba(154, 163, 181, 0.12);
+  --slate-border: rgba(154, 163, 181, 0.34);
 
-  /* >>> Module 1 — Crocus Molten Amber / Copper */
-  --m1-accent: #e57a2e;
-  --m1-accent-bright: #f59e0b;
-  --m1-accent-deep: #5a180d;
-  --m1-accent-soft: rgba(229, 122, 46, 0.15);
-  --m1-series-glm: #9aa3b2;
-  --m1-series-lgbm: #e57a2e;
-  --m1-series-int: #f3c27a;
+  /* Atmosphere only — never used for data series */
+  --violet: #3b2a7a;
 
-  /* >>> Module 2 — TokenEra Smoked Olive / Chartreuse Gold */
-  --m2-accent: #b8cc38;
-  --m2-accent-deep: #3c4a12;
-  --m2-accent-soft: rgba(184, 204, 56, 0.14);
-  --m2-series-hit1: #b8cc38;
-  --m2-series-hit3: #5c7330;
-  --m2-series-mrr: #e2e0d6;
-  --m2-series-tail: #5c6573;
+  --loss: #e5675c;
+  --loss-soft: rgba(229, 103, 92, 0.12);
+  --loss-border: rgba(229, 103, 92, 0.40);
+
+  --pass: #6fbf8b;
+  --pass-soft: rgba(111, 191, 139, 0.12);
+  --pass-border: rgba(111, 191, 139, 0.38);
 
   /* >>> Typography Stacks */
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* >>> Type Scale (min 12px) */
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 20px;
+  --text-xl: 28px;
+  --text-2xl: 40px;
+  --text-3xl: 64px;
+  --text-hero: clamp(44px, 7vw, 96px);
+
+  /* >>> Shape & Grid (8px base) */
+  --radius-control: 8px;
+  --radius-panel: 16px;
+  --radius-feature: 28px;
+  --space-unit: 8px;
+
+  /* >>> Motion Tokens */
+  --dur-press: 120ms;
+  --dur-hover: 220ms;
+  --dur-panel: 450ms;
+  --dur-hero: 800ms;
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
 }

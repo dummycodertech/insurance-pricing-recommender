@@ -1,6 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, RefreshCw, Search } from "lucide-react";
+import { Info, RefreshCw, Search } from "lucide-react";
+import {
+  ApiEmptyState,
+  ApiErrorBox,
+  ApiSkeleton,
+  ColdStartNotice,
+} from "../../components/ApiState";
 import { Badge, Card, CleanSelect } from "../../components/Primitives";
 import { ApiError, fetchRecommend, type RecommendResponse } from "../../lib/api";
 import { schema } from "../../lib/artifacts";
@@ -14,7 +20,10 @@ export function RecommenderStudio() {
   const [search, setSearch] = useState("");
   const [result, setResult] = useState<RecommendResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [coldStart, setColdStart] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [scoreTipOpen, setScoreTipOpen] = useState(false);
+  const coldTimerRef = useRef<number | null>(null);
 
   const productLabels = schema.recommender.product_labels;
   const needsKeys = schema.recommender.needs_keys;
@@ -22,8 +31,11 @@ export function RecommenderStudio() {
 
   const runRecommend = useCallback(
     async (nextHoldings: string[], nextNeeds: string[], nextTopK: number) => {
+      if (coldTimerRef.current !== null) window.clearTimeout(coldTimerRef.current);
       setLoading(true);
+      setColdStart(false);
       setError(null);
+      coldTimerRef.current = window.setTimeout(() => setColdStart(true), 2500);
       try {
         const res = await fetchRecommend({
           holdings: nextHoldings,
@@ -37,9 +49,13 @@ export function RecommenderStudio() {
         } else {
           setError(err instanceof Error ? err.message : "Failed to reach recommend endpoint");
         }
-        setResult(null);
       } finally {
+        if (coldTimerRef.current !== null) {
+          window.clearTimeout(coldTimerRef.current);
+          coldTimerRef.current = null;
+        }
         setLoading(false);
+        setColdStart(false);
       }
     },
     [],
@@ -47,6 +63,9 @@ export function RecommenderStudio() {
 
   useEffect(() => {
     void runRecommend(RECOMMENDER_PRESETS[1]!.holdings, RECOMMENDER_PRESETS[1]!.needs, 6);
+    return () => {
+      if (coldTimerRef.current !== null) window.clearTimeout(coldTimerRef.current);
+    };
   }, [runRecommend]);
 
   const toggleHolding = (code: string) => {
@@ -80,17 +99,17 @@ export function RecommenderStudio() {
   }, [result]);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      {/* Left: searchable 22-policy pill grid + 13 needs */}
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Left: ALL 22 policies visible (no clipped scroll box) */}
       <Card className="lg:col-span-6 flex flex-col gap-5">
-        <div className="border-b border-white/[0.08] pb-3.5">
-          <h2 className="text-base font-medium text-[#F7F6F2]">Holdings &amp; stated needs</h2>
-          <p className="text-xs text-[#8A8F99] mt-0.5">
-            22 CoIL 2000 policy types; contribution columns 44–64 dropped unconditionally.
+        <div className="border-b border-[var(--line)] pb-3">
+          <h2 className="text-base font-medium text-[var(--text)]">Household holdings</h2>
+          <p className="text-xs text-[var(--text-2)] mt-1">
+            Contribution fields are excluded to prevent leakage.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {RECOMMENDER_PRESETS.map((preset) => (
             <button
               key={preset.id}
@@ -101,44 +120,49 @@ export function RecommenderStudio() {
                 void runRecommend(preset.holdings, preset.needs, topK);
               }}
               title={preset.summary}
-              className="rounded-full border border-white/[0.10] bg-white/[0.03] px-3 py-1 text-[11px] text-[#A4A7AE] hover:border-[rgba(184,204,56,0.55)] hover:text-[#ECF2BA] transition-colors cursor-pointer"
+              className="rounded-[8px] border border-[var(--line-strong)] bg-[var(--surface-2)] px-3 py-1.5 text-xs text-[var(--text-2)] hover:border-[var(--lime)] hover:text-[var(--text)] transition-colors cursor-pointer"
             >
               {preset.name}
             </button>
           ))}
         </div>
 
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-[#C9C6BE]">
-              Currently held policies (<span className="font-mono-tabular">{holdings.length}</span>)
+            <span className="text-xs text-[var(--text)]">
+              Currently held policies (
+              <span className="font-mono-tabular">{holdings.length}</span> selected)
             </span>
             {holdings.length > 0 && (
               <button
                 type="button"
-                onClick={() => setHoldings([])}
-                className="text-[11px] text-[#8A8F99] hover:text-[#F7F6F2] cursor-pointer"
+                onClick={() => {
+                  setHoldings([]);
+                  void runRecommend([], needs, topK);
+                }}
+                className="text-xs text-[var(--lime)] hover:underline underline-offset-2 cursor-pointer"
               >
-                Clear holdings
+                Clear holdings for needs rules
               </button>
             )}
           </div>
 
           <div className="relative">
-            <Search className="h-3.5 w-3.5 text-[#6F747D] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="h-3.5 w-3.5 text-[var(--text-2)] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filter 22 policy types..."
-              className="w-full rounded-xl border border-white/[0.12] bg-[#14171D] pl-8 pr-3 py-2 text-xs text-[#F7F6F2] placeholder:text-[#6F747D] focus:border-[#B8CC38] focus:outline-none"
+              aria-label="Filter policy types"
+              className="w-full control-surface pl-8 pr-3 py-2 text-xs text-[var(--text)] placeholder:text-[var(--text-2)] focus:border-[var(--lime)] focus:outline-none"
             />
           </div>
 
-          <div className="scroll-fade-bottom flex flex-col gap-3 max-h-[260px] overflow-y-auto pr-1.5 pb-4">
+          <div className="flex flex-col gap-4">
             {filteredGroups.map((group) => (
-              <div key={group.label} className="flex flex-col gap-1.5">
-                <span className="text-[11px] text-[#6F747D]">{group.label}</span>
+              <div key={group.label} className="flex flex-col gap-2">
+                <span className="text-xs font-medium text-[var(--text-2)]">{group.label}</span>
                 <div className="flex flex-wrap gap-1.5">
                   {group.codes.map((code) => {
                     const selected = holdings.includes(code);
@@ -146,12 +170,13 @@ export function RecommenderStudio() {
                       <button
                         key={code}
                         type="button"
+                        aria-pressed={selected}
                         onClick={() => toggleHolding(code)}
                         title={productLabels[code] ?? code}
-                        className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors cursor-pointer ${
+                        className={`rounded-[8px] border px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
                           selected
-                            ? "border-[rgba(184,204,56,0.58)] bg-[rgba(184,204,56,0.16)] text-[#ECF2BA]"
-                            : "border-white/[0.10] bg-white/[0.025] text-[#A4A7AE] hover:text-[#F7F6F2]"
+                            ? "border-[var(--lime)] bg-[var(--lime-soft)] text-[var(--text)] font-medium"
+                            : "border-[var(--line)] bg-[var(--bg)] text-[var(--text-2)] hover:border-[var(--line-strong)] hover:text-[var(--text)]"
                         }`}
                       >
                         {productLabels[code]?.replace(" insurance", "") ?? code}
@@ -164,54 +189,54 @@ export function RecommenderStudio() {
           </div>
         </div>
 
-        <div className="border-t border-white/[0.08] pt-4 flex flex-col gap-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs text-[#C9C6BE]">
-              Stated needs (<span className="font-mono-tabular">{needs.length}</span>)
-            </span>
-            {holdings.length === 0 ? (
-              <Badge tone="rules">rules, not ML</Badge>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setHoldings([]);
-                  void runRecommend([], needs, topK);
-                }}
-                className="text-[11px] text-[#D6E671] hover:underline underline-offset-2 cursor-pointer"
-              >
-                Clear holdings to test cold-start needs
-              </button>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {needsKeys.map((need) => {
-              const active = needs.includes(need);
-              return (
-                <button
-                  key={need}
-                  type="button"
-                  onClick={() => toggleNeed(need)}
-                  title={needsPrompts[need] ?? need}
-                  className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors cursor-pointer ${
-                    active
-                      ? "border-[var(--rules-border)] bg-[var(--rules-bg)] text-[#F7F6F2]"
-                      : "border-white/[0.08] text-[#6F747D] hover:text-[#A4A7AE]"
-                  }`}
-                >
-                  {need}
-                </button>
-              );
-            })}
-          </div>
-          <p className="text-[11px] text-[#6F747D]">
-            Zero holdings selected falls back to deterministic cold-start rules ordered by training
-            prevalence (rules, not ML).
-          </p>
-        </div>
+        {/* Hide needs chips until holdings are empty */}
+        <AnimatePresence initial={false}>
+          {holdings.length === 0 && (
+            <motion.div
+              key="needs-panel"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="border-t border-[var(--line)] pt-4 flex flex-col gap-2.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs text-[var(--text)]">
+                  Stated needs (<span className="font-mono-tabular">{needs.length}</span>)
+                </span>
+                <Badge tone="rules">rules, not ML</Badge>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {needsKeys.map((need) => {
+                  const active = needs.includes(need);
+                  return (
+                    <button
+                      key={need}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => toggleNeed(need)}
+                      title={needsPrompts[need] ?? need}
+                      className={`rounded-[8px] border px-2.5 py-1 text-xs transition-colors cursor-pointer ${
+                        active
+                          ? "border-[var(--slate-border)] bg-[var(--slate-soft)] text-[var(--text)]"
+                          : "border-[var(--line)] bg-[var(--bg)] text-[var(--text-2)] hover:text-[var(--text)]"
+                      }`}
+                    >
+                      {need}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-[var(--text-2)]">
+                With no policies held, stated needs are filtered by hand-written rules and ordered
+                by training prevalence (rules, not ML).
+              </p>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-        <div className="flex items-center gap-3">
-          <label htmlFor="rec-topk" className="text-xs text-[#A4A7AE] shrink-0">
+        <div className="flex items-center gap-3 pt-1">
+          <label htmlFor="rec-topk" className="text-xs text-[var(--text-2)] shrink-0">
             Top K
           </label>
           <CleanSelect
@@ -219,14 +244,14 @@ export function RecommenderStudio() {
             value={topK}
             onChange={(val) => setTopK(Number(val))}
             options={[3, 5, 6, 8, 10].map((k) => ({ value: k, label: String(k) }))}
-            focusClass="focus:border-[#B8CC38]"
+            focusClass="focus:border-[var(--lime)]"
             className="w-20"
           />
           <button
             type="button"
             onClick={() => void runRecommend(holdings, needs, topK)}
             disabled={loading}
-            className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#B8CC38] px-5 py-2.5 text-sm font-medium text-[#0A0B0D] hover:brightness-110 disabled:opacity-60 transition cursor-pointer"
+            className="flex-1 inline-flex items-center justify-center gap-2 rounded-[8px] bg-[var(--lime)] px-4 py-2.5 text-sm font-medium text-[var(--bg)] hover:brightness-105 disabled:opacity-60 transition cursor-pointer"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             {loading ? "Ranking..." : "Get recommendations"}
@@ -234,122 +259,115 @@ export function RecommenderStudio() {
         </div>
       </Card>
 
-      {/* Right: TokenEra dark ranked table */}
-      <Card className="lg:col-span-6 flex flex-col gap-5 bg-[#0C0F0A]/90">
-        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-white/[0.08] pb-3.5">
-          <div>
-            <h2 className="text-base font-medium text-[#F7F6F2]">Ranked suggestions</h2>
-            <p className="text-xs text-[#8A8F99] mt-0.5">
-              Unheld policy types only; tag driven directly by API response source.
-            </p>
-          </div>
-          <AnimatePresence mode="wait">
-            {result?.source === "model" && (
-              <motion.div
-                key="mode-ease"
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 4 }}
-                transition={{ duration: 0.18 }}
-              >
-                <Badge tone="olive">Model · EASE (22×22)</Badge>
-              </motion.div>
-            )}
-            {result?.source === "rules" && (
-              <motion.div
-                key="mode-rules"
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 4 }}
-                transition={{ duration: 0.18 }}
-              >
-                <Badge tone="rules">rules, not ML (Cold-Start)</Badge>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+      {/* Right: ranked suggestions (single source badge in header, not per row) */}
+      <div className="lg:col-span-6 flex flex-col gap-4">
+        {coldStart && <ColdStartNotice />}
 
         {error && (
-          <div className="flex items-start gap-3 rounded-2xl border border-[rgba(224,122,110,0.4)] bg-[rgba(224,122,110,0.1)] p-4 text-xs text-[#EEA197]">
-            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+          <ApiErrorBox
+            title="Recommendation request failed"
+            detail={error}
+            onRetry={() => void runRecommend(holdings, needs, topK)}
+          />
+        )}
+
+        <Card className="flex flex-col gap-5">
+          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--line)] pb-3">
             <div>
-              <div className="font-medium">Recommendation request failed</div>
-              <div className="font-mono-tabular mt-0.5">{error}</div>
+              <h2 className="text-base font-medium text-[var(--text)]">Ranked suggestions</h2>
+              <p className="text-xs text-[var(--text-2)] mt-1">
+                Only policies the household does not hold.
+              </p>
             </div>
+            {result?.source === "model" && <Badge tone="lime">Model · EASE</Badge>}
+            {result?.source === "rules" && <Badge tone="rules">rules, not ML</Badge>}
           </div>
-        )}
 
-        {result && result.recommendations.length > 0 ? (
-          <div className="overflow-x-auto">
-            <div className="min-w-[440px]">
-              <div className="grid grid-cols-[1.75rem_1fr_5.5rem_4.75rem_6.5rem] items-center gap-2 border-b border-white/[0.08] pb-2.5 text-[11px] text-[#6F747D]">
-                <span>#</span>
-                <span>Product</span>
-                <span>Code</span>
-                <span className="text-right">
-                  {result.source === "model" ? "Score" : "Prev."}
-                </span>
-                <span className="text-right">Source</span>
-              </div>
-              <div className="flex flex-col">
-                {result.recommendations.map((item, idx) => {
-                  const pct = Math.max(
-                    0,
-                    Math.min(100, (Math.max(0, item.score) / maxScore) * 100),
-                  );
-                  return (
-                    <motion.div
-                      layout
-                      key={item.product_code}
-                      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                      className="grid grid-cols-[1.75rem_1fr_5.5rem_4.75rem_6.5rem] items-center gap-2 border-b border-white/[0.05] py-3.5 text-xs hover:bg-white/[0.03] transition-colors"
+          {!result && loading ? (
+            <ApiSkeleton rows={6} />
+          ) : result && result.recommendations.length > 0 ? (
+            <div className={`overflow-x-auto transition-opacity ${loading ? "opacity-60" : "opacity-100"}`}>
+              <div className="min-w-[380px]">
+                <div className="grid grid-cols-[2rem_1fr_5.5rem_5.5rem] items-center gap-3 border-b border-[var(--line)] pb-2 text-xs text-[var(--text-2)]">
+                  <span>#</span>
+                  <span>Product</span>
+                  <span>Code</span>
+                  <div className="flex items-center justify-end gap-1 relative">
+                    <span>{result.source === "model" ? "Score" : "Share"}</span>
+                    <button
+                      type="button"
+                      onClick={() => setScoreTipOpen((v) => !v)}
+                      onMouseEnter={() => setScoreTipOpen(true)}
+                      onMouseLeave={() => setScoreTipOpen(false)}
+                      aria-label="Explain score"
+                      className="text-[var(--text-2)] hover:text-[var(--lime)] cursor-pointer"
                     >
-                      <span className="font-mono-tabular text-[#6F747D]">{idx + 1}</span>
-                      <div className="pr-2 min-w-0">
-                        <div className="text-[#F7F6F2] font-medium leading-snug">
-                          {item.product_name}
-                        </div>
-                        <div className="mt-1.5 h-1.5 w-full rounded-full bg-[#1C201B] overflow-hidden">
-                          <motion.div
-                            animate={{ width: `${pct}%` }}
-                            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                            className="h-full min-w-[3px] rounded-full"
-                            style={{
-                              backgroundColor: item.source === "model" ? "#B8CC38" : "#8A8F99",
-                            }}
-                          />
-                        </div>
+                      <Info className="h-3.5 w-3.5" />
+                    </button>
+                    {scoreTipOpen && (
+                      <div
+                        role="tooltip"
+                        className="absolute right-0 bottom-6 z-30 w-60 rounded-[8px] border border-[var(--line-strong)] bg-[var(--surface-2)] p-2.5 text-left text-xs text-[var(--text)] shadow-2xl"
+                      >
+                        {result.source === "model"
+                          ? "Relative ranking weight from the EASE co-occurrence matrix. Not a calibrated probability."
+                          : "Historical training share of customers holding this policy type."}
                       </div>
-                      <span className="font-mono-tabular text-[11px] text-[#A4A7AE]">
-                        {item.product_code}
-                      </span>
-                      <span className="text-right font-mono-tabular text-[#F7F6F2]">
-                        {formatFixed(item.score, 4)}
-                      </span>
-                      <span className="text-right">
-                        <Badge tone={item.source === "model" ? "olive" : "rules"}>
-                          {item.label}
-                        </Badge>
-                      </span>
-                    </motion.div>
-                  );
-                })}
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-col">
+                  {result.recommendations.map((item, idx) => {
+                    const pct = Math.max(
+                      0,
+                      Math.min(100, (Math.max(0, item.score) / maxScore) * 100),
+                    );
+                    return (
+                      <div
+                        key={item.product_code}
+                        className="grid grid-cols-[2rem_1fr_5.5rem_5.5rem] items-center gap-3 border-b border-[var(--line)] last:border-b-0 py-3 text-xs hover:bg-white/[0.02]"
+                      >
+                        <span className="font-mono-tabular text-[var(--text-2)]">{idx + 1}</span>
+                        <div className="min-w-0">
+                          <div className="text-[var(--text)] font-medium leading-snug">
+                            {item.product_name}
+                          </div>
+                          <div className="mt-1.5 h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
+                            <div
+                              className="h-full min-w-[3px] rounded-full"
+                              style={{
+                                width: `${pct}%`,
+                                backgroundColor:
+                                  item.source === "model" ? "var(--lime)" : "var(--slate)",
+                              }}
+                            />
+                          </div>
+                        </div>
+                        <span className="font-mono-tabular text-[var(--text-2)]">
+                          {item.product_code}
+                        </span>
+                        <span className="text-right font-mono-tabular text-[var(--text)]">
+                          {formatFixed(item.score, 4)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
-          </div>
-        ) : (
-          !error && (
-            <p className="text-xs text-[#6F747D]">
-              {loading ? "Fetching recommendations..." : "Select holdings or needs to rank products."}
-            </p>
-          )
-        )}
+          ) : (
+            !error && (
+              <ApiEmptyState message="Select held policies or stated needs, then request recommendations." />
+            )
+          )}
 
-        <p className="mt-auto border-t border-white/[0.08] pt-3 text-[11px] text-[#6F747D] leading-relaxed">
-          Credit: UCI Machine Learning Repository and Sentient Machine Research (CoIL 2000,
-          non-commercial use only). Independent population and catalog.
-        </p>
-      </Card>
+          <p className="border-t border-[var(--line)] pt-3 text-xs text-[var(--text-2)] leading-relaxed">
+            Credit: UCI Machine Learning Repository and Sentient Machine Research (CoIL 2000,
+            non-commercial use only).
+          </p>
+        </Card>
+      </div>
     </div>
   );
 }

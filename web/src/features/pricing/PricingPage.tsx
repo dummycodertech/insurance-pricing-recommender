@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Badge, Card } from "../../components/Primitives";
+import { ApiErrorBox, ApiSkeleton } from "../../components/ApiState";
+import { Badge } from "../../components/Primitives";
 import { VolumetricWaves } from "../../components/VolumetricWaves";
 import { useResults } from "../../lib/artifacts";
 import { DiagnosticsPanel } from "./DiagnosticsPanel";
@@ -21,41 +22,46 @@ export function PricingPage() {
 
   return (
     <div className="flex flex-col">
-      {/* Subtle molten-amber VolumetricWaves crest behind page header */}
-      <div className="relative w-full overflow-hidden -mt-16 pt-24 pb-8">
-        <div className="absolute inset-x-0 top-0 h-56 pointer-events-none">
+      <div className="relative w-full overflow-hidden -mt-[72px] pt-28 pb-8 border-b border-[var(--line)]">
+        <div className="absolute inset-x-0 top-0 h-60 pointer-events-none">
           <VolumetricWaves variant="pricing" />
         </div>
         <header className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="text-xs text-[#F6B274]">freMTPL2 · France</span>
+            <span className="text-xs text-[var(--text-2)]">freMTPL2 · France</span>
             <Badge tone="simulated">Simulated</Badge>
           </div>
-          <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[#F7F6F2]">
-            Motor Pricing &amp; Simulated Market
+          <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text)]">
+            Motor pricing &amp; simulated market
           </h1>
-          <p className="max-w-2xl text-sm font-light text-[#C9C6BE] leading-relaxed">
-            Claims data is real French motor third-party liability experience (freMTPL2). Customer
-            price elasticity and market choice probabilities are simulated.
+          <p className="max-w-2xl text-sm text-[var(--text-2)] leading-relaxed">
+            Claims data comes from French motor third-party liability experience (freMTPL2).
+            Customer price elasticity is assumed, not observed.
           </p>
 
-          <div className="pt-3 inline-flex self-start items-center gap-1 rounded-full border border-white/[0.12] bg-[#0D0F13]/80 p-1 backdrop-blur-xl">
+          <div
+            role="tablist"
+            aria-label="Pricing sections"
+            className="pt-3 inline-flex self-start flex-wrap items-center gap-1 rounded-[8px] border border-[var(--line-strong)] bg-[var(--surface-1)]/90 p-1"
+          >
             {TABS.map((item) => {
               const active = tab === item.key;
               return (
                 <button
                   key={item.key}
+                  role="tab"
+                  aria-selected={active}
                   type="button"
                   onClick={() => setTab(item.key)}
-                  className={`relative rounded-full px-4 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                    active ? "text-[#0A0B0D]" : "text-[#A4A7AE] hover:text-[#F7F6F2]"
+                  className={`relative rounded-[6px] px-4 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                    active ? "text-[var(--bg)]" : "text-[var(--text-2)] hover:text-[var(--text)]"
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="pricing-tab"
-                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute inset-0 rounded-full bg-[#F59E0B]"
+                      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                      className="absolute inset-0 rounded-[6px] bg-[var(--amber)]"
                     />
                   )}
                   <span className="relative z-10">{item.label}</span>
@@ -66,19 +72,13 @@ export function PricingPage() {
         </header>
       </div>
 
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 pt-2 flex flex-col gap-6">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 pt-8 flex flex-col gap-8">
         {tab === "quote" && <QuoteWorkbench />}
 
-        {tab !== "quote" && loading && (
-          <Card>
-            <p className="text-xs text-[#6F747D]">Loading committed results artifact...</p>
-          </Card>
-        )}
+        {tab !== "quote" && loading && <ApiSkeleton rows={5} />}
 
         {tab !== "quote" && error && (
-          <Card>
-            <p className="text-xs text-[#EEA197]">{error}</p>
-          </Card>
+          <ApiErrorBox title="Could not load committed results" detail={error} />
         )}
 
         {tab === "market" && results && <SimulatedMarketLab results={results} />}
