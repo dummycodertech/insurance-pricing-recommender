@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { TIER_CONFIGS, type QualityTier } from "../../lib/quality";
 import { rendererManager, type RenderTask } from "../../lib/rendererManager";
+import { getDomainWarpTargets, getHeroElement } from "./domainWarpRegistry";
 
-// >>> HeroScene (E1 curl-noise particle wave + E6 god rays)
-// Single raw WebGL2 context managed by rendererManager (no Three.js).
+// >>> HeroScene (E1 curl-noise particle wave + E6 god rays + E9 domain-warp cards)
+// Single raw WebGL2 context managed by rendererManager on "/" (no Three.js).
 // Scroll progress is read from an external mutable ref updated by GSAP
 // ScrollTrigger so scrolling triggers zero React re-renders.
 
 const MAX_PARTICLES = TIER_CONFIGS.high.particleCount; // 40,000
 const LOW_PARTICLES = TIER_CONFIGS.low.particleCount; // 12,000
 const ROUTE_KEY = "/";
+const WARP_FBO_W = 160;
+const WARP_FBO_H = 120;
 
 // >>> E6 God Rays shaders (NaN-safe for ANGLE/D3D11)
 const GOD_RAYS_VERT = `#version 300 es
@@ -144,10 +147,10 @@ void main() {
   // --- Settled state (uScroll = 1): two non-touching parallel ribbons ---
   // Both sit in the upper open sky above the rising dashboard console.
   // Pricing (lane 0) upper amber ribbon; Ranking (lane 1) lower lime ribbon.
-  float spread = (rnd - 0.5) * 0.020;
-  float ribbonWaveA = sin(u * 2.9 + uTime * 0.55) * 0.018 + cos(u * 5.2 - uTime * 0.3) * 0.006;
-  float ribbonWaveB = sin(u * 2.6 - uTime * 0.48 + 1.2) * 0.018 + cos(u * 4.9 + uTime * 0.26) * 0.006;
-  float targetY = mix(0.64 + ribbonWaveA, 0.44 + ribbonWaveB, lane) + spread;
+  float spread = (rnd - 0.5) * 0.018;
+  float ribbonWaveA = sin(u * 2.9 + uTime * 0.55) * 0.016 + cos(u * 5.2 - uTime * 0.3) * 0.005;
+  float ribbonWaveB = sin(u * 2.6 - uTime * 0.48 + 1.2) * 0.016 + cos(u * 4.9 + uTime * 0.26) * 0.005;
+  float targetY = mix(0.66 + ribbonWaveA, 0.48 + ribbonWaveB, lane) + spread;
   float ribbonX = u * 0.98;
   vec2 ribbonPos = vec2(ribbonX, targetY);
 
@@ -227,6 +230,133 @@ void main() {
 }
 `;
 
+// >>> E9 Domain-Warping liquid shaders (low-res FBO pass -> rounded SDF upscale)
+const WARP_VERT = `#version 300 es
+precision highp float;
+out vec2 vUv;
+void main() {
+  vec2 pos = vec2(
+    (gl_VertexID == 1) ? 3.0 : -1.0,
+    (gl_VertexID == 2) ? 3.0 : -1.0
+  );
+  vUv = pos * 0.5 + 0.5;
+  gl_Position = vec4(pos, 0.0, 1.0);
+}
+`;
+
+const WARP_FRAG = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 fragColor;
+
+uniform float uTime;
+uniform float uTone; // 0.0 = amber (pricing), 1.0 = olive (ranking)
+
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+  for (int i = 0; i < 4; i++) {
+    v += a * noise(p);
+    p = rot * p * 2.02 + vec2(1.7, 9.2);
+    a *= 0.5;
+  }
+  return v;
+}
+
+void main() {
+  // ~20s periodic liquid cycle
+  float t = uTime * 0.31415926;
+  vec2 drift = vec2(cos(t), sin(t)) * 0.65;
+  vec2 p = (vUv - 0.5) * vec2(2.6, 2.9);
+
+  vec2 q = vec2(
+    fbm(p + drift),
+    fbm(p + vec2(5.2, 1.3) - drift * 0.8)
+  );
+  vec2 r = vec2(
+    fbm(p + 2.8 * q + vec2(1.7, 9.2) + drift * 0.55),
+    fbm(p + 2.8 * q + vec2(8.3, 2.8) - drift * 0.45)
+  );
+  float f = fbm(p + 2.5 * r);
+  float ridge = smoothstep(0.28, 0.86, f);
+  float caustic = smoothstep(0.45, 0.92, length(r) * 0.72 + f * 0.45);
+
+  // Amber / Motor Pricing (clean luminous gold/ember over deep espresso, never muddy brown)
+  vec3 aDark = vec3(0.070, 0.024, 0.008);
+  vec3 aMid = vec3(0.910, 0.420, 0.130);
+  vec3 aBright = vec3(0.960, 0.650, 0.040);
+  vec3 aCream = vec3(1.000, 0.945, 0.800); // #FFF1CC
+  vec3 colAmber = mix(aDark, aMid, smoothstep(0.06, 0.46, ridge));
+  colAmber = mix(colAmber, aBright, smoothstep(0.32, 0.72, ridge));
+  colAmber = mix(colAmber, aCream, smoothstep(0.56, 0.96, caustic) * 0.78);
+
+  // Olive / Product Ranking (clean luminous chartreuse/lime over deep moss)
+  vec3 oDark = vec3(0.032, 0.052, 0.016);
+  vec3 oMid = vec3(0.424, 0.541, 0.106);
+  vec3 oBright = vec3(0.769, 0.859, 0.204);
+  vec3 oCream = vec3(0.933, 0.961, 0.745); // #EEF5BE
+  vec3 colOlive = mix(oDark, oMid, smoothstep(0.06, 0.46, ridge));
+  colOlive = mix(colOlive, oBright, smoothstep(0.32, 0.72, ridge));
+  colOlive = mix(colOlive, oCream, smoothstep(0.56, 0.96, caustic) * 0.72);
+
+  // Lift upper-right diagonally to mirror ref-2 optical light angle
+  float sheen = smoothstep(-0.25, 0.92, vUv.x * 0.62 + vUv.y * 0.62);
+  vec3 col = mix(colAmber, colOlive, uTone);
+  col = mix(col * 0.82, col * 1.18, sheen);
+  fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+`;
+
+const WARP_BLIT_VERT = `#version 300 es
+precision highp float;
+out vec2 vUv;
+void main() {
+  vec2 pos = vec2(
+    (gl_VertexID == 1) ? 3.0 : -1.0,
+    (gl_VertexID == 2) ? 3.0 : -1.0
+  );
+  vUv = pos * 0.5 + 0.5;
+  gl_Position = vec4(pos, 0.0, 1.0);
+}
+`;
+
+const WARP_BLIT_FRAG = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 fragColor;
+
+uniform sampler2D uTex;
+uniform vec2 uSizePx;
+uniform float uRadiusPx;
+
+void main() {
+  vec2 p = (vUv - 0.5) * uSizePx;
+  vec2 halfSize = uSizePx * 0.5 - vec2(uRadiusPx);
+  vec2 q = abs(p) - halfSize;
+  float dist = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - uRadiusPx;
+  float mask = 1.0 - smoothstep(-0.75, 0.75, dist);
+  if (mask <= 0.001) discard;
+  vec3 col = texture(uTex, vUv).rgb;
+  fragColor = vec4(col, mask);
+}
+`;
+
 function compileShader(gl: WebGL2RenderingContext, type: number, src: string): WebGLShader | null {
   const sh = gl.createShader(type);
   if (!sh) return null;
@@ -298,101 +428,39 @@ function buildParticleSeeds(): Float32Array {
   return data;
 }
 
-// >>> Static SVG fallback (used for static tier, reduced motion, or context loss)
-function StaticRibbonsFallback() {
-  return (
-    <div
-      aria-hidden="true"
-      className="absolute inset-0 overflow-hidden pointer-events-none"
-      style={{
-        background:
-          "radial-gradient(65% 50% at 50% 24%, rgba(59, 42, 122, 0.34), transparent 72%), #07080B",
-      }}
-    >
-      <svg
-        viewBox="0 0 1440 720"
-        preserveAspectRatio="xMidYMid slice"
-        className="w-full h-full opacity-90"
-      >
-        <defs>
-          <linearGradient id="staticAmber" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#D67A2F" stopOpacity="0.1" />
-            <stop offset="30%" stopColor="#E79E05" stopOpacity="0.85" />
-            <stop offset="70%" stopColor="#F4F1EA" stopOpacity="0.9" />
-            <stop offset="100%" stopColor="#D67A2F" stopOpacity="0.12" />
-          </linearGradient>
-          <linearGradient id="staticLime" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#6C7C28" stopOpacity="0.1" />
-            <stop offset="30%" stopColor="#B9CC2F" stopOpacity="0.85" />
-            <stop offset="70%" stopColor="#E6F099" stopOpacity="0.85" />
-            <stop offset="100%" stopColor="#6C7C28" stopOpacity="0.12" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M 0 365 C 280 330, 520 392, 760 356 C 1020 322, 1240 374, 1440 352"
-          fill="none"
-          stroke="url(#staticAmber)"
-          strokeWidth="3"
-        />
-        <path
-          d="M 0 377 C 280 342, 520 404, 760 368 C 1020 334, 1240 386, 1440 364"
-          fill="none"
-          stroke="url(#staticAmber)"
-          strokeWidth="1.5"
-          strokeOpacity="0.45"
-        />
-        <path
-          d="M 0 462 C 300 492, 540 432, 780 468 C 1040 502, 1260 444, 1440 466"
-          fill="none"
-          stroke="url(#staticLime)"
-          strokeWidth="3"
-        />
-        <path
-          d="M 0 474 C 300 504, 540 444, 780 480 C 1040 514, 1260 456, 1440 478"
-          fill="none"
-          stroke="url(#staticLime)"
-          strokeWidth="1.5"
-          strokeOpacity="0.45"
-        />
-        <text
-          x="72"
-          y="348"
-          fill="#E79E05"
-          fontSize="13"
-          fontFamily="IBM Plex Mono, monospace"
-          opacity="0.85"
-        >
-          pricing
-        </text>
-        <text
-          x="72"
-          y="448"
-          fill="#B9CC2F"
-          fontSize="13"
-          fontFamily="IBM Plex Mono, monospace"
-          opacity="0.85"
-        >
-          ranking
-        </text>
-      </svg>
-    </div>
-  );
+function computeScissor(el: HTMLElement | null, canvasH: number, dpr: number) {
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return null;
+  if (r.bottom <= 0 || r.top >= window.innerHeight) return null;
+  const vx = Math.max(0, Math.round(r.left * dpr));
+  const vw = Math.max(0, Math.round(r.width * dpr));
+  const vh = Math.max(0, Math.round(r.height * dpr));
+  const vy = Math.round(canvasH - r.bottom * dpr);
+  return { r, vx, vy, vw, vh };
+}
+
+function isHeroInViewport(): boolean {
+  const hero = getHeroElement();
+  if (!hero) return true;
+  const r = hero.getBoundingClientRect();
+  return r.bottom > 0 && r.top < window.innerHeight;
 }
 
 export interface HeroSceneProps {
   scrollProgressRef: MutableRefObject<number>;
   labelPricingRef?: MutableRefObject<HTMLSpanElement | null>;
   labelRankingRef?: MutableRefObject<HTMLSpanElement | null>;
+  onFallbackChange?: (useFallback: boolean) => void;
 }
 
 export default function HeroScene({
   scrollProgressRef,
   labelPricingRef,
   labelRankingRef,
+  onFallbackChange,
 }: HeroSceneProps) {
-  const hostRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const visibleRef = useRef(true);
   const pointerTargetRef = useRef({ x: 0, y: 0, active: 0 });
   const pointerSmoothRef = useRef({ x: 0, y: 0, active: 0 });
   const [tier, setTier] = useState<QualityTier>(() => rendererManager.getTier());
@@ -412,30 +480,18 @@ export default function HeroScene({
     };
   }, []);
 
-  // Track visibility so rendering pauses off-screen
   useEffect(() => {
-    const el = hostRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        visibleRef.current = entries.some((e) => e.isIntersecting);
-      },
-      { threshold: 0.01 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+    onFallbackChange?.(tier === "static" || contextLost);
+  }, [tier, contextLost, onFallbackChange]);
 
   // Pointer parallax / local particle push (fine pointers only)
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
-      const el = hostRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const nx = ((e.clientX - rect.left) / rect.width) * 2.0 - 1.0;
-      const ny = 1.0 - ((e.clientY - rect.top) / rect.height) * 2.0;
+      const w = Math.max(window.innerWidth, 1);
+      const h = Math.max(window.innerHeight, 1);
+      const nx = (e.clientX / w) * 2.0 - 1.0;
+      const ny = 1.0 - (e.clientY / h) * 2.0;
       pointerTargetRef.current.x = Math.max(-1.2, Math.min(1.2, nx));
       pointerTargetRef.current.y = Math.max(-1.2, Math.min(1.2, ny));
       pointerTargetRef.current.active = 1.0;
@@ -453,7 +509,7 @@ export default function HeroScene({
 
   const wantsWebGL = tier !== "static";
 
-  // Attach single WebGL2 context and register E6 + E1 tasks
+  // Attach single WebGL2 context and register E6 + E1 + E9 tasks
   useEffect(() => {
     if (!wantsWebGL) {
       rendererManager.disposeRoute(ROUTE_KEY);
@@ -464,7 +520,7 @@ export default function HeroScene({
     const gl = rendererManager.attachCanvas(ROUTE_KEY, canvas);
     if (!gl) return;
 
-    // >>> Task 0: E6 God Rays
+    // >>> Task 0: E6 God Rays (clipped strictly to hero section)
     let rayProg: WebGLProgram | null = null;
     let rayUniforms: {
       time: WebGLUniformLocation | null;
@@ -476,7 +532,7 @@ export default function HeroScene({
     const godRaysTask: RenderTask = {
       id: "hero-god-rays",
       order: 0,
-      isVisible: () => visibleRef.current,
+      isVisible: isHeroInViewport,
       init: (ctx) => {
         rayProg = linkProgram(ctx, GOD_RAYS_VERT, GOD_RAYS_FRAG);
         if (!rayProg) return;
@@ -489,6 +545,14 @@ export default function HeroScene({
       },
       render: (ctx, w, h, elapsed, _dt, activeTier) => {
         if (!TIER_CONFIGS[activeTier].godRays || !rayProg || !rayUniforms || !rayVao) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, TIER_CONFIGS[activeTier].maxDpr);
+        const clip = computeScissor(getHeroElement(), h, dpr);
+        if (!clip && getHeroElement()) return;
+        ctx.viewport(0, 0, w, h);
+        if (clip) {
+          ctx.enable(ctx.SCISSOR_TEST);
+          ctx.scissor(0, Math.max(0, clip.vy), w, Math.min(h, clip.vh + Math.min(0, clip.vy)));
+        }
         ctx.disable(ctx.BLEND);
         ctx.useProgram(rayProg);
         ctx.bindVertexArray(rayVao);
@@ -497,6 +561,7 @@ export default function HeroScene({
         ctx.uniform1f(rayUniforms.aspect, w / Math.max(h, 1));
         ctx.drawArrays(ctx.TRIANGLES, 0, 3);
         ctx.bindVertexArray(null);
+        if (clip) ctx.disable(ctx.SCISSOR_TEST);
       },
       dispose: (ctx) => {
         if (rayVao) ctx.deleteVertexArray(rayVao);
@@ -506,7 +571,7 @@ export default function HeroScene({
       },
     };
 
-    // >>> Task 1: E1 Curl-Noise Particle Wave
+    // >>> Task 1: E1 Curl-Noise Particle Wave (clipped strictly to hero section)
     let partProg: WebGLProgram | null = null;
     let partVao: WebGLVertexArrayObject | null = null;
     let partVbo: WebGLBuffer | null = null;
@@ -522,7 +587,7 @@ export default function HeroScene({
     const particlesTask: RenderTask = {
       id: "hero-curl-particles",
       order: 1,
-      isVisible: () => visibleRef.current,
+      isVisible: isHeroInViewport,
       init: (ctx) => {
         partProg = linkProgram(ctx, PARTICLE_VERT, PARTICLE_FRAG);
         if (!partProg) return;
@@ -546,6 +611,9 @@ export default function HeroScene({
       },
       render: (ctx, w, h, elapsed, dt, activeTier) => {
         if (!partProg || !partVao || !partUniforms) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, TIER_CONFIGS[activeTier].maxDpr);
+        const clip = computeScissor(getHeroElement(), h, dpr);
+        if (!clip && getHeroElement()) return;
 
         // Smooth pointer damping inside render tick (no React state)
         const lerp = 1.0 - Math.exp(-8.0 * dt);
@@ -564,8 +632,12 @@ export default function HeroScene({
         }
 
         const count = activeTier === "high" ? MAX_PARTICLES : LOW_PARTICLES;
-        const dpr = Math.min(window.devicePixelRatio || 1, TIER_CONFIGS[activeTier].maxDpr);
 
+        ctx.viewport(0, 0, w, h);
+        if (clip) {
+          ctx.enable(ctx.SCISSOR_TEST);
+          ctx.scissor(0, Math.max(0, clip.vy), w, Math.min(h, clip.vh + Math.min(0, clip.vy)));
+        }
         ctx.enable(ctx.BLEND);
         ctx.blendFunc(ctx.SRC_ALPHA, ctx.ONE);
         ctx.useProgram(partProg);
@@ -579,6 +651,7 @@ export default function HeroScene({
         ctx.drawArrays(ctx.POINTS, 0, count);
         ctx.bindVertexArray(null);
         ctx.disable(ctx.BLEND);
+        if (clip) ctx.disable(ctx.SCISSOR_TEST);
       },
       dispose: (ctx) => {
         if (partVbo) ctx.deleteBuffer(partVbo);
@@ -590,10 +663,141 @@ export default function HeroScene({
       },
     };
 
+    // >>> Task 2: E9 Domain-Warped Cards (shared low-res FBO -> upscaled SDF quad)
+    let warpProg: WebGLProgram | null = null;
+    let warpBlitProg: WebGLProgram | null = null;
+    let warpVao: WebGLVertexArrayObject | null = null;
+    let warpFbo: WebGLFramebuffer | null = null;
+    let warpTex: WebGLTexture | null = null;
+    let warpTimeLoc: WebGLUniformLocation | null = null;
+    let warpToneLoc: WebGLUniformLocation | null = null;
+    let blitTexLoc: WebGLUniformLocation | null = null;
+    let blitSizeLoc: WebGLUniformLocation | null = null;
+    let blitRadiusLoc: WebGLUniformLocation | null = null;
+
+    const domainWarpTask: RenderTask = {
+      id: "domain-warp-cards",
+      order: 2,
+      isVisible: () => {
+        const list = getDomainWarpTargets();
+        for (const t of list) {
+          const el = t.getElement();
+          if (!el) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight) {
+            return true;
+          }
+        }
+        return false;
+      },
+      init: (ctx) => {
+        warpProg = linkProgram(ctx, WARP_VERT, WARP_FRAG);
+        warpBlitProg = linkProgram(ctx, WARP_BLIT_VERT, WARP_BLIT_FRAG);
+        if (!warpProg || !warpBlitProg) return;
+        warpVao = ctx.createVertexArray();
+        warpTimeLoc = ctx.getUniformLocation(warpProg, "uTime");
+        warpToneLoc = ctx.getUniformLocation(warpProg, "uTone");
+        blitTexLoc = ctx.getUniformLocation(warpBlitProg, "uTex");
+        blitSizeLoc = ctx.getUniformLocation(warpBlitProg, "uSizePx");
+        blitRadiusLoc = ctx.getUniformLocation(warpBlitProg, "uRadiusPx");
+
+        // Low-resolution render target (160x120 linear-filtered upscale)
+        warpTex = ctx.createTexture();
+        ctx.bindTexture(ctx.TEXTURE_2D, warpTex);
+        ctx.texImage2D(
+          ctx.TEXTURE_2D,
+          0,
+          ctx.RGBA,
+          WARP_FBO_W,
+          WARP_FBO_H,
+          0,
+          ctx.RGBA,
+          ctx.UNSIGNED_BYTE,
+          null,
+        );
+        ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_MIN_FILTER, ctx.LINEAR);
+        ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_MAG_FILTER, ctx.LINEAR);
+        ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_WRAP_S, ctx.CLAMP_TO_EDGE);
+        ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_WRAP_T, ctx.CLAMP_TO_EDGE);
+        warpFbo = ctx.createFramebuffer();
+        ctx.bindFramebuffer(ctx.FRAMEBUFFER, warpFbo);
+        ctx.framebufferTexture2D(
+          ctx.FRAMEBUFFER,
+          ctx.COLOR_ATTACHMENT0,
+          ctx.TEXTURE_2D,
+          warpTex,
+          0,
+        );
+        ctx.bindFramebuffer(ctx.FRAMEBUFFER, null);
+        ctx.bindTexture(ctx.TEXTURE_2D, null);
+      },
+      render: (ctx, w, h, elapsed, _dt, activeTier) => {
+        if (!warpProg || !warpBlitProg || !warpVao || !warpFbo || !warpTex) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, TIER_CONFIGS[activeTier].maxDpr);
+        const list = getDomainWarpTargets();
+        if (list.length === 0) return;
+
+        ctx.bindVertexArray(warpVao);
+        for (const t of list) {
+          const clip = computeScissor(t.getElement(), h, dpr);
+          if (!clip) continue;
+
+          // Pass 1: render domain-warped field into 160x120 FBO
+          ctx.bindFramebuffer(ctx.FRAMEBUFFER, warpFbo);
+          ctx.disable(ctx.SCISSOR_TEST);
+          ctx.disable(ctx.BLEND);
+          ctx.viewport(0, 0, WARP_FBO_W, WARP_FBO_H);
+          ctx.useProgram(warpProg);
+          ctx.uniform1f(warpTimeLoc, elapsed + (t.tone === "olive" ? 6.4 : 0.0));
+          ctx.uniform1f(warpToneLoc, t.tone === "olive" ? 1.0 : 0.0);
+          ctx.drawArrays(ctx.TRIANGLES, 0, 3);
+
+          // Pass 2: upscale into card rect with anti-aliased SDF rounded corners
+          ctx.bindFramebuffer(ctx.FRAMEBUFFER, null);
+          ctx.viewport(clip.vx, clip.vy, clip.vw, clip.vh);
+          ctx.enable(ctx.SCISSOR_TEST);
+          ctx.scissor(
+            clip.vx,
+            Math.max(0, clip.vy),
+            clip.vw,
+            Math.max(0, clip.vh + Math.min(0, clip.vy)),
+          );
+          ctx.enable(ctx.BLEND);
+          ctx.blendFunc(ctx.SRC_ALPHA, ctx.ONE_MINUS_SRC_ALPHA);
+          ctx.useProgram(warpBlitProg);
+          ctx.activeTexture(ctx.TEXTURE0);
+          ctx.bindTexture(ctx.TEXTURE_2D, warpTex);
+          ctx.uniform1i(blitTexLoc, 0);
+          ctx.uniform2f(blitSizeLoc, clip.vw, clip.vh);
+          ctx.uniform1f(blitRadiusLoc, t.radiusPx * dpr);
+          ctx.drawArrays(ctx.TRIANGLES, 0, 3);
+        }
+        ctx.disable(ctx.BLEND);
+        ctx.disable(ctx.SCISSOR_TEST);
+        ctx.bindVertexArray(null);
+        ctx.bindTexture(ctx.TEXTURE_2D, null);
+        ctx.viewport(0, 0, w, h);
+      },
+      dispose: (ctx) => {
+        if (warpFbo) ctx.deleteFramebuffer(warpFbo);
+        if (warpTex) ctx.deleteTexture(warpTex);
+        if (warpVao) ctx.deleteVertexArray(warpVao);
+        if (warpProg) ctx.deleteProgram(warpProg);
+        if (warpBlitProg) ctx.deleteProgram(warpBlitProg);
+        warpFbo = null;
+        warpTex = null;
+        warpVao = null;
+        warpProg = null;
+        warpBlitProg = null;
+      },
+    };
+
     rendererManager.registerTask(godRaysTask);
     rendererManager.registerTask(particlesTask);
+    rendererManager.registerTask(domainWarpTask);
 
     return () => {
+      rendererManager.unregisterTask("domain-warp-cards");
       rendererManager.unregisterTask("hero-curl-particles");
       rendererManager.unregisterTask("hero-god-rays");
       rendererManager.disposeRoute(ROUTE_KEY);
@@ -601,22 +805,18 @@ export default function HeroScene({
   }, [wantsWebGL, scrollProgressRef, labelPricingRef, labelRankingRef]);
 
   if (tier === "static" || contextLost) {
-    return (
-      <div ref={hostRef} className="absolute inset-0 pointer-events-none">
-        <StaticRibbonsFallback />
-      </div>
-    );
+    return null;
   }
 
   return (
-    <div ref={hostRef} aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden">
+    <div aria-hidden="true" className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
       <canvas ref={canvasRef} className="block w-full h-full" />
       {/* Ribbon labels appear near scrollProgress >= 0.68 without React re-renders */}
       <span
         ref={(el) => {
           if (labelPricingRef) labelPricingRef.current = el;
         }}
-        style={{ opacity: 0, top: "16%" }}
+        style={{ opacity: 0, top: "14.5%" }}
         className="absolute left-5 sm:left-10 font-mono-tabular text-xs tracking-wide text-[var(--amber)]"
       >
         pricing
@@ -625,16 +825,11 @@ export default function HeroScene({
         ref={(el) => {
           if (labelRankingRef) labelRankingRef.current = el;
         }}
-        style={{ opacity: 0, top: "26%" }}
+        style={{ opacity: 0, top: "24%" }}
         className="absolute left-5 sm:left-10 font-mono-tabular text-xs tracking-wide text-[var(--lime)]"
       >
         ranking
       </span>
-      {/* Bottom edge dissolves cleanly into #07080B */}
-      <div
-        className="absolute inset-x-0 bottom-0 h-32"
-        style={{ background: "linear-gradient(to bottom, transparent, var(--bg))" }}
-      />
     </div>
   );
 }

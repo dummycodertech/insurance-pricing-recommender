@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect, useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { registerHeroElement } from "../../components/fx/domainWarpRegistry";
+import { LetterParallaxHeading } from "../../components/fx/LetterParallaxHeading";
+import { useSpotlight } from "../../components/fx/useSpotlight";
 import { useResults } from "../../lib/artifacts";
 import { prefersReducedMotion } from "../../lib/quality";
 import { rendererManager } from "../../lib/rendererManager";
@@ -10,10 +11,89 @@ import { CrocusSplitDeck } from "./CrocusSplitDeck";
 import { HeroStageConsole } from "./HeroStageConsole";
 
 const HeroScene = lazy(() => import("../../components/fx/HeroScene"));
-gsap.registerPlugin(ScrollTrigger);
 
 const LANE_A = ["freMTPL2", "Group split", "GLM / LightGBM", "Simulated market", "Quote API"];
 const LANE_B = ["CoIL 2000", "Leakage excluded", "22×22 EASE", "Cold-start rules", "Recommend API"];
+
+function StaticHeroFallback() {
+  return (
+    <div
+      aria-hidden="true"
+      className="absolute inset-0 overflow-hidden pointer-events-none"
+      style={{
+        background:
+          "radial-gradient(65% 50% at 50% 24%, rgba(59, 42, 122, 0.34), transparent 72%), #07080B",
+      }}
+    >
+      <svg
+        viewBox="0 0 1440 720"
+        preserveAspectRatio="xMidYMid slice"
+        className="w-full h-full opacity-90"
+      >
+        <defs>
+          <linearGradient id="staticAmber" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#D67A2F" stopOpacity="0.1" />
+            <stop offset="30%" stopColor="#E79E05" stopOpacity="0.85" />
+            <stop offset="70%" stopColor="#F4F1EA" stopOpacity="0.9" />
+            <stop offset="100%" stopColor="#D67A2F" stopOpacity="0.12" />
+          </linearGradient>
+          <linearGradient id="staticLime" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#6C7C28" stopOpacity="0.1" />
+            <stop offset="30%" stopColor="#B9CC2F" stopOpacity="0.85" />
+            <stop offset="70%" stopColor="#E6F099" stopOpacity="0.85" />
+            <stop offset="100%" stopColor="#6C7C28" stopOpacity="0.12" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M 0 365 C 280 330, 520 392, 760 356 C 1020 322, 1240 374, 1440 352"
+          fill="none"
+          stroke="url(#staticAmber)"
+          strokeWidth="3"
+        />
+        <path
+          d="M 0 377 C 280 342, 520 404, 760 368 C 1020 334, 1240 386, 1440 364"
+          fill="none"
+          stroke="url(#staticAmber)"
+          strokeWidth="1.5"
+          strokeOpacity="0.45"
+        />
+        <path
+          d="M 0 462 C 300 492, 540 432, 780 468 C 1040 502, 1260 444, 1440 466"
+          fill="none"
+          stroke="url(#staticLime)"
+          strokeWidth="3"
+        />
+        <path
+          d="M 0 474 C 300 504, 540 444, 780 480 C 1040 514, 1260 456, 1440 478"
+          fill="none"
+          stroke="url(#staticLime)"
+          strokeWidth="1.5"
+          strokeOpacity="0.45"
+        />
+        <text
+          x="72"
+          y="348"
+          fill="#E79E05"
+          fontSize="13"
+          fontFamily="IBM Plex Mono, monospace"
+          opacity="0.85"
+        >
+          pricing
+        </text>
+        <text
+          x="72"
+          y="448"
+          fill="#B9CC2F"
+          fontSize="13"
+          fontFamily="IBM Plex Mono, monospace"
+          opacity="0.85"
+        >
+          ranking
+        </text>
+      </svg>
+    </div>
+  );
+}
 
 export function OverviewPage() {
   const { data: results } = useResults();
@@ -23,8 +103,20 @@ export function OverviewPage() {
   const scrollProgressRef = useRef(0);
   const labelPricingRef = useRef<HTMLSpanElement | null>(null);
   const labelRankingRef = useRef<HTMLSpanElement | null>(null);
+  const [heroFallback, setHeroFallback] = useState(() => rendererManager.getTier() === "static");
+  const spotlight = useSpotlight();
 
-  // >>> GSAP ScrollTrigger (scroll-linked motion only; zero scroll-locking)
+  const handleFallbackChange = useCallback((useFb: boolean) => {
+    setHeroFallback(useFb);
+  }, []);
+
+  // Register hero container so shared WebGL2 context clips E1/E6 strictly to hero
+  useEffect(() => {
+    registerHeroElement(heroSectionRef.current);
+    return () => registerHeroElement(null);
+  }, []);
+
+  // >>> GSAP ScrollTrigger (lazy-loaded so entry JS stays lean; scroll-linked only)
   useEffect(() => {
     const section = heroSectionRef.current;
     const consoleEl = consoleWrapRef.current;
@@ -38,83 +130,104 @@ export function OverviewPage() {
       return;
     }
 
-    const ctx = gsap.context(() => {
-      // Scrub E1 curl-noise wave -> two isolated ribbons in upper sky above console
-      ScrollTrigger.create({
-        trigger: section,
-        start: "top top",
-        end: "+=420",
-        scrub: true,
-        onUpdate: (self) => {
-          scrollProgressRef.current = self.progress;
-          rendererManager.requestFrame();
-        },
-      });
+    let cancelled = false;
+    let revert: (() => void) | null = null;
 
-      // Fade hero copy gracefully as curl swirl opens into the two ribbons
-      if (copyEl) {
-        gsap.fromTo(
-          copyEl,
-          { opacity: 1, y: 0 },
-          {
-            opacity: 0,
-            y: -36,
-            ease: "none",
-            scrollTrigger: {
-              trigger: section,
-              start: "top top",
-              end: "+=230",
-              scrub: true,
-            },
-          },
-        );
-      }
+    Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(
+      ([{ default: gsap }, { ScrollTrigger }]) => {
+        if (cancelled || !heroSectionRef.current || !consoleWrapRef.current) return;
+        gsap.registerPlugin(ScrollTrigger);
 
-      // Rise & flatten dashboard window (rotateX 18deg -> 0deg, GPU transform only)
-      gsap.fromTo(
-        consoleEl,
-        {
-          transformPerspective: 1200,
-          rotateX: 18,
-          y: 36,
-          transformOrigin: "center top",
-        },
-        {
-          transformPerspective: 1200,
-          rotateX: 0,
-          y: 0,
-          ease: "none",
-          scrollTrigger: {
-            trigger: consoleEl,
-            start: "top 96%",
-            end: "top 44%",
+        const ctx = gsap.context(() => {
+          // Scrub E1 curl-noise wave -> two isolated ribbons in upper sky above console
+          ScrollTrigger.create({
+            trigger: section,
+            start: "top top",
+            end: "+=420",
             scrub: true,
-          },
-        },
-      );
-    }, section);
+            onUpdate: (self) => {
+              scrollProgressRef.current = self.progress;
+              rendererManager.requestFrame();
+            },
+          });
 
-    return () => ctx.revert();
+          // Fade hero copy gracefully as curl swirl opens into the two ribbons
+          if (copyEl) {
+            gsap.fromTo(
+              copyEl,
+              { opacity: 1, y: 0 },
+              {
+                opacity: 0,
+                y: -36,
+                ease: "none",
+                scrollTrigger: {
+                  trigger: section,
+                  start: "top top",
+                  end: "+=230",
+                  scrub: true,
+                },
+              },
+            );
+          }
+
+          // Rise & flatten dashboard window (rotateX 18deg -> 0deg, GPU transform only)
+          gsap.fromTo(
+            consoleEl,
+            {
+              transformPerspective: 1200,
+              rotateX: 18,
+              y: 36,
+              transformOrigin: "center top",
+            },
+            {
+              transformPerspective: 1200,
+              rotateX: 0,
+              y: 0,
+              ease: "none",
+              scrollTrigger: {
+                trigger: consoleEl,
+                start: "top 96%",
+                end: "top 44%",
+                scrub: true,
+              },
+            },
+          );
+        }, section);
+
+        revert = () => ctx.revert();
+      },
+    );
+
+    return () => {
+      cancelled = true;
+      revert?.();
+    };
   }, []);
 
   return (
     <div className="flex flex-col pb-8 min-w-0">
-      {/* Hero (sticky WebGL2 backdrop inside natural scroll height; zero pinning) */}
+      {/* Shared single WebGL2 canvas on "/" (clips E1/E6 to hero; draws E9 into cards) */}
+      <Suspense fallback={null}>
+        <HeroScene
+          scrollProgressRef={scrollProgressRef}
+          labelPricingRef={labelPricingRef}
+          labelRankingRef={labelRankingRef}
+          onFallbackChange={handleFallbackChange}
+        />
+      </Suspense>
+
+      {/* Hero (natural scroll height; capped so ultra-tall viewports stay balanced) */}
       <section
         ref={heroSectionRef}
-        className="relative w-full min-h-[125svh] overflow-x-clip -mt-[72px]"
+        className="relative z-10 w-full min-h-[min(115svh,1040px)] overflow-x-clip -mt-[72px]"
       >
-        <div className="sticky top-0 h-[100svh] w-full pointer-events-none z-0">
-          <Suspense fallback={<div className="absolute inset-0 bg-[var(--bg)]" />}>
-            <HeroScene
-              scrollProgressRef={scrollProgressRef}
-              labelPricingRef={labelPricingRef}
-              labelRankingRef={labelRankingRef}
-            />
-          </Suspense>
-        </div>
+        {heroFallback && (
+          <div className="absolute inset-x-0 top-0 h-[min(100svh,900px)] pointer-events-none z-0">
+            <StaticHeroFallback />
+          </div>
+        )}
 
-        <div className="relative z-10 -mt-[100svh] mx-auto max-w-6xl px-4 sm:px-6 pt-28 sm:pt-32 pb-12 flex flex-col items-center min-w-0">
+        <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 pt-28 sm:pt-32 pb-12 flex flex-col items-center min-w-0">
           <div ref={heroCopyRef} className="flex flex-col items-center text-center max-w-4xl">
             <h1
               className="font-display font-semibold text-[var(--text)] leading-[1.04]"
@@ -155,24 +268,29 @@ export function OverviewPage() {
         </div>
       </section>
 
-      {/* Section headline (prepared for Phase 3 E8 Letter Parallax) */}
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 pt-20 sm:pt-24">
-        <h2
-          aria-label="Two systems. No shared customers."
+      {/* Section headline: E8 Letter Parallax (used ONCE; aligns dead center) */}
+      <div className="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 pt-20 sm:pt-24">
+        <LetterParallaxHeading
+          text="Two systems. No shared customers."
           className="font-display text-3xl sm:text-5xl font-semibold text-[var(--text)] text-center"
-        >
-          Two systems. No shared customers.
-        </h2>
+        />
       </div>
 
-      {/* Bento + stat tiles + real double-lift chart */}
-      <CrocusSplitDeck results={results} />
+      {/* Bento (E9 DomainWarpCard) + stat tiles + real double-lift chart */}
+      <div className="relative z-10">
+        <CrocusSplitDeck results={results} />
+      </div>
 
-      {/* Architecture flow */}
-      <section className="mx-auto w-full max-w-6xl px-4 sm:px-6 pt-20">
+      {/* Architecture flow (E7 spotlight hover: highlights stage + whole track, dims other track to 30%) */}
+      <section className="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 pt-20">
         <div className="border-t border-[var(--line)] pt-8 flex flex-col gap-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xl font-medium text-[var(--text)]">System architecture</h2>
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-xl font-medium text-[var(--text)]">System architecture</h2>
+              <span className="text-xs text-[var(--text-2)]">
+                Hover or focus a stage to isolate its track
+              </span>
+            </div>
             <Link
               to="/method"
               className="inline-flex items-center gap-1.5 text-sm text-[var(--text-2)] hover:text-[var(--text)] transition-colors"
@@ -182,18 +300,35 @@ export function OverviewPage() {
             </Link>
           </div>
 
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4" onPointerLeave={spotlight.clear}>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
-              {LANE_A.map((step, i) => (
-                <Link
-                  key={step}
-                  to={i <= 1 ? "/method" : "/pricing"}
-                  className="rounded-[8px] border border-[var(--line)] bg-[var(--surface-1)] px-4 py-3 text-sm text-[var(--text)] hover:border-[var(--amber)] transition-colors flex items-center justify-between gap-2"
-                >
-                  <span>{step}</span>
-                  <span className="h-2 w-2 rounded-full bg-[var(--amber)] shrink-0" />
-                </Link>
-              ))}
+              {LANE_A.map((step, i) => {
+                const id = `lane-a-${i}`;
+                const dimmed = spotlight.isDimmed(id, "lane-a");
+                const focused = spotlight.isHighlighted(id);
+                return (
+                  <Link
+                    key={step}
+                    to={i <= 1 ? "/method" : "/pricing"}
+                    {...spotlight.bindHandlers(id, "lane-a")}
+                    onPointerUp={(e) => {
+                      if (e.pointerType === "touch") {
+                        spotlight.toggle(id, "lane-a");
+                      }
+                    }}
+                    className={`rounded-[8px] border bg-[var(--surface-1)] px-4 py-3 text-sm text-[var(--text)] transition-all duration-200 flex items-center justify-between gap-2 ${
+                      dimmed ? "opacity-30" : "opacity-100"
+                    } ${
+                      focused
+                        ? "border-[var(--amber)]"
+                        : "border-[var(--line)] hover:border-[var(--amber)]"
+                    }`}
+                  >
+                    <span>{step}</span>
+                    <span className="h-2 w-2 rounded-full bg-[var(--amber)] shrink-0" />
+                  </Link>
+                );
+              })}
             </div>
 
             <div className="flex items-center gap-3 py-1">
@@ -205,16 +340,33 @@ export function OverviewPage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
-              {LANE_B.map((step, i) => (
-                <Link
-                  key={step}
-                  to={i <= 1 ? "/method" : "/recommender"}
-                  className="rounded-[8px] border border-[var(--line)] bg-[var(--surface-1)] px-4 py-3 text-sm text-[var(--text)] hover:border-[var(--lime)] transition-colors flex items-center justify-between gap-2"
-                >
-                  <span>{step}</span>
-                  <span className="h-2 w-2 rounded-full bg-[var(--lime)] shrink-0" />
-                </Link>
-              ))}
+              {LANE_B.map((step, i) => {
+                const id = `lane-b-${i}`;
+                const dimmed = spotlight.isDimmed(id, "lane-b");
+                const focused = spotlight.isHighlighted(id);
+                return (
+                  <Link
+                    key={step}
+                    to={i <= 1 ? "/method" : "/recommender"}
+                    {...spotlight.bindHandlers(id, "lane-b")}
+                    onPointerUp={(e) => {
+                      if (e.pointerType === "touch") {
+                        spotlight.toggle(id, "lane-b");
+                      }
+                    }}
+                    className={`rounded-[8px] border bg-[var(--surface-1)] px-4 py-3 text-sm text-[var(--text)] transition-all duration-200 flex items-center justify-between gap-2 ${
+                      dimmed ? "opacity-30" : "opacity-100"
+                    } ${
+                      focused
+                        ? "border-[var(--lime)]"
+                        : "border-[var(--line)] hover:border-[var(--lime)]"
+                    }`}
+                  >
+                    <span>{step}</span>
+                    <span className="h-2 w-2 rounded-full bg-[var(--lime)] shrink-0" />
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </div>

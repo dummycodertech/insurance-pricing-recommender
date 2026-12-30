@@ -2,7 +2,7 @@ import { lazy, Suspense } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ApiSkeleton } from "../../components/ApiState";
-import { LiquidGlassCard } from "../../components/LiquidGlassCard";
+import { DomainWarpCard } from "../../components/fx/DomainWarpCard";
 import { manifest, type ResultsArtifact } from "../../lib/artifacts";
 import { formatFixed, formatInt, formatPct, formatSignedPp } from "../../lib/format";
 
@@ -81,7 +81,7 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
         </div>
 
         <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <LiquidGlassCard
+          <DomainWarpCard
             to="/pricing"
             tone="amber"
             label="Motor pricing · Simulated"
@@ -93,14 +93,14 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
             }
             footerMeta="freMTPL2 · France · Elasticities assumed, not observed"
           />
-          <LiquidGlassCard
+          <DomainWarpCard
             to="/recommender"
             tone="olive"
             label="Policy ranking · CoIL 2000"
             statement={
               <>
-                Holdings-only EASE lifts Hit@1 by {hit1Lift} over popularity, without using
-                premium-contribution fields.
+                Holdings-only EASE lifts Hit@1 by {hit1Lift} over popularity, excluding
+                contribution fields.
               </>
             }
             footerMeta="UCI id 125 · Netherlands · Non-commercial"
@@ -118,7 +118,7 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
             <span className="text-xs text-[var(--text-2)]">French motor policies</span>
             <ArrowUpRight className="h-4 w-4 text-[var(--text-2)] group-hover:text-[var(--text)]" />
           </div>
-          <div className="text-3xl font-light text-[var(--text)] tabular-nums">
+          <div className="text-[36px] font-light text-[var(--text)] tabular-nums leading-none whitespace-nowrap">
             {formatInt(manifest.pricing_n_policies)}
           </div>
           <div className="flex flex-col gap-1.5">
@@ -149,7 +149,7 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
             <span className="text-xs text-[var(--text-2)]">Deviance gap closed</span>
             <ArrowUpRight className="h-4 w-4 text-[var(--text-2)] group-hover:text-[var(--text)]" />
           </div>
-          <div className="text-3xl font-light text-[var(--text)] tabular-nums">
+          <div className="text-[36px] font-light text-[var(--text)] tabular-nums leading-none whitespace-nowrap">
             {gapClosed !== undefined ? formatPct(gapClosed, 2) : "—"}
           </div>
           <div className="flex flex-col gap-1.5">
@@ -175,7 +175,7 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
             <span className="text-xs text-[var(--text-2)]">CoIL 2000 customers</span>
             <ArrowUpRight className="h-4 w-4 text-[var(--text-2)] group-hover:text-[var(--text)]" />
           </div>
-          <div className="text-3xl font-light text-[var(--text)] tabular-nums">
+          <div className="text-[36px] font-light text-[var(--text)] tabular-nums leading-none whitespace-nowrap">
             {formatInt(manifest.recommender_n_customers)}
           </div>
           <span className="text-xs text-[var(--text-2)]">5-fold × 10 hide seeds</span>
@@ -190,11 +190,11 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
             <span className="text-xs text-[var(--text-2)]">Pure-premium Gini (capped)</span>
             <ArrowUpRight className="h-4 w-4 text-[var(--text-2)] group-hover:text-[var(--text)]" />
           </div>
-          <div className="flex items-baseline gap-3 font-mono-tabular">
-            <span className="text-2xl font-normal text-[var(--amber)]">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 font-mono-tabular whitespace-nowrap">
+            <span className="text-[28px] font-normal text-[var(--amber)] leading-none">
               {lgbmGini !== undefined ? formatFixed(lgbmGini, 4) : "—"}
             </span>
-            <span className="text-sm text-[var(--slate)]">
+            <span className="text-xs text-[var(--slate)]">
               vs {glmGini !== undefined ? formatFixed(glmGini, 4) : "—"}
             </span>
           </div>
