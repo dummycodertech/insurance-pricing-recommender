@@ -22,6 +22,12 @@ export function PricingPage() {
   return (
     <div className="flex flex-col">
       <div className="relative w-full overflow-hidden -mt-[72px] pt-28 pb-8 border-b border-[var(--line)]">
+        <motion.span
+          layoutId="domain-header-pricing"
+          transition={{ duration: 0.42, ease: [0.65, 0, 0.35, 1] }}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-[var(--amber)]/65 z-20"
+        />
         <div
           aria-hidden="true"
           className="absolute inset-0 pointer-events-none"
@@ -64,7 +70,7 @@ export function PricingPage() {
                   {active && (
                     <motion.span
                       layoutId="pricing-tab"
-                      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                       className="absolute inset-0 rounded-[6px] bg-[var(--amber)]"
                     />
                   )}

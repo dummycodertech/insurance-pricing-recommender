@@ -287,7 +287,7 @@ export function RecommenderStudio() {
           </div>
 
           {!result && loading ? (
-            <ApiSkeleton rows={6} />
+            <ApiSkeleton rows={6} className="min-h-[396px]" />
           ) : result && result.recommendations.length > 0 ? (
             <div className={`overflow-x-auto transition-opacity ${loading ? "opacity-60" : "opacity-100"}`}>
               <div className="min-w-[380px]">

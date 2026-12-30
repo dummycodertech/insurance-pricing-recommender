@@ -392,9 +392,11 @@ export function PipelinePlanes({ results }: { results: ResultsArtifact | null })
       render: (ctx, w, h, elapsed) => {
         if (!prog || !vao || textures.length === 0) return;
         const p = camProgressRef.current;
-        const camZ = 4.65 - p * 5.0;
+        const aspect = w / Math.max(h, 1);
+        const baseCamZ = Math.max(4.65, 4.65 * (1.75 / Math.max(aspect, 0.75)));
+        const camZ = baseCamZ - p * 5.0;
         const camY = 0.08 + Math.sin(elapsed * 0.35) * 0.03;
-        const proj = mat4Perspective(0.56, w / Math.max(h, 1), 0.1, 30);
+        const proj = mat4Perspective(0.56, aspect, 0.1, 30);
         const view = mat4Translate(0, -camY, -camZ);
         const vp = mat4Mul(proj, view);
 

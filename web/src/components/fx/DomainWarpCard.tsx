@@ -106,6 +106,15 @@ export function DomainWarpCard({
         }}
       />
 
+      {/* Shared-element accent ribbon expanding into destination route header */}
+      <motion.span
+        layoutId={tone === "amber" ? "domain-header-pricing" : "domain-header-recommender"}
+        transition={{ duration: 0.42, ease: [0.65, 0, 0.35, 1] }}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[2px] z-20"
+        style={{ backgroundColor: tone === "amber" ? "var(--amber)" : "var(--lime)" }}
+      />
+
       <Link
         to={to}
         className="relative z-10 flex h-full min-h-[360px] flex-col justify-between p-7 sm:p-8"

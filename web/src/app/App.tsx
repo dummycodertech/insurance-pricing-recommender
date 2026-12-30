@@ -40,7 +40,7 @@ function AnimatedRoutes() {
       >
         <Suspense
           fallback={
-            <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12 text-xs text-[var(--text-2)]">
+            <div className="mx-auto max-w-6xl min-h-[100svh] px-4 sm:px-6 py-12 text-xs text-[var(--text-2)]">
               Loading page...
             </div>
           }

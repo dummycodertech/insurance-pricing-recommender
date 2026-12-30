@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { motion } from "framer-motion";
 import { Info, RefreshCw } from "lucide-react";
 import { AnimatedNumber } from "../../components/AnimatedNumber";
-import { ApiErrorBox, ApiSkeleton, ColdStartNotice } from "../../components/ApiState";
+import { ApiErrorBox, ColdStartNotice } from "../../components/ApiState";
 import { MagneticButton } from "../../components/fx/MagneticButton";
 import { Badge, Card, CleanSelect } from "../../components/Primitives";
 import { ApiError, fetchQuote, type QuotePayload, type QuoteResponse } from "../../lib/api";
@@ -340,15 +340,21 @@ export function QuoteWorkbench() {
         )}
 
         {!quote && loading ? (
-          <Card>
-            <ApiSkeleton rows={6} />
-          </Card>
+          <div className="flex flex-col gap-6 min-h-[820px]" aria-label="Loading quote results" role="status">
+            <div className="panel-surface p-4 h-[260px] animate-pulse bg-white/[0.03]" />
+            <div className="panel-surface p-6 h-[120px] animate-pulse bg-white/[0.03]" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="panel-surface p-6 h-[220px] animate-pulse bg-white/[0.03]" />
+              <div className="panel-surface p-6 h-[220px] animate-pulse bg-white/[0.03]" />
+            </div>
+            <div className="panel-surface p-6 h-[170px] animate-pulse bg-white/[0.03]" />
+          </div>
         ) : (
           <div className={`flex flex-col gap-6 transition-opacity duration-200 ${loading ? "opacity-60" : "opacity-100"}`}>
             {/* E2 Holographic CC0 sedan GLB above the two premiums */}
             <Suspense
               fallback={
-                <div className="panel-surface p-4 flex flex-col gap-3">
+                <div className="panel-surface p-4 h-[260px] flex flex-col gap-3">
                   <div className="h-[168px] w-full rounded-[12px] bg-[#0B0D12]" />
                 </div>
               }

@@ -139,7 +139,8 @@ void main() {
   float wy = (h1 + h2 + h3) * flank - 0.36;
 
   float persp = 1.65 / max(wz, 0.5);
-  vec2 wavePos = vec2(wx * persp / max(uAspect * 0.56, 0.55), wy * persp * 1.25 + 0.04);
+  float narrowDrop = (uAspect < 0.78) ? -0.18 : 0.0;
+  vec2 wavePos = vec2(wx * persp / max(uAspect * 0.56, 0.55), wy * persp * 1.25 + 0.04 + narrowDrop);
 
   // Normalized crest height for ref-3 color mapping
   float crest = clamp((h1 + h2 + h3) * flank * 1.35 + 0.48, 0.0, 1.0);

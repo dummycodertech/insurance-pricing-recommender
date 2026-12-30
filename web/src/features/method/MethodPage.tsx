@@ -189,16 +189,16 @@ export function MethodPage() {
           </p>
         </header>
 
-        {loading && <ApiSkeleton rows={5} />}
-        {error && <ApiErrorBox title="Could not load committed results" detail={error} />}
-
         {/* E5 3D canvas-texture pipeline planes (schema + aggregates only, zero rows) */}
-        <section id="pipeline" className="scroll-mt-24 flex flex-col gap-4">
+        <section id="pipeline" className="scroll-mt-24 flex flex-col gap-4 min-h-[1080px]">
           <h2 className="text-xl font-medium text-[var(--text)]">Pipeline stages</h2>
-          <Suspense fallback={<ApiSkeleton rows={4} />}>
+          <Suspense fallback={<div className="min-h-[1020px] rounded-[16px] border border-[var(--line)] bg-[var(--surface-1)]/40" />}>
             <PipelinePlanes results={results} />
           </Suspense>
         </section>
+
+        {loading && <ApiSkeleton rows={8} className="min-h-[520px]" />}
+        {error && <ApiErrorBox title="Could not load committed results" detail={error} />}
 
         {/* 01 Data integrity (tables sit directly on background with hairline rules) */}
         {results && (

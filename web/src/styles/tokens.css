@@ -41,15 +41,15 @@
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* >>> Type Scale (min 12px) */
-  --text-xs: 12px;
-  --text-sm: 14px;
-  --text-base: 16px;
-  --text-lg: 20px;
-  --text-xl: 28px;
-  --text-2xl: 40px;
-  --text-3xl: 64px;
-  --text-hero: clamp(44px, 7vw, 96px);
+  /* >>> Type Scale (min 12px; --type-* avoids overriding Tailwind v4 text-* utilities) */
+  --type-xs: 12px;
+  --type-sm: 14px;
+  --type-base: 16px;
+  --type-lg: 20px;
+  --type-xl: 28px;
+  --type-2xl: 40px;
+  --type-3xl: 64px;
+  --type-hero: clamp(44px, 7vw, 96px);
 
   /* >>> Shape & Grid (8px base) */
   --radius-control: 8px;

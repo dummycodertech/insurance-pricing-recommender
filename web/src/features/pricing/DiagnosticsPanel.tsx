@@ -65,8 +65,14 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
     Number((calMax + calPad).toFixed(3)),
   ];
 
-  const lgbmVsGlm = p2.pairwise_cluster_bootstrap_cis.lgbm_minus_glm;
-  const glmVsConst = p2.pairwise_cluster_bootstrap_cis.glm_minus_constant;
+  const pairwisePairs = [
+    { key: "glm_minus_constant", label: "GLM − Constant" },
+    { key: "lgbm_freq_glm_sev_minus_constant", label: "Hybrid − Constant" },
+    { key: "lgbm_freq_glm_sev_minus_glm", label: "Hybrid − GLM" },
+    { key: "lgbm_minus_constant", label: "LightGBM − Constant" },
+    { key: "lgbm_minus_glm", label: "LightGBM − GLM" },
+    { key: "lgbm_minus_lgbm_freq_glm_sev", label: "LightGBM − Hybrid" },
+  ] as const;
 
   return (
     <div className="flex flex-col gap-10">
@@ -128,25 +134,46 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
           </table>
         </div>
 
-        <div className="flex flex-wrap gap-x-6 gap-y-1.5 text-xs font-mono-tabular text-[var(--text-2)]">
-          <span>
-            LGBM − GLM Poisson:{" "}
-            {lgbmVsGlm?.poisson_deviance
-              ? `${formatSigned(lgbmVsGlm.poisson_deviance.diff_b_minus_a, 6)} ${formatCiRaw(lgbmVsGlm.poisson_deviance.ci_low, lgbmVsGlm.poisson_deviance.ci_high, 6)}`
-              : "—"}
-          </span>
-          <span>
-            LGBM − GLM Gamma:{" "}
-            {lgbmVsGlm?.gamma_deviance_capped
-              ? `${formatSigned(lgbmVsGlm.gamma_deviance_capped.diff_b_minus_a, 6)} ${formatCiRaw(lgbmVsGlm.gamma_deviance_capped.ci_low, lgbmVsGlm.gamma_deviance_capped.ci_high, 6)}`
-              : "—"}
-          </span>
-          <span>
-            GLM − Constant Gamma:{" "}
-            {glmVsConst?.gamma_deviance_capped
-              ? `${formatSigned(glmVsConst.gamma_deviance_capped.diff_b_minus_a, 6)} ${formatCiRaw(glmVsConst.gamma_deviance_capped.ci_low, glmVsConst.gamma_deviance_capped.ci_high, 6)}`
-              : "—"}
-          </span>
+        <div className="overflow-x-auto border-t border-[var(--line)] pt-3">
+          <div className="text-xs font-medium text-[var(--text-2)] mb-2">
+            Pairwise cluster-bootstrap differences (95% CI, 1,000 resamples)
+          </div>
+          <table className="w-full text-xs font-mono-tabular">
+            <thead>
+              <tr className="border-b border-[var(--line)] text-[var(--text-2)] font-sans">
+                <th className="py-1.5 text-left font-medium">Comparison</th>
+                <th className="py-1.5 text-right font-medium">Δ Poisson dev.</th>
+                <th className="py-1.5 text-right font-medium">Δ Gamma dev. (cap)</th>
+                <th className="py-1.5 text-right font-medium">Δ Capped Gini</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pairwisePairs.map(({ key, label }) => {
+                const pair = p2.pairwise_cluster_bootstrap_cis[key];
+                if (!pair) return null;
+                return (
+                  <tr key={key} className="border-b border-[var(--line)] last:border-b-0">
+                    <td className="py-2 font-sans text-[var(--text)] whitespace-nowrap">{label}</td>
+                    <td className="py-2 pl-3 text-right whitespace-nowrap text-[var(--text-2)]">
+                      {pair.poisson_deviance
+                        ? `${formatSigned(pair.poisson_deviance.diff_b_minus_a, 6)} ${formatCiRaw(pair.poisson_deviance.ci_low, pair.poisson_deviance.ci_high, 6)}`
+                        : "—"}
+                    </td>
+                    <td className="py-2 pl-3 text-right whitespace-nowrap text-[var(--text-2)]">
+                      {pair.gamma_deviance_capped
+                        ? `${formatSigned(pair.gamma_deviance_capped.diff_b_minus_a, 6)} ${formatCiRaw(pair.gamma_deviance_capped.ci_low, pair.gamma_deviance_capped.ci_high, 6)}`
+                        : "—"}
+                    </td>
+                    <td className="py-2 pl-3 text-right whitespace-nowrap text-[var(--text-2)]">
+                      {pair.pure_premium_gini_capped
+                        ? `${formatSigned(pair.pure_premium_gini_capped.diff_b_minus_a, 4)} ${formatCiRaw(pair.pure_premium_gini_capped.ci_low, pair.pure_premium_gini_capped.ci_high, 4)}`
+                        : "—"}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       </section>
 
@@ -185,34 +212,51 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
               5,000-row discovery sample; amber highlights the 5 pairs frozen before refitting.
             </p>
           </div>
-          <div className="flex flex-col gap-3">
-            {p3.shap_top10.map((row) => {
+          <ChartWithTable
+            caption="Top 10 pairwise SHAP interaction strengths on the 5,000-row discovery sample"
+            headers={["Feature pair", "Mean |SHAP interaction|", "Frozen for GLM refit"]}
+            rows={p3.shap_top10.map((row) => {
               const key = [row.feature_a, row.feature_b].sort().join("::");
-              const isFrozen = frozenSet.has(key);
-              const pct = maxShap > 0 ? (row.mean_abs_interaction / maxShap) * 100 : 0;
-              return (
-                <div key={key} className="flex flex-col gap-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className={isFrozen ? "text-[var(--text)]" : "text-[var(--text-2)]"}>
-                      {row.feature_a} × {row.feature_b}
-                    </span>
-                    <span className="font-mono-tabular text-[var(--text-2)]">
-                      {formatFixed(row.mean_abs_interaction, 6)}
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
-                    <div
-                      className="h-full rounded-full"
-                      style={{
-                        width: `${pct}%`,
-                        backgroundColor: isFrozen ? "var(--amber)" : "var(--slate)",
-                      }}
-                    />
-                  </div>
-                </div>
-              );
+              return [
+                `${row.feature_a} × ${row.feature_b}`,
+                formatFixed(row.mean_abs_interaction, 6),
+                frozenSet.has(key) ? "Yes" : "No",
+              ];
             })}
-          </div>
+          >
+            <div className="flex flex-col gap-3">
+              {p3.shap_top10.map((row) => {
+                const key = [row.feature_a, row.feature_b].sort().join("::");
+                const isFrozen = frozenSet.has(key);
+                const pct = maxShap > 0 ? (row.mean_abs_interaction / maxShap) * 100 : 0;
+                return (
+                  <div
+                    key={key}
+                    title={`${row.feature_a} × ${row.feature_b}: ${formatFixed(row.mean_abs_interaction, 6)}${isFrozen ? " (frozen)" : ""}`}
+                    className="flex flex-col gap-1"
+                  >
+                    <div className="flex items-center justify-between text-xs">
+                      <span className={isFrozen ? "text-[var(--text)]" : "text-[var(--text-2)]"}>
+                        {row.feature_a} × {row.feature_b}
+                      </span>
+                      <span className="font-mono-tabular text-[var(--text-2)]">
+                        {formatFixed(row.mean_abs_interaction, 6)}
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${pct}%`,
+                          backgroundColor: isFrozen ? "var(--amber)" : "var(--slate)",
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </ChartWithTable>
         </div>
 
         <div className="lg:col-span-5 flex flex-col justify-between gap-5 lg:border-l lg:border-[var(--line)] lg:pl-8">

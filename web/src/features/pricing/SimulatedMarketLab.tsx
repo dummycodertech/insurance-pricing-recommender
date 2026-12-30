@@ -314,7 +314,8 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
                     stroke={CHART_THEME.colors.slate}
                     strokeWidth={2}
                     strokeDasharray="5 4"
-                    animationDuration={350}
+                    animationDuration={320}
+                    animationEasing="ease-in-out"
                     dot={{ r: 3.5, fill: CHART_THEME.colors.slate }}
                   />
                   <Line
@@ -323,7 +324,8 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
                     name={lrSeriesB}
                     stroke={CHART_THEME.colors.amber}
                     strokeWidth={2.4}
-                    animationDuration={350}
+                    animationDuration={320}
+                    animationEasing="ease-in-out"
                     dot={{ r: 4, fill: CHART_THEME.colors.amber }}
                   />
                 </LineChart>
@@ -407,7 +409,8 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
                     name={diffSeries}
                     stroke={CHART_THEME.colors.amber}
                     strokeWidth={2.4}
-                    animationDuration={350}
+                    animationDuration={320}
+                    animationEasing="ease-in-out"
                     dot={{ r: 4, fill: CHART_THEME.colors.amber }}
                   />
                   <Line
@@ -417,7 +420,8 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
                     stroke={CHART_THEME.colors.loss}
                     strokeWidth={2}
                     strokeDasharray="5 4"
-                    animationDuration={350}
+                    animationDuration={320}
+                    animationEasing="ease-in-out"
                     dot={{ r: 3.5, fill: CHART_THEME.colors.loss }}
                   />
                 </LineChart>

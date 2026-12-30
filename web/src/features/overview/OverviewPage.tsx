@@ -47,26 +47,26 @@ function StaticHeroFallback() {
           </linearGradient>
         </defs>
         <path
-          d="M 0 365 C 280 330, 520 392, 760 356 C 1020 322, 1240 374, 1440 352"
+          d="M 0 448 C 280 420, 520 468, 760 440 C 1020 416, 1240 456, 1440 438"
           fill="none"
           stroke="url(#staticAmber)"
           strokeWidth="3"
         />
         <path
-          d="M 0 377 C 280 342, 520 404, 760 368 C 1020 334, 1240 386, 1440 364"
+          d="M 0 460 C 280 432, 520 480, 760 452 C 1020 428, 1240 468, 1440 450"
           fill="none"
           stroke="url(#staticAmber)"
           strokeWidth="1.5"
           strokeOpacity="0.45"
         />
         <path
-          d="M 0 462 C 300 492, 540 432, 780 468 C 1040 502, 1260 444, 1440 466"
+          d="M 0 524 C 300 546, 540 500, 780 528 C 1040 554, 1260 510, 1440 526"
           fill="none"
           stroke="url(#staticLime)"
           strokeWidth="3"
         />
         <path
-          d="M 0 474 C 300 504, 540 444, 780 480 C 1040 514, 1260 456, 1440 478"
+          d="M 0 536 C 300 558, 540 512, 780 540 C 1040 566, 1260 522, 1440 538"
           fill="none"
           stroke="url(#staticLime)"
           strokeWidth="1.5"
@@ -74,7 +74,7 @@ function StaticHeroFallback() {
         />
         <text
           x="72"
-          y="348"
+          y="430"
           fill="#E79E05"
           fontSize="13"
           fontFamily="IBM Plex Mono, monospace"
@@ -84,7 +84,7 @@ function StaticHeroFallback() {
         </text>
         <text
           x="72"
-          y="448"
+          y="508"
           fill="#B9CC2F"
           fontSize="13"
           fontFamily="IBM Plex Mono, monospace"
@@ -309,10 +309,29 @@ export function OverviewPage() {
           </div>
 
           <div className="flex flex-col gap-4" onPointerLeave={spotlight.clear}>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+            <div
+              className={`relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 transition-opacity duration-200 ${
+                spotlight.activeGroup && spotlight.activeGroup !== "lane-a"
+                  ? "opacity-30"
+                  : "opacity-100"
+              }`}
+            >
+              {/* Traveling data pulse connecting Track A stages (GPU transform only) */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none hidden lg:block absolute inset-x-0 top-1/2 -translate-y-1/2 h-px overflow-hidden z-0"
+              >
+                <div className="absolute inset-0 bg-[var(--amber)]/20" />
+                <div
+                  className="animate-track-pulse h-[2px] w-1/5 -translate-y-[0.5px] rounded-full"
+                  style={{
+                    background:
+                      "linear-gradient(90deg, transparent, var(--amber), #FFF1CC, transparent)",
+                  }}
+                />
+              </div>
               {LANE_A.map((step, i) => {
                 const id = `lane-a-${i}`;
-                const dimmed = spotlight.isDimmed(id, "lane-a");
                 const focused = spotlight.isHighlighted(id);
                 return (
                   <Link
@@ -324,9 +343,7 @@ export function OverviewPage() {
                         spotlight.toggle(id, "lane-a");
                       }
                     }}
-                    className={`rounded-[8px] border bg-[var(--surface-1)] px-4 py-3 text-sm text-[var(--text)] transition-all duration-200 flex items-center justify-between gap-2 ${
-                      dimmed ? "opacity-30" : "opacity-100"
-                    } ${
+                    className={`relative z-10 rounded-[8px] border bg-[var(--surface-1)] px-4 py-3 text-sm text-[var(--text)] transition-colors duration-200 flex items-center justify-between gap-2 ${
                       focused
                         ? "border-[var(--amber)]"
                         : "border-[var(--line)] hover:border-[var(--amber)]"
@@ -347,10 +364,30 @@ export function OverviewPage() {
               <div className="h-px flex-1 bg-[var(--line-strong)]" />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+            <div
+              className={`relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 transition-opacity duration-200 ${
+                spotlight.activeGroup && spotlight.activeGroup !== "lane-b"
+                  ? "opacity-30"
+                  : "opacity-100"
+              }`}
+            >
+              {/* Traveling data pulse connecting Track B stages (GPU transform only) */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none hidden lg:block absolute inset-x-0 top-1/2 -translate-y-1/2 h-px overflow-hidden z-0"
+              >
+                <div className="absolute inset-0 bg-[var(--lime)]/20" />
+                <div
+                  className="animate-track-pulse h-[2px] w-1/5 -translate-y-[0.5px] rounded-full"
+                  style={{
+                    animationDelay: "1.4s",
+                    background:
+                      "linear-gradient(90deg, transparent, var(--lime), #EEF5BE, transparent)",
+                  }}
+                />
+              </div>
               {LANE_B.map((step, i) => {
                 const id = `lane-b-${i}`;
-                const dimmed = spotlight.isDimmed(id, "lane-b");
                 const focused = spotlight.isHighlighted(id);
                 return (
                   <Link
@@ -362,9 +399,7 @@ export function OverviewPage() {
                         spotlight.toggle(id, "lane-b");
                       }
                     }}
-                    className={`rounded-[8px] border bg-[var(--surface-1)] px-4 py-3 text-sm text-[var(--text)] transition-all duration-200 flex items-center justify-between gap-2 ${
-                      dimmed ? "opacity-30" : "opacity-100"
-                    } ${
+                    className={`relative z-10 rounded-[8px] border bg-[var(--surface-1)] px-4 py-3 text-sm text-[var(--text)] transition-colors duration-200 flex items-center justify-between gap-2 ${
                       focused
                         ? "border-[var(--lime)]"
                         : "border-[var(--line)] hover:border-[var(--lime)]"
