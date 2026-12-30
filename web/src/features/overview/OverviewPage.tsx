@@ -3,6 +3,8 @@ import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { registerHeroElement } from "../../components/fx/domainWarpRegistry";
+import { HeroTearFringes, HeroTearReveal } from "../../components/fx/HeroTear";
+import { useHeroTear } from "../../components/fx/useHeroTear";
 import { LetterParallaxHeading } from "../../components/fx/LetterParallaxHeading";
 import { MagneticButton } from "../../components/fx/MagneticButton";
 import { useSpotlight } from "../../components/fx/useSpotlight";
@@ -10,7 +12,7 @@ import { useResults } from "../../lib/artifacts";
 import { prefersReducedMotion } from "../../lib/quality";
 import { rendererManager } from "../../lib/rendererManager";
 import { CrocusSplitDeck } from "./CrocusSplitDeck";
-import { HeroStageConsole } from "./HeroStageConsole";
+import { HeroStageConsole, type StageTab } from "./HeroStageConsole";
 
 const HeroScene = lazy(() => import("../../components/fx/HeroScene"));
 
@@ -24,7 +26,7 @@ function StaticHeroFallback() {
       className="absolute inset-0 overflow-hidden pointer-events-none"
       style={{
         background:
-          "radial-gradient(65% 50% at 50% 24%, rgba(59, 42, 122, 0.34), transparent 72%), #07080B",
+          "linear-gradient(180deg, transparent 72%, var(--page-base) 100%), linear-gradient(140deg, var(--hero-steel) 0%, var(--hero-blue) 38%, var(--hero-aqua) 74%, var(--page-base) 100%)",
       }}
     >
       <svg
@@ -72,41 +74,34 @@ function StaticHeroFallback() {
           strokeWidth="1.5"
           strokeOpacity="0.45"
         />
-        <text
-          x="72"
-          y="430"
-          fill="#E79E05"
-          fontSize="13"
-          fontFamily="IBM Plex Mono, monospace"
-          opacity="0.85"
-        >
-          pricing
-        </text>
-        <text
-          x="72"
-          y="508"
-          fill="#B9CC2F"
-          fontSize="13"
-          fontFamily="IBM Plex Mono, monospace"
-          opacity="0.85"
-        >
-          ranking
-        </text>
       </svg>
     </div>
   );
 }
 
+const CHART_INTRO: Record<StageTab, { heading: string; body: string }> = {
+  motor: {
+    heading: "Same drivers, two ways to price them",
+    body: "Insurer A prices with a GLM, the traditional actuarial model. Insurer B uses LightGBM. Both quote the same drivers, who choose between them. Then we check how much each pays in claims against what it collects. Claims are real; the switching is simulated.",
+  },
+  ranking: {
+    heading: "Which policy should this household see next?",
+    body: "A separate experiment with different customers. It looks at the policies a household already holds and ranks the ones it doesn't.",
+  },
+};
+
 export function OverviewPage() {
   const { data: results } = useResults();
+  const [stageTab, setStageTab] = useState<StageTab>("motor");
   const heroSectionRef = useRef<HTMLElement | null>(null);
   const heroCopyRef = useRef<HTMLDivElement | null>(null);
+  const heroCopyCloneRef = useRef<HTMLDivElement | null>(null);
+  const heroButtonsRef = useRef<HTMLDivElement | null>(null);
   const consoleWrapRef = useRef<HTMLDivElement | null>(null);
   const scrollProgressRef = useRef(0);
-  const labelPricingRef = useRef<HTMLSpanElement | null>(null);
-  const labelRankingRef = useRef<HTMLSpanElement | null>(null);
   const [heroFallback, setHeroFallback] = useState(() => rendererManager.getTier() === "static");
   const spotlight = useSpotlight();
+  const tear = useHeroTear(heroSectionRef);
 
   const handleFallbackChange = useCallback((useFb: boolean) => {
     setHeroFallback(useFb);
@@ -123,12 +118,16 @@ export function OverviewPage() {
     const section = heroSectionRef.current;
     const consoleEl = consoleWrapRef.current;
     const copyEl = heroCopyRef.current;
+    const copyCloneEl = heroCopyCloneRef.current;
+    const buttonsEl = heroButtonsRef.current;
     if (!section || !consoleEl) return;
 
     if (prefersReducedMotion()) {
       scrollProgressRef.current = 0;
       consoleEl.style.transform = "none";
       if (copyEl) copyEl.style.opacity = "1";
+      if (copyCloneEl) copyCloneEl.style.opacity = "1";
+      if (buttonsEl) buttonsEl.style.opacity = "1";
       return;
     }
 
@@ -153,10 +152,13 @@ export function OverviewPage() {
             },
           });
 
-          // Fade hero copy gracefully as curl swirl opens into the two ribbons
-          if (copyEl) {
+          // Fade hero copy, dark ink tear copy, and buttons together as curl swirl opens
+          const fadeTargets = [copyEl, copyCloneEl, buttonsEl].filter(
+            (n): n is HTMLDivElement => n !== null,
+          );
+          if (fadeTargets.length > 0) {
             gsap.fromTo(
-              copyEl,
+              fadeTargets,
               { opacity: 1, y: 0 },
               {
                 opacity: 0,
@@ -172,7 +174,7 @@ export function OverviewPage() {
             );
           }
 
-          // Rise & flatten dashboard window (rotateX 18deg -> 0deg, GPU transform only)
+          // Rise & flatten dashboard window (rotateX 18deg -> 0deg, completely flat once centered)
           gsap.fromTo(
             consoleEl,
             {
@@ -189,7 +191,7 @@ export function OverviewPage() {
               scrollTrigger: {
                 trigger: consoleEl,
                 start: "top 95%",
-                end: "top 28%",
+                end: "top 38%",
                 scrub: 0.75,
               },
             },
@@ -206,14 +208,14 @@ export function OverviewPage() {
     };
   }, []);
 
+  const intro = CHART_INTRO[stageTab];
+
   return (
     <div className="flex flex-col pb-8 min-w-0">
       {/* Shared single WebGL2 canvas on "/" (clips E1/E6 to hero; draws E9 into cards) */}
       <Suspense fallback={null}>
         <HeroScene
           scrollProgressRef={scrollProgressRef}
-          labelPricingRef={labelPricingRef}
-          labelRankingRef={labelRankingRef}
           onFallbackChange={handleFallbackChange}
         />
       </Suspense>
@@ -223,14 +225,46 @@ export function OverviewPage() {
         ref={heroSectionRef}
         className="relative z-10 w-full min-h-[min(138svh,1260px)] overflow-x-clip -mt-[72px]"
       >
+        {/* Layer 0: steel-to-ink-navy fallback gradient when WebGL is static/lost */}
         {heroFallback && (
-          <div className="absolute inset-x-0 top-0 h-[min(100svh,900px)] pointer-events-none z-0">
+          <div className="absolute inset-0 pointer-events-none z-0">
             <StaticHeroFallback />
           </div>
         )}
 
-        <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 pt-28 sm:pt-32 pb-12 flex flex-col items-center min-w-0">
-          <div ref={heroCopyRef} className="flex flex-col items-center text-center max-w-4xl">
+        {/* Layer 1: tear fibre fringes (below original text, above wave) */}
+        <HeroTearFringes
+          fringeOuterRef={tear.fringeOuterRef}
+          fringeInnerRef={tear.fringeInnerRef}
+        />
+
+        {/* Layer 3: tear reveal layer (solid #FF5A36 + inner shadow + aligned #0A0F18 text copy) */}
+        <HeroTearReveal
+          revealLayerRef={tear.revealLayerRef}
+          shadowSvgRef={tear.shadowSvgRef}
+          shadowPathRef={tear.shadowPathRef}
+        >
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-28 sm:pt-32 pb-12 flex flex-col items-center min-w-0">
+            <div ref={heroCopyCloneRef} className="flex flex-col items-center text-center max-w-4xl">
+              <div
+                className="font-display font-semibold text-[#0A0F18] leading-[1.04] [text-wrap:balance]"
+                style={{ fontSize: "clamp(40px, 6.5vw, 88px)" }}
+              >
+                Price the risk. Then test the price.
+              </div>
+
+              <p className="mt-6 max-w-xl text-base text-[#0A0F18] leading-relaxed [text-wrap:balance]">
+                A LightGBM motor pricing model competes against a GLM in a simulated two-insurer
+                market. A separate recommender ranks unheld policies from what a household already
+                has.
+              </p>
+            </div>
+          </div>
+        </HeroTearReveal>
+
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-28 sm:pt-32 pb-12 flex flex-col items-center min-w-0">
+          {/* Layer 2: original hero text (above fringes, below reveal layer) */}
+          <div ref={heroCopyRef} className="relative z-10 flex flex-col items-center text-center max-w-4xl">
             <h1
               className="font-display font-semibold text-[var(--text)] leading-[1.04]"
               style={{ fontSize: "clamp(40px, 6.5vw, 88px)" }}
@@ -238,40 +272,61 @@ export function OverviewPage() {
               Price the risk. Then test the price.
             </h1>
 
-            <p className="mt-6 max-w-xl text-base text-[var(--text-2)] leading-relaxed [text-wrap:balance]">
+            <p className="mt-6 max-w-xl text-base text-[#C3CEDB] leading-relaxed [text-wrap:balance]">
               A LightGBM motor pricing model competes against a GLM in a simulated two-insurer
               market. A separate recommender ranks unheld policies from what a household already
               has.
             </p>
-
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <MagneticButton>
-                {(labelStyle) => (
-                  <Link
-                    to="/pricing"
-                    className="inline-flex items-center rounded-[8px] bg-[var(--text)] px-6 py-3 text-sm font-medium text-[var(--bg)] hover:bg-white transition-colors"
-                  >
-                    <motion.span style={labelStyle} className="inline-flex items-center gap-2">
-                      Launch Pricing Lab
-                      <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
-                    </motion.span>
-                  </Link>
-                )}
-              </MagneticButton>
-              <Link
-                to="/recommender"
-                className="inline-flex items-center rounded-[8px] border border-[var(--line-strong)] bg-[var(--surface-1)]/80 px-6 py-3 text-sm font-medium text-[var(--text)] hover:border-[var(--lime)] transition-colors"
-              >
-                Open Recommender
-              </Link>
-            </div>
           </div>
 
+          {/* Layer 4: buttons (above tear reveal layer so clicks are never blocked) */}
           <div
-            ref={consoleWrapRef}
-            className="mt-32 sm:mt-56 w-full min-w-0 will-change-transform"
+            ref={heroButtonsRef}
+            className="relative z-30 mt-8 flex flex-wrap items-center justify-center gap-3"
           >
-            <HeroStageConsole results={results} />
+            <MagneticButton>
+              {(labelStyle) => (
+                <Link
+                  to="/pricing"
+                  className="inline-flex items-center rounded-[8px] bg-[var(--text)] px-6 py-3 text-sm font-medium text-[var(--bg)] hover:bg-white transition-colors"
+                >
+                  <motion.span style={labelStyle} className="inline-flex items-center gap-2">
+                    Launch Pricing Lab
+                    <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+                  </motion.span>
+                </Link>
+              )}
+            </MagneticButton>
+            <Link
+              to="/recommender"
+              className="inline-flex items-center rounded-[8px] border border-[var(--line-strong)] bg-[var(--surface-1)]/80 px-6 py-3 text-sm font-medium text-[var(--text)] hover:border-[var(--lime)] transition-colors"
+            >
+              Open Recommender
+            </Link>
+          </div>
+
+          {/* Chart section intro + flat panel (same left edge, 32px gap, soft feathered dark scrim) */}
+          <div className="relative z-30 mt-28 sm:mt-48 w-full min-w-0">
+            <div className="relative mb-8 max-w-2xl text-left">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-x-10 -inset-y-8 -z-10"
+                style={{
+                  background:
+                    "radial-gradient(ellipse 50% 50% at 45% 50%, rgba(7, 8, 11, 0.72) 0%, rgba(7, 8, 11, 0.36) 44%, transparent 72%)",
+                }}
+              />
+              <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--text)] leading-tight">
+                {intro.heading}
+              </h2>
+              <p className="mt-2.5 text-sm sm:text-[15px] text-[#C3CEDB] leading-relaxed">
+                {intro.body}
+              </p>
+            </div>
+
+            <div ref={consoleWrapRef} className="w-full min-w-0 will-change-transform">
+              <HeroStageConsole results={results} tab={stageTab} onTabChange={setStageTab} />
+            </div>
           </div>
         </div>
       </section>

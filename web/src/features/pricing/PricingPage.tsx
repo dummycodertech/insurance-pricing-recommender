@@ -33,7 +33,7 @@ export function PricingPage() {
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              "radial-gradient(60% 95% at 18% 0%, rgba(231, 158, 5, 0.14), rgba(59, 42, 122, 0.08) 52%, transparent 100%)",
+              "radial-gradient(60% 95% at 18% 0%, rgba(231, 158, 5, 0.12), transparent 62%)",
           }}
         />
         <header className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 flex flex-col gap-3">

@@ -36,7 +36,7 @@ export function RecommenderPage() {
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              "radial-gradient(60% 95% at 18% 0%, rgba(185, 204, 47, 0.12), rgba(59, 42, 122, 0.07) 52%, transparent 100%)",
+              "radial-gradient(60% 95% at 18% 0%, rgba(185, 204, 47, 0.11), transparent 62%)",
           }}
         />
         <header className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 flex flex-col gap-3">

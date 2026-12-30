@@ -1,10 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "../../lib/quality";
 
-// >>> E8 Letter Parallax (used ONCE on Overview section headline)
-// Alternate letters travel at two vertical speeds on scroll and align
-// EXACTLY at y = 0 when the heading reaches the vertical center of the viewport.
-// Full sentence is preserved in aria-label; GPU transform only.
+// >>> One-shot letter settle animation (used ONCE on Overview section headline)
+// Plays once when entering view, finishes in ~780ms, and locks permanently on
+// one baseline (translateY(0)). Never reverses or scrambles on scroll up.
+// Full sentence is preserved in aria-label; GPU transform/opacity only.
 
 export function LetterParallaxHeading({
   text,
@@ -14,58 +14,31 @@ export function LetterParallaxHeading({
   className?: string;
 }) {
   const containerRef = useRef<HTMLHeadingElement | null>(null);
+  const [settled, setSettled] = useState(() =>
+    typeof window !== "undefined" ? prefersReducedMotion() : false,
+  );
 
   useEffect(() => {
     const el = containerRef.current;
-    if (!el || prefersReducedMotion()) return;
+    if (!el || settled) return;
+    if (prefersReducedMotion()) {
+      setSettled(true);
+      return;
+    }
 
-    let killed = false;
-    let revert: (() => void) | null = null;
-
-    Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(
-      ([{ default: gsap }, { ScrollTrigger }]) => {
-        if (killed || !containerRef.current) return;
-        gsap.registerPlugin(ScrollTrigger);
-
-        const letters = containerRef.current.querySelectorAll<HTMLSpanElement>("[data-lp-char]");
-        const evens: HTMLSpanElement[] = [];
-        const odds: HTMLSpanElement[] = [];
-        letters.forEach((node) => {
-          const idx = Number(node.dataset.lpIdx ?? "0");
-          if (idx % 2 === 0) evens.push(node);
-          else odds.push(node);
-        });
-
-        const ctx = gsap.context(() => {
-          // ScrollTrigger progress 0.5 occurs when element center hits viewport center,
-          // where both even and odd streams meet at EXACTLY y = 0.
-          const update = (progress: number) => {
-            const delta = (0.5 - progress) * 2.0; // +1 entering bottom, 0 dead center, -1 exiting top
-            const yEven = delta * -20;
-            const yOdd = delta * 20;
-            gsap.set(evens, { y: yEven });
-            gsap.set(odds, { y: yOdd });
-          };
-
-          update(0.5);
-          ScrollTrigger.create({
-            trigger: el,
-            start: "top bottom",
-            end: "bottom top",
-            scrub: true,
-            onUpdate: (self) => update(self.progress),
-          });
-        }, el);
-
-        revert = () => ctx.revert();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setSettled(true);
+          observer.disconnect();
+        }
       },
+      { threshold: 0.2 },
     );
 
-    return () => {
-      killed = true;
-      revert?.();
-    };
-  }, []);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [settled]);
 
   // Group into words so narrow screens wrap cleanly between words, never mid-word
   const words = text.split(" ");
@@ -77,12 +50,19 @@ export function LetterParallaxHeading({
         <span key={`${word}-${wIdx}`} aria-hidden="true" className="inline-block whitespace-nowrap">
           {word.split("").map((ch, cIdx) => {
             const idx = charCounter++;
+            const initialY = idx % 2 === 0 ? -14 : 14;
+            const delayMs = Math.min(idx * 14, 340);
             return (
               <span
                 key={`${wIdx}-${cIdx}`}
-                data-lp-char="1"
-                data-lp-idx={idx}
-                className="inline-block will-change-transform"
+                style={{
+                  transform: settled ? "translate3d(0, 0, 0)" : `translate3d(0, ${initialY}px, 0)`,
+                  opacity: settled ? 1 : 0.01,
+                  transition: settled
+                    ? `transform 440ms cubic-bezier(0.22, 1, 0.36, 1) ${delayMs}ms, opacity 320ms cubic-bezier(0.22, 1, 0.36, 1) ${delayMs}ms`
+                    : "none",
+                }}
+                className="inline-block"
               >
                 {ch}
               </span>

@@ -36,29 +36,45 @@ out vec4 fragColor;
 uniform float uTime;
 uniform float uScroll;
 uniform float uAspect;
+uniform vec4 uHeroRect; // x: left px, y: bottom px (GL), z: width px, w: height px
+
+// Exact 140deg CSS linear-gradient color interpolation
+vec3 sampleHeroGradient(vec2 heroPx, vec2 heroSize) {
+  float rad = 140.0 * 3.14159265 / 180.0;
+  vec2 dir = vec2(sin(rad), -cos(rad)); // CSS x right, y down
+  float halfLen = 0.5 * (abs(dir.x) * heroSize.x + abs(dir.y) * heroSize.y);
+  vec2 c = heroSize * 0.5;
+  float proj = dot(heroPx - c, dir);
+  float t = clamp((proj + halfLen) / max(2.0 * halfLen, 1.0), 0.0, 1.0);
+
+  vec3 steel = vec3(0.165, 0.282, 0.400); // #2A4866
+  vec3 blue  = vec3(0.078, 0.137, 0.239); // #14233D
+  vec3 aqua  = vec3(0.051, 0.247, 0.278); // #0D3F47
+  vec3 base  = vec3(0.027, 0.031, 0.043); // #07080B
+
+  vec3 g = mix(steel, blue, smoothstep(0.0, 0.38, t));
+  g = mix(g, aqua, smoothstep(0.38, 0.74, t));
+  g = mix(g, base, smoothstep(0.74, 1.0, t));
+
+  // Overlay: linear-gradient(180deg, transparent 72%, var(--page-base) 100%)
+  float yDown = clamp(heroPx.y / max(heroSize.y, 1.0), 0.0, 1.0);
+  float vertFade = smoothstep(0.72, 1.0, yDown);
+  return mix(g, base, vertFade);
+}
 
 void main() {
   vec3 base = vec3(0.027, 0.031, 0.043); // #07080B
 
+  vec2 heroSize = max(uHeroRect.zw, vec2(1.0));
+  vec2 heroPx = vec2(
+    gl_FragCoord.x - uHeroRect.x,
+    (uHeroRect.y + uHeroRect.w) - gl_FragCoord.y // CSS y down from hero top
+  );
+  vec3 col = sampleHeroGradient(heroPx, heroSize);
+
   vec2 p = vec2((vUv.x - 0.5) * uAspect, vUv.y - 0.5);
 
-  // Subtle violet atmospheric wash behind the wave field (atmosphere only)
-  float dHero = length(vec2(p.x * 0.72, p.y - 0.04));
-  float violetWash = exp(-dHero * dHero * 1.45) * (1.0 - 0.45 * uScroll);
-  vec3 col = base + vec3(0.231, 0.165, 0.478) * violetWash * 0.34; // #3B2A7A
-
-  // Soft arc of light behind the headline (ref-1)
-  vec2 arcCenter = vec2(0.0, -0.36);
-  float arcDist = length(vec2(p.x * 0.82, p.y - arcCenter.y));
-  float arcBand = exp(-((arcDist - 0.72) * (arcDist - 0.72)) * 16.0);
-  float arcMask = smoothstep(-0.10, 0.24, p.y) * (1.0 - 0.65 * uScroll);
-  col += vec3(0.906, 0.620, 0.020) * arcBand * arcMask * 0.14;
-
-  // Secondary faint arc behind the rising dashboard window
-  float dashGlow = exp(-length(vec2(p.x * 0.65, (p.y + 0.38) * 1.5)) * 2.2);
-  col += vec3(0.839, 0.478, 0.184) * dashGlow * (0.05 + 0.06 * smoothstep(0.1, 0.6, uScroll));
-
-  // E6 God Rays: sharpened sine beams, capped at <= 18% opacity
+  // E6 God Rays: sharpened sine beams, capped at <= 18% opacity (shape/opacity/movement/timing unchanged)
   vec2 origin = vec2(-0.18 * uAspect, 0.78);
   vec2 d = p - origin;
   float ang = atan(d.y, d.x);
@@ -71,11 +87,13 @@ void main() {
   float radialFade = exp(-dist * 0.92) * smoothstep(0.0, 0.45, vUv.y);
   float rayOpacity = min(0.16, rayShape * radialFade * 0.18) * (1.0 - 0.35 * uScroll);
 
-  vec3 rayColor = mix(vec3(0.55, 0.48, 0.92), vec3(0.95, 0.72, 0.32), smoothstep(0.25, 0.85, vUv.x * 0.5 + (1.0 - vUv.y) * 0.5));
+  // Only hue changed from violet to cool ice blue #B9DCEB at identical alpha/opacity
+  vec3 rayColor = mix(vec3(0.725, 0.863, 0.922), vec3(0.95, 0.72, 0.32), smoothstep(0.25, 0.85, vUv.x * 0.5 + (1.0 - vUv.y) * 0.5));
   col += rayColor * rayOpacity;
 
-  // Seamless fade into #07080B at bottom edge
-  float bottomFade = smoothstep(0.0, 0.18, vUv.y);
+  // Seamless fade into #07080B across the bottom 28% of the hero section (zero seam)
+  float heroYFromBottom = clamp((gl_FragCoord.y - uHeroRect.y) / heroSize.y, 0.0, 1.0);
+  float bottomFade = smoothstep(0.0, 0.28, heroYFromBottom);
   col = mix(base, col, bottomFade);
 
   // Subtle top vignette
@@ -100,6 +118,7 @@ uniform float uAspect;
 uniform float uDpr;
 uniform vec2 uPointer;
 uniform float uPointerActive;
+uniform vec2 uHeroFade; // x: hero bottom y (NDC), y: hero fade span (NDC)
 
 out vec3 vColor;
 out float vAlpha;
@@ -205,7 +224,10 @@ void main() {
   float centerQuiet = mix(1.0, smoothstep(0.16, 0.55, headDist) * 0.72 + 0.28, 1.0 - ribbonMix);
 
   float baseAlpha = mix(0.34 + 0.42 * crest, 0.56, ribbonMix);
-  vAlpha = clamp(baseAlpha * mix(depthFade * 1.5, 1.0, ribbonMix) * edgeFade * centerQuiet, 0.0, 0.90);
+  // Soft fade at bottom edge of hero and viewport so particles never hit a hard seam
+  float viewBottomFade = smoothstep(-1.02, -0.78, pos.y);
+  float heroBottomFade = smoothstep(uHeroFade.x, uHeroFade.x + uHeroFade.y, pos.y);
+  vAlpha = clamp(baseAlpha * mix(depthFade * 1.5, 1.0, ribbonMix) * edgeFade * centerQuiet * viewBottomFade * heroBottomFade, 0.0, 0.90);
 
   // Point size scales with depth and DPR
   float sizeWave = mix(3.8, 1.7, v) + crest * 1.1;
@@ -322,15 +344,11 @@ function isHeroInViewport(): boolean {
 
 export interface HeroSceneProps {
   scrollProgressRef: MutableRefObject<number>;
-  labelPricingRef?: MutableRefObject<HTMLSpanElement | null>;
-  labelRankingRef?: MutableRefObject<HTMLSpanElement | null>;
   onFallbackChange?: (useFallback: boolean) => void;
 }
 
 export default function HeroScene({
   scrollProgressRef,
-  labelPricingRef,
-  labelRankingRef,
   onFallbackChange,
 }: HeroSceneProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -399,6 +417,7 @@ export default function HeroScene({
       time: WebGLUniformLocation | null;
       scroll: WebGLUniformLocation | null;
       aspect: WebGLUniformLocation | null;
+      heroRect: WebGLUniformLocation | null;
     } | null = null;
     let rayVao: WebGLVertexArrayObject | null = null;
 
@@ -414,14 +433,19 @@ export default function HeroScene({
           time: ctx.getUniformLocation(rayProg, "uTime"),
           scroll: ctx.getUniformLocation(rayProg, "uScroll"),
           aspect: ctx.getUniformLocation(rayProg, "uAspect"),
+          heroRect: ctx.getUniformLocation(rayProg, "uHeroRect"),
         };
       },
       render: (ctx, w, h, elapsed, _dt, activeTier) => {
         if (!TIER_CONFIGS[activeTier].godRays || !rayProg || !rayUniforms || !rayVao) return;
         const dpr = Math.min(window.devicePixelRatio || 1, TIER_CONFIGS[activeTier].maxDpr);
-        const clip = computeScissor(getHeroElement(), h, dpr);
-        if (!clip && getHeroElement()) return;
+        const hero = getHeroElement();
+        const clip = computeScissor(hero, h, dpr);
+        if (!clip && hero) return;
         ctx.viewport(0, 0, w, h);
+        // Clear full canvas to #07080B so scrolled region outside hero rect stays seamless
+        ctx.clearColor(0.027, 0.031, 0.043, 1.0);
+        ctx.clear(ctx.COLOR_BUFFER_BIT);
         if (clip) {
           ctx.enable(ctx.SCISSOR_TEST);
           ctx.scissor(0, Math.max(0, clip.vy), w, Math.min(h, clip.vh + Math.min(0, clip.vy)));
@@ -432,6 +456,17 @@ export default function HeroScene({
         ctx.uniform1f(rayUniforms.time, elapsed);
         ctx.uniform1f(rayUniforms.scroll, scrollProgressRef.current);
         ctx.uniform1f(rayUniforms.aspect, w / Math.max(h, 1));
+        if (clip) {
+          ctx.uniform4f(
+            rayUniforms.heroRect,
+            clip.r.left * dpr,
+            clip.vy,
+            clip.r.width * dpr,
+            clip.r.height * dpr,
+          );
+        } else {
+          ctx.uniform4f(rayUniforms.heroRect, 0, 0, w, h);
+        }
         ctx.drawArrays(ctx.TRIANGLES, 0, 3);
         ctx.bindVertexArray(null);
         if (clip) ctx.disable(ctx.SCISSOR_TEST);
@@ -455,6 +490,7 @@ export default function HeroScene({
       dpr: WebGLUniformLocation | null;
       pointer: WebGLUniformLocation | null;
       pointerActive: WebGLUniformLocation | null;
+      heroFade: WebGLUniformLocation | null;
     } | null = null;
 
     const particlesTask: RenderTask = {
@@ -480,6 +516,7 @@ export default function HeroScene({
           dpr: ctx.getUniformLocation(partProg, "uDpr"),
           pointer: ctx.getUniformLocation(partProg, "uPointer"),
           pointerActive: ctx.getUniformLocation(partProg, "uPointerActive"),
+          heroFade: ctx.getUniformLocation(partProg, "uHeroFade"),
         };
       },
       render: (ctx, w, h, elapsed, dt, activeTier) => {
@@ -496,15 +533,11 @@ export default function HeroScene({
           (pointerTargetRef.current.active - pointerSmoothRef.current.active) * lerp;
 
         const scrollVal = Math.max(0, Math.min(1, scrollProgressRef.current));
-        const labelAlpha = Math.max(0, Math.min(1, (scrollVal - 0.72) / 0.22));
-        if (labelPricingRef?.current) {
-          labelPricingRef.current.style.opacity = labelAlpha.toFixed(3);
-        }
-        if (labelRankingRef?.current) {
-          labelRankingRef.current.style.opacity = labelAlpha.toFixed(3);
-        }
-
         const count = activeTier === "high" ? MAX_PARTICLES : LOW_PARTICLES;
+
+        // Convert hero bottom pixel (GL) into NDC so particles fade seamlessly into #07080B
+        const heroBottomNdc = clip ? (clip.vy / Math.max(h, 1)) * 2.0 - 1.0 : -1.0;
+        const heroFadeSpanNdc = 0.28;
 
         ctx.viewport(0, 0, w, h);
         if (clip) {
@@ -521,6 +554,7 @@ export default function HeroScene({
         ctx.uniform1f(partUniforms.dpr, dpr);
         ctx.uniform2f(partUniforms.pointer, pointerSmoothRef.current.x, pointerSmoothRef.current.y);
         ctx.uniform1f(partUniforms.pointerActive, pointerSmoothRef.current.active);
+        ctx.uniform2f(partUniforms.heroFade, heroBottomNdc, heroFadeSpanNdc);
         ctx.drawArrays(ctx.POINTS, 0, count);
         ctx.bindVertexArray(null);
         ctx.disable(ctx.BLEND);
@@ -553,7 +587,7 @@ export default function HeroScene({
       rendererManager.unregisterTask("hero-god-rays");
       rendererManager.disposeRoute(ROUTE_KEY);
     };
-  }, [wantsWebGL, scrollProgressRef, labelPricingRef, labelRankingRef]);
+  }, [wantsWebGL, scrollProgressRef]);
 
   if (tier === "static" || contextLost) {
     return null;
@@ -562,25 +596,6 @@ export default function HeroScene({
   return (
     <div aria-hidden="true" className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
       <canvas ref={canvasRef} className="block w-full h-full" />
-      {/* Ribbon labels appear near scrollProgress >= 0.68 without React re-renders */}
-      <span
-        ref={(el) => {
-          if (labelPricingRef) labelPricingRef.current = el;
-        }}
-        style={{ opacity: 0, top: "14.5%" }}
-        className="absolute left-5 sm:left-10 font-mono-tabular text-xs tracking-wide text-[var(--amber)]"
-      >
-        pricing
-      </span>
-      <span
-        ref={(el) => {
-          if (labelRankingRef) labelRankingRef.current = el;
-        }}
-        style={{ opacity: 0, top: "24%" }}
-        className="absolute left-5 sm:left-10 font-mono-tabular text-xs tracking-wide text-[var(--lime)]"
-      >
-        ranking
-      </span>
     </div>
   );
 }

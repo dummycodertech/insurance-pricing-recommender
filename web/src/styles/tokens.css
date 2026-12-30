@@ -25,8 +25,11 @@
   --slate-soft: rgba(154, 163, 181, 0.12);
   --slate-border: rgba(154, 163, 181, 0.34);
 
-  /* Atmosphere only — never used for data series */
-  --violet: #3b2a7a;
+  /* >>> Hero background palette (steel to ink navy) */
+  --hero-steel: #2a4866;
+  --hero-blue: #14233d;
+  --hero-aqua: #0d3f47;
+  --page-base: #07080b;
 
   --loss: #e5675c;
   --loss-soft: rgba(229, 103, 92, 0.12);

@@ -53,7 +53,7 @@ export function DoubleLiftChart({
           margin={{
             top: 12,
             right: isCompact ? 12 : 24,
-            left: isCompact ? 0 : 12,
+            left: 12,
             bottom: isCompact ? 4 : 26,
           }}
         >
@@ -80,18 +80,14 @@ export function DoubleLiftChart({
             tick={CHART_THEME.tickStyle}
             axisLine={false}
             tickLine={false}
-            width={isCompact ? 42 : 56}
-            label={
-              isCompact
-                ? undefined
-                : {
-                    value: "EUR / policy-yr",
-                    angle: -90,
-                    position: "insideLeft",
-                    offset: 4,
-                    style: { ...CHART_THEME.axisLabelStyle, textAnchor: "middle" },
-                  }
-            }
+            width={56}
+            label={{
+              value: "EUR / policy-yr",
+              angle: -90,
+              position: "insideLeft",
+              offset: 4,
+              style: { ...CHART_THEME.axisLabelStyle, textAnchor: "middle" },
+            }}
           />
           <Tooltip
             cursor={CHART_THEME.crosshair}

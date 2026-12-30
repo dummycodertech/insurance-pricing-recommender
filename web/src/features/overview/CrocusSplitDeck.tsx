@@ -1,11 +1,11 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ApiSkeleton } from "../../components/ApiState";
 import { DomainWarpCard } from "../../components/fx/DomainWarpCard";
 import { GlassCard } from "../../components/Primitives";
 import { manifest, type ResultsArtifact } from "../../lib/artifacts";
-import { formatFixed, formatInt, formatPct, formatSignedPp } from "../../lib/format";
+import { formatFixed, formatInt, formatPct } from "../../lib/format";
 
 const DoubleLiftChart = lazy(() =>
   import("../../components/charts/DoubleLiftChart").then((m) => ({ default: m.DoubleLiftChart })),
@@ -17,6 +17,9 @@ function formatEurM(value: number): string {
 }
 
 export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }) {
+  const [hoveredBand, setHoveredBand] = useState<string | null>(null);
+  const [hoveredShap, setHoveredShap] = useState<string | null>(null);
+
   const b5 = results?.phase4_market.primary_market_glm_vs_lgbm.regimes.beta_5?.capped;
   const lrEdgeVal = b5 ? (b5.lr_a_minus_lr_b * 100).toFixed(2) : "—";
   const lrEdgeSign = b5 && b5.lr_a_minus_lr_b >= 0 ? "+" : "";
@@ -25,8 +28,10 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
 
   const easeHit1 = results?.phase5_recommender.full_coil2000_9822.models.ease?.hit1;
   const popHit1 = results?.phase5_recommender.full_coil2000_9822.models.popularity?.hit1;
-  const hit1Lift =
-    easeHit1 !== undefined && popHit1 !== undefined ? formatSignedPp(easeHit1 - popHit1, 2) : "—";
+  const hit1LiftPp =
+    easeHit1 !== undefined && popHit1 !== undefined
+      ? ((easeHit1 - popHit1) * 100).toFixed(2)
+      : "—";
 
   const gapClosed = results?.phase3_interactions.gap_closed_poisson_deviance.gap_closed.point;
   const nGroups = results?.phase1_data_audit.split_summary
@@ -84,7 +89,7 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
             </p>
           </div>
 
-          <div className="border-t border-white/[0.14] pt-4 flex items-center justify-between gap-2 text-xs text-[#E4E0D8]/80">
+          <div className="border-t border-white/[0.14] pt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-[#E4E0D8]/80">
             <span>GLM vs LightGBM profit</span>
             <span className="font-mono-tabular text-[#F4F1EA] whitespace-nowrap">
               {profAStr} / {profBStr}
@@ -97,25 +102,15 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
             to="/pricing"
             tone="amber"
             label="Motor pricing · Simulated"
-            statement={
-              <>
-                LightGBM beats GLM by {lrEdgeVal} pp in loss ratio at β = 5 ({profBStr} vs{" "}
-                {profAStr}).
-              </>
-            }
+            statement="As customers get more price-sensitive, GLM's loss ratio climbs. LightGBM's holds near 91%."
             footerMeta="freMTPL2 · France · Elasticities assumed, not observed"
           />
           <DomainWarpCard
             to="/recommender"
             tone="olive"
             label="Policy ranking · CoIL 2000"
-            statement={
-              <>
-                Holdings-only EASE lifts Hit@1 by {hit1Lift} over popularity, excluding
-                contribution fields.
-              </>
-            }
-            footerMeta="UCI id 125 · Netherlands · Non-commercial"
+            statement={`Its first guess finds a hidden policy ${hit1LiftPp} pp more often than suggesting the most popular one.`}
+            footerMeta="EASE, Hit@1 · UCI id 125 · Netherlands · Non-commercial"
           />
         </div>
       </div>
@@ -127,7 +122,7 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
             tone="copper"
             intensity="feature"
             className="h-full"
-            innerClassName="p-5 flex flex-col justify-between gap-4"
+            innerClassName="p-5 flex flex-col gap-4"
           >
             <div className="flex items-start justify-between gap-2">
               <span className="text-xs font-medium text-[#F4F1EA]">French motor policies</span>
@@ -138,22 +133,32 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
             <div className="text-[36px] font-light text-[#F4F1EA] tabular-nums leading-none whitespace-nowrap">
               {formatInt(manifest.pricing_n_policies)}
             </div>
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-end gap-1.5 h-6" aria-hidden="true">
+            <div className="mt-auto flex flex-col gap-1.5">
+              <div
+                className="flex items-end gap-1.5 h-6"
+                role="group"
+                aria-label="GLM frequency predicted over actual by exposure band"
+                onMouseLeave={() => setHoveredBand(null)}
+              >
                 {expBands.map((b) => {
                   const h = Math.max(18, Math.min(100, (b.freq_p_over_a ?? 0.5) * 76));
+                  const label = `${b.band}: P/A ${b.freq_p_over_a?.toFixed(3) ?? "—"}`;
                   return (
                     <span
                       key={b.band}
-                      className="flex-1 rounded-[2px] bg-[#F7D6B5]/80"
+                      className={`flex-1 rounded-[2px] transition-colors ${
+                        hoveredBand === label ? "bg-[#FFFFFF]" : "bg-[#F7D6B5]/80"
+                      }`}
                       style={{ height: `${h}%` }}
-                      title={`${b.band}: P/A ${b.freq_p_over_a?.toFixed(3) ?? "—"}`}
+                      title={label}
+                      onMouseEnter={() => setHoveredBand(label)}
                     />
                   );
                 })}
               </div>
-              <span className="text-xs text-[#E4E0D8]/85">
-                {nGroups > 0 ? `${formatInt(nGroups)} unique groups` : "Group-split CV"}
+              <span className="text-xs text-[#E4E0D8]/85 truncate">
+                {hoveredBand ??
+                  (nGroups > 0 ? `${formatInt(nGroups)} unique groups` : "Group-split CV")}
               </span>
             </div>
           </GlassCard>
@@ -164,7 +169,7 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
             tone="amber"
             intensity="feature"
             className="h-full"
-            innerClassName="p-5 flex flex-col justify-between gap-4"
+            innerClassName="p-5 flex flex-col gap-4"
           >
             <div className="flex items-start justify-between gap-2">
               <span className="text-xs font-medium text-[#F4F1EA]">Deviance gap closed</span>
@@ -175,18 +180,34 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
             <div className="text-[36px] font-light text-[#FFF1CC] tabular-nums leading-none whitespace-nowrap">
               {gapClosed !== undefined ? formatPct(gapClosed, 2) : "—"}
             </div>
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-end gap-1.5 h-6" aria-hidden="true">
-                {shapTop5.map((s) => (
-                  <span
-                    key={`${s.feature_a}-${s.feature_b}`}
-                    className="flex-1 rounded-[2px] bg-[#FFF1CC]/85"
-                    style={{ height: `${Math.max(18, (s.mean_abs_interaction / maxShap) * 100)}%` }}
-                    title={`${s.feature_a} × ${s.feature_b}`}
-                  />
-                ))}
+            <div className="mt-auto flex flex-col gap-1.5">
+              <div
+                className="flex items-end gap-1.5 h-6"
+                role="group"
+                aria-label="Top 5 SHAP Bonus-Malus interaction strengths"
+                onMouseLeave={() => setHoveredShap(null)}
+              >
+                {shapTop5.map((s) => {
+                  const label = `${s.feature_a} × ${s.feature_b}: ${s.mean_abs_interaction.toFixed(4)}`;
+                  return (
+                    <span
+                      key={`${s.feature_a}-${s.feature_b}`}
+                      className={`flex-1 rounded-[2px] transition-colors ${
+                        hoveredShap === label ? "bg-[#FFFFFF]" : "bg-[#FFF1CC]/85"
+                      }`}
+                      style={{ height: `${Math.max(18, (s.mean_abs_interaction / maxShap) * 100)}%` }}
+                      title={label}
+                      onMouseEnter={() => setHoveredShap(label)}
+                    />
+                  );
+                })}
               </div>
-              <span className="text-xs text-[#E4E0D8]/85">Top 5 Bonus-Malus pairs</span>
+              <span className="text-xs text-[#E4E0D8]/85 leading-snug">
+                {hoveredShap ??
+                  (gapClosed !== undefined
+                    ? `Adding 5 Bonus-Malus pairs closes ${formatPct(gapClosed, 2)} of the Poisson deviance gap between GLM and LightGBM.`
+                    : "Top 5 Bonus-Malus pairs")}
+              </span>
             </div>
           </GlassCard>
         </Link>
@@ -196,7 +217,7 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
             tone="olive"
             intensity="feature"
             className="h-full"
-            innerClassName="p-5 flex flex-col justify-between gap-4"
+            innerClassName="p-5 flex flex-col gap-4"
           >
             <div className="flex items-start justify-between gap-2">
               <span className="text-xs font-medium text-[#F4F1EA]">CoIL 2000 customers</span>
@@ -207,7 +228,7 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
             <div className="text-[36px] font-light text-[#EEF5BE] tabular-nums leading-none whitespace-nowrap">
               {formatInt(manifest.recommender_n_customers)}
             </div>
-            <span className="text-xs text-[#E4E0D8]/85">5-fold × 10 hide seeds</span>
+            <span className="mt-auto text-xs text-[#E4E0D8]/85">5-fold × 10 hide seeds</span>
           </GlassCard>
         </Link>
 
@@ -217,7 +238,7 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
             tone="slate"
             intensity="feature"
             className="h-full"
-            innerClassName="p-5 flex flex-col justify-between gap-4"
+            innerClassName="p-5 flex flex-col gap-4"
           >
             <div className="flex items-start justify-between gap-2">
               <span className="text-xs font-medium text-[#F4F1EA]">Pure-premium Gini (capped)</span>
@@ -233,7 +254,7 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
                 vs {glmGini !== undefined ? formatFixed(glmGini, 4) : "—"}
               </span>
             </div>
-            <span className="text-xs text-[#E4E0D8]/85">LightGBM vs GLM out-of-fold</span>
+            <span className="mt-auto text-xs text-[#E4E0D8]/85">LightGBM vs GLM out-of-fold</span>
           </GlassCard>
         </Link>
       </div>
@@ -260,6 +281,10 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
           <Suspense fallback={<ApiSkeleton rows={3} />}>
             <DoubleLiftChart data={deciles} variant="compact" />
           </Suspense>
+          <p className="text-xs text-[#C3CEDB]">
+            D1 and D10 are where the models disagree most. There, real claims follow LightGBM, not
+            GLM.
+          </p>
         </div>
       )}
     </section>
