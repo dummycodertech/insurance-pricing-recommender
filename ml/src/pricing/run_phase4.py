@@ -62,7 +62,7 @@ def fit_lgbm_oof_for_seed(
         y_tr_s = tr_losses.loc[tr_claim_mask, "avg_capped_claim"].to_numpy(dtype=np.float64)
         w_tr_s = tr_losses.loc[tr_claim_mask, "claim_count"].to_numpy(dtype=np.float64)
 
-        m_freq = lgbm_model.fit_lgbm_model(
+        m_freq, _ = lgbm_model.fit_lgbm_with_fold_holdout(
             train_df,
             y_tr_f,
             w_tr_f,
@@ -70,7 +70,7 @@ def fit_lgbm_oof_for_seed(
             params=best_freq_params,
             seed=seed,
         )
-        m_sev = lgbm_model.fit_lgbm_model(
+        m_sev, _ = lgbm_model.fit_lgbm_with_fold_holdout(
             sev_tr_df,
             y_tr_s,
             w_tr_s,

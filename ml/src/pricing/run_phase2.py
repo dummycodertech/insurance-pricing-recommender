@@ -101,8 +101,8 @@ def run_cv_models(
         oof["pred_freq_glm"][val_mask] = glm_freq.predict(val_df)
         oof["pred_sev_capped_glm"][val_mask] = glm_sev.predict(val_df)
 
-        # >>> LightGBM (frozen discovery params, BonusMalus monotone +1)
-        lgbm_freq = lgbm_model.fit_lgbm_model(
+        # >>> LightGBM (frozen discovery hparams; rounds chosen by 10% group holdout inside fold)
+        lgbm_freq, freq_rounds = lgbm_model.fit_lgbm_with_fold_holdout(
             train_df,
             y_tr_f,
             w_tr_f,
@@ -110,7 +110,7 @@ def run_cv_models(
             params=best_freq_params,
             seed=seed,
         )
-        lgbm_sev = lgbm_model.fit_lgbm_model(
+        lgbm_sev, sev_rounds = lgbm_model.fit_lgbm_with_fold_holdout(
             sev_tr_df,
             y_tr_s,
             w_tr_s,
@@ -145,6 +145,8 @@ def run_cv_models(
                 "glm_freq_n_iter": glm_freq.n_iter,
                 "glm_sev_converged": glm_sev.converged,
                 "glm_sev_n_iter": glm_sev.n_iter,
+                "lgbm_freq_n_estimators": int(freq_rounds),
+                "lgbm_sev_n_estimators": int(sev_rounds),
                 "lgbm_freq_monotone_ok": mono_freq_ok,
                 "lgbm_sev_monotone_ok": mono_sev_ok,
             }

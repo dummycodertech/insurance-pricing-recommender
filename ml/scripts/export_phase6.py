@@ -61,8 +61,11 @@ def export_pricing_artifacts(artifacts_dir: Path, reports_dir: Path) -> dict[str
     if not (glm_freq.converged and glm_sev.converged):
         raise RuntimeError("Serving GLM failed to converge")
 
-    print("Fitting serving LightGBM models with frozen Phase 2 settings...", flush=True)
-    lgb_freq = lgbm_model.fit_lgbm_model(
+    print(
+        "Fitting serving LightGBM models (10% group holdout rounds, frozen hparams)...",
+        flush=True,
+    )
+    lgb_freq, freq_rounds = lgbm_model.fit_lgbm_with_fold_holdout(
         policies,
         y_f,
         w_f,
@@ -70,7 +73,7 @@ def export_pricing_artifacts(artifacts_dir: Path, reports_dir: Path) -> dict[str
         params=best_freq_params,
         seed=p_cfg.SEED,
     )
-    lgb_sev = lgbm_model.fit_lgbm_model(
+    lgb_sev, sev_rounds = lgbm_model.fit_lgbm_with_fold_holdout(
         sev_df,
         y_s,
         w_s,
@@ -78,6 +81,8 @@ def export_pricing_artifacts(artifacts_dir: Path, reports_dir: Path) -> dict[str
         params=best_sev_params,
         seed=p_cfg.SEED,
     )
+    export_freq_params = {**best_freq_params, "n_estimators": int(freq_rounds)}
+    export_sev_params = {**best_sev_params, "n_estimators": int(sev_rounds)}
 
     cost_glm = glm_freq.predict(policies) * glm_sev.predict(policies)
     cost_lgb = lgb_freq.predict(policies) * lgb_sev.predict(policies)
@@ -112,8 +117,8 @@ def export_pricing_artifacts(artifacts_dir: Path, reports_dir: Path) -> dict[str
             "categorical_cols": list(p_cfg.CATEGORICAL_COLS),
             "freq_categories": lgb_freq.encoder.categories_,
             "sev_categories": lgb_sev.encoder.categories_,
-            "freq_params": best_freq_params,
-            "sev_params": best_sev_params,
+            "freq_params": export_freq_params,
+            "sev_params": export_sev_params,
             "freq_n_trees": int(len(freq_dump["tree_info"])),
             "sev_n_trees": int(len(sev_dump["tree_info"])),
         },
@@ -178,9 +183,10 @@ def export_recommender_artifacts(artifacts_dir: Path, reports_dir: Path) -> dict
             "prevalence": prevalence,
             "weight_matrix": ease_model.weight_matrix.tolist(),
             "offline_cv_note": (
-                "Exported EASE (22x22 matrix) for holdings-only API (Hit@1 0.7656 vs popularity "
-                "0.6486). Offline with all 43 CoIL 2000 sociodemographics, logistic reached Hit@1 "
-                "0.7731 (+0.0075 [+0.0038, +0.0111] vs EASE; Hit@3 and long-tail CIs include 0)."
+                "Exported EASE (22x22 matrix): logistic regression needs demographic inputs a "
+                "visitor cannot supply. Offline with all 43 CoIL 2000 sociodemographics, "
+                "logistic reached Hit@1 0.7731 (+0.0075 [+0.0038, +0.0111] vs EASE; Hit@3 and "
+                "long-tail CIs include 0)."
             ),
             "logistic_minus_ease_hit1_cv": phase5_report["serving_decision"][
                 "logistic_minus_ease_hit1"
@@ -323,6 +329,7 @@ def main() -> None:
         "pricing_market_scale_b": p_meta["scale_b"],
         "recommender_data_hashes": r_meta["hashes"],
         "recommender_n_customers": r_meta["n_customers"],
+        "recommender_n_products": len(r_cfg.PRODUCT_COLS),
         "recommender_served_api_model": "ease",
         "recommender_ease_lambda": SERVING_EASE_LAMBDA,
         "artifact_sha256": {fname: _sha256_file(artifacts_dir / fname) for fname in artifact_files},

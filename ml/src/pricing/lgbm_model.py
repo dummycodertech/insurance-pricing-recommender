@@ -232,6 +232,60 @@ def fit_lgbm_model(
     return FittedLgbm(objective=objective, encoder=encoder, model=model, params=full_params)
 
 
+def fit_lgbm_with_fold_holdout(
+    train_df: pd.DataFrame,
+    y_train: np.ndarray,
+    w_train: np.ndarray,
+    *,
+    objective: str,
+    params: dict[str, Any],
+    seed: int = config.SEED,
+    holdout_fraction: float = 0.10,
+    max_estimators: int = 2000,
+    early_stopping_rounds: int = 50,
+) -> tuple[FittedLgbm, int]:
+    """Select boosting rounds via early stopping on an internal group holdout, then refit full.
+
+    The holdout is drawn strictly inside `train_df` grouped by `group_id` so the outer
+    validation fold is never touched. Returns `(refitted_model, chosen_n_estimators)`.
+    """
+    inner_splits = splits.build_group_splits(
+        train_df[[config.IDPOL_COL, "group_id"]],
+        discovery_fraction=holdout_fraction,
+        n_folds=2,
+        seed=seed,
+    )
+    role_map = inner_splits.set_index(config.IDPOL_COL)["split_role"]
+    roles = train_df[config.IDPOL_COL].map(role_map).to_numpy()
+    val_mask = roles == splits.DISCOVERY_ROLE
+    tr_mask = roles == splits.CV_ROLE
+
+    probe_params = {**params, "n_estimators": max_estimators}
+    probe = fit_lgbm_model(
+        train_df.loc[tr_mask].reset_index(drop=True),
+        y_train[tr_mask],
+        w_train[tr_mask],
+        objective=objective,
+        params=probe_params,
+        seed=seed,
+        eval_df=train_df.loc[val_mask].reset_index(drop=True),
+        y_eval=y_train[val_mask],
+        w_eval=w_train[val_mask],
+        early_stopping_rounds=early_stopping_rounds,
+    )
+    chosen_rounds = max(int(probe.model.best_iteration_ or max_estimators), 1)
+    refit_params = {**params, "n_estimators": chosen_rounds}
+    fitted = fit_lgbm_model(
+        train_df,
+        y_train,
+        w_train,
+        objective=objective,
+        params=refit_params,
+        seed=seed,
+    )
+    return fitted, chosen_rounds
+
+
 def check_bonus_malus_monotonicity(
     fitted: FittedLgbm,
     sample_df: pd.DataFrame,
