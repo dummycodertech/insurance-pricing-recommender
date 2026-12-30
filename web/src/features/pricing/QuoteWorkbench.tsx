@@ -1,14 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Info, RefreshCw } from "lucide-react";
 import { AnimatedNumber } from "../../components/AnimatedNumber";
 import { ApiErrorBox, ApiSkeleton, ColdStartNotice } from "../../components/ApiState";
+import { MagneticButton } from "../../components/fx/MagneticButton";
 import { Badge, Card, CleanSelect } from "../../components/Primitives";
 import { ApiError, fetchQuote, type QuotePayload, type QuoteResponse } from "../../lib/api";
 import { manifest, schema } from "../../lib/artifacts";
 import { formatFixed, formatPct } from "../../lib/format";
 import { formatEur } from "./format";
 import { QUOTE_PRESETS } from "./presets";
+
+const HoloCar = lazy(() => import("../../components/fx/HoloCar"));
 
 const NUMERIC_FIELDS = [
   { key: "DrivAge", label: "Driver age", log: false },
@@ -54,6 +57,7 @@ export function QuoteWorkbench() {
   const [beta, setBeta] = useState<number>(5);
   const [autoScore, setAutoScore] = useState<boolean>(true);
   const [quote, setQuote] = useState<QuoteResponse | null>(null);
+  const [quoteRev, setQuoteRev] = useState(0);
   const [loading, setLoading] = useState(false);
   const [coldStart, setColdStart] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +81,10 @@ export function QuoteWorkbench() {
 
     try {
       const res = await fetchQuote(input, controller.signal);
-      if (!controller.signal.aborted) setQuote(res);
+      if (!controller.signal.aborted) {
+        setQuote(res);
+        setQuoteRev((r) => r + 1);
+      }
     } catch (err: unknown) {
       if (err instanceof DOMException && err.name === "AbortError") return;
       if (err instanceof ApiError) {
@@ -288,15 +295,21 @@ export function QuoteWorkbench() {
         </div>
 
         <div className="mt-1 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void runQuote(payload)}
-            disabled={loading}
-            className="flex-1 inline-flex items-center justify-center gap-2 rounded-[8px] bg-[var(--text)] px-4 py-2.5 text-sm font-medium text-[var(--bg)] hover:bg-white disabled:opacity-60 transition-colors cursor-pointer"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            {loading ? "Scoring..." : "Score both insurers"}
-          </button>
+          <MagneticButton className="flex-1">
+            {(labelStyle) => (
+              <button
+                type="button"
+                onClick={() => void runQuote(payload)}
+                disabled={loading}
+                className="w-full inline-flex items-center justify-center rounded-[8px] bg-[var(--text)] px-4 py-2.5 text-sm font-medium text-[var(--bg)] hover:bg-white disabled:opacity-60 transition-colors cursor-pointer"
+              >
+                <motion.span style={labelStyle} className="inline-flex items-center gap-2">
+                  <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+                  {loading ? "Scoring..." : "Score both insurers"}
+                </motion.span>
+              </button>
+            )}
+          </MagneticButton>
           <button
             type="button"
             role="switch"
@@ -332,6 +345,17 @@ export function QuoteWorkbench() {
           </Card>
         ) : (
           <div className={`flex flex-col gap-6 transition-opacity duration-200 ${loading ? "opacity-60" : "opacity-100"}`}>
+            {/* E2 Holographic CC0 sedan GLB above the two premiums */}
+            <Suspense
+              fallback={
+                <div className="panel-surface p-4 flex flex-col gap-3">
+                  <div className="h-[168px] w-full rounded-[12px] bg-[#0B0D12]" />
+                </div>
+              }
+            >
+              <HoloCar freqRatio={freqRatio} />
+            </Suspense>
+
             {/* Largest number: Price gap (B - A) */}
             <Card className="flex flex-wrap items-end justify-between gap-4 border-[var(--amber-border)]">
               <div className="flex flex-col gap-1">
@@ -341,7 +365,10 @@ export function QuoteWorkbench() {
                   </span>
                   <Badge tone="simulated">Simulated</Badge>
                 </div>
-                <div className="text-4xl sm:text-5xl font-light text-[var(--text)] tabular-nums tracking-tight">
+                <div
+                  key={`gap-${quoteRev}`}
+                  className={`text-4xl sm:text-5xl font-light text-[var(--text)] tabular-nums tracking-tight ${quoteRev > 1 ? "animate-quote-flash" : ""}`}
+                >
                   {quote ? (
                     <AnimatedNumber value={priceGap} format={(n) => formatEur(n, 2)} />
                   ) : (
@@ -351,7 +378,10 @@ export function QuoteWorkbench() {
               </div>
               <div className="text-right">
                 <div className="text-xs text-[var(--text-2)]">Price ratio (B / A)</div>
-                <div className="font-mono-tabular text-xl text-[var(--amber)]">
+                <div
+                  key={`ratio-${quoteRev}`}
+                  className={`font-mono-tabular text-xl text-[var(--amber)] ${quoteRev > 1 ? "animate-quote-flash" : ""}`}
+                >
                   {ratio !== null ? `${ratio.toFixed(4)}x` : "—"}
                 </div>
               </div>
@@ -370,7 +400,10 @@ export function QuoteWorkbench() {
 
                 <div className="flex flex-col gap-1">
                   <span className="text-xs text-[var(--text-2)]">Annual premium (10% margin)</span>
-                  <span className="text-2xl xl:text-[28px] font-light text-[var(--text)] tabular-nums whitespace-nowrap">
+                  <span
+                    key={`premA-${quoteRev}`}
+                    className={`text-[26px] xl:text-[28px] font-light text-[var(--text)] tabular-nums whitespace-nowrap leading-tight ${quoteRev > 1 ? "animate-quote-flash" : ""}`}
+                  >
                     {quote ? (
                       <AnimatedNumber value={quote.insurer_a_glm.annual_premium} format={formatEur} />
                     ) : (
@@ -411,7 +444,10 @@ export function QuoteWorkbench() {
                   >
                     Market-scaled premium
                   </span>
-                  <span className="text-2xl xl:text-[28px] font-light text-[var(--text)] tabular-nums whitespace-nowrap">
+                  <span
+                    key={`premB-${quoteRev}`}
+                    className={`text-[26px] xl:text-[28px] font-light text-[var(--text)] tabular-nums whitespace-nowrap leading-tight ${quoteRev > 1 ? "animate-quote-flash" : ""}`}
+                  >
                     {quote ? <AnimatedNumber value={priceB} format={formatEur} /> : "—"}
                   </span>
                   <span className="text-xs font-mono-tabular text-[var(--text-2)]">
@@ -474,7 +510,7 @@ export function QuoteWorkbench() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
                 <div>
                   <div className="text-xs text-[var(--text-2)]">P(choose A) at β={beta}</div>
-                  <div className="text-2xl font-light text-[var(--slate)] tabular-nums">
+                  <div className="text-[26px] font-light text-[var(--slate)] tabular-nums leading-tight">
                     {probB !== null ? (
                       <AnimatedNumber value={1 - probB} format={(n) => formatPct(n, 1)} />
                     ) : (
@@ -484,7 +520,7 @@ export function QuoteWorkbench() {
                 </div>
                 <div>
                   <div className="text-xs text-[var(--text-2)]">P(choose B) at β={beta}</div>
-                  <div className="text-2xl font-light text-[var(--amber)] tabular-nums">
+                  <div className="text-[26px] font-light text-[var(--amber)] tabular-nums leading-tight">
                     {probB !== null ? (
                       <AnimatedNumber value={probB} format={(n) => formatPct(n, 1)} />
                     ) : (

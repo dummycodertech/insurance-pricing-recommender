@@ -133,6 +133,21 @@ input[type="range"].slider-amber::-moz-range-thumb {
   cursor: pointer;
 }
 
+/* >>> Single-pulse re-quote highlight (respects reduced motion below) */
+@keyframes quote-flash {
+  0% {
+    background-color: rgba(231, 158, 5, 0.20);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.animate-quote-flash {
+  animation: quote-flash 520ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+  border-radius: 4px;
+}
+
 /* >>> Reduced motion respect */
 @media (prefers-reduced-motion: reduce) {
   *,

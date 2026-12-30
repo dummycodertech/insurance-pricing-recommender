@@ -194,7 +194,7 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
       <div className="grid grid-cols-2 lg:grid-cols-5 border-y border-[var(--line)] divide-y lg:divide-y-0 lg:divide-x divide-[var(--line)]">
         <div className="py-4 px-3">
           <div className="text-xs text-[var(--text-2)]">B exposure share</div>
-          <div className="text-2xl font-light text-[var(--text)] tabular-nums mt-1">
+          <div className="text-[26px] sm:text-[28px] font-light text-[var(--text)] tabular-nums leading-tight mt-1">
             <AnimatedNumber value={activeSlice.insurer_b.exposure_share} format={(n) => formatPct(n, 2)} />
           </div>
           <div className="text-xs font-mono-tabular text-[var(--text-2)] mt-0.5">
@@ -203,7 +203,7 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
         </div>
         <div className="py-4 px-3">
           <div className="text-xs text-[var(--slate)]">Loss ratio A ({labelA})</div>
-          <div className="text-2xl font-light text-[var(--text)] tabular-nums mt-1">
+          <div className="text-[26px] sm:text-[28px] font-light text-[var(--text)] tabular-nums leading-tight mt-1">
             <AnimatedNumber value={activeSlice.insurer_a.loss_ratio} format={(n) => formatPct(n, 2)} />
           </div>
           <div className="text-xs font-mono-tabular text-[var(--text-2)] mt-0.5">
@@ -212,7 +212,7 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
         </div>
         <div className="py-4 px-3">
           <div className="text-xs text-[var(--amber)]">Loss ratio B ({labelB})</div>
-          <div className="text-2xl font-light text-[var(--text)] tabular-nums mt-1">
+          <div className="text-[26px] sm:text-[28px] font-light text-[var(--text)] tabular-nums leading-tight mt-1">
             <AnimatedNumber value={activeSlice.insurer_b.loss_ratio} format={(n) => formatPct(n, 2)} />
           </div>
           <div className="text-xs font-mono-tabular text-[var(--text-2)] mt-0.5">
@@ -224,7 +224,7 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
             <span className="text-xs text-[var(--amber)]">Loss ratio gap (A − B)</span>
             <span className="text-xs text-[var(--text-2)]">95% cluster CI</span>
           </div>
-          <div className="text-2xl font-light text-[var(--text)] tabular-nums mt-1">
+          <div className="text-[26px] sm:text-[28px] font-light text-[var(--text)] tabular-nums leading-tight mt-1">
             <AnimatedNumber value={activeSlice.lr_a_minus_lr_b} format={(n) => formatSignedPp(n, 2)} />
           </div>
           <div className="text-xs font-mono-tabular text-[var(--text-2)] mt-0.5">
@@ -254,7 +254,7 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
           >
             <div className="h-[320px] w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData} margin={{ top: 16, right: 92, left: 8, bottom: 20 }}>
+                <LineChart data={chartData} margin={{ top: 16, right: 118, left: 8, bottom: 26 }}>
                   <CartesianGrid stroke={CHART_THEME.grid} vertical={false} />
                   <ReferenceArea
                     y1={100}
@@ -303,7 +303,7 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
                     content={<ChartTooltip valueFormatter={(v) => `${Number(v).toFixed(2)}%`} />}
                   />
                   <Legend
-                    wrapperStyle={CHART_THEME.legendStyle}
+                    wrapperStyle={{ ...CHART_THEME.legendStyle, paddingTop: 18 }}
                     iconType="plainline"
                     itemSorter={orderedLegendSorter([lrSeriesA, lrSeriesB])}
                   />
@@ -314,6 +314,7 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
                     stroke={CHART_THEME.colors.slate}
                     strokeWidth={2}
                     strokeDasharray="5 4"
+                    animationDuration={350}
                     dot={{ r: 3.5, fill: CHART_THEME.colors.slate }}
                   />
                   <Line
@@ -322,6 +323,7 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
                     name={lrSeriesB}
                     stroke={CHART_THEME.colors.amber}
                     strokeWidth={2.4}
+                    animationDuration={350}
                     dot={{ r: 4, fill: CHART_THEME.colors.amber }}
                   />
                 </LineChart>
@@ -354,7 +356,7 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
           >
             <div className="h-[320px] w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData} margin={{ top: 16, right: 56, left: 10, bottom: 20 }}>
+                <LineChart data={chartData} margin={{ top: 16, right: 56, left: 10, bottom: 26 }}>
                   <CartesianGrid stroke={CHART_THEME.grid} vertical={false} />
                   <XAxis
                     dataKey="regime"
@@ -395,7 +397,7 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
                     }
                   />
                   <Legend
-                    wrapperStyle={CHART_THEME.legendStyle}
+                    wrapperStyle={{ ...CHART_THEME.legendStyle, paddingTop: 18 }}
                     iconType="plainline"
                     itemSorter={orderedLegendSorter([diffSeries, placeboSeries])}
                   />
@@ -405,6 +407,7 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
                     name={diffSeries}
                     stroke={CHART_THEME.colors.amber}
                     strokeWidth={2.4}
+                    animationDuration={350}
                     dot={{ r: 4, fill: CHART_THEME.colors.amber }}
                   />
                   <Line
@@ -414,6 +417,7 @@ export function SimulatedMarketLab({ results }: { results: ResultsArtifact }) {
                     stroke={CHART_THEME.colors.loss}
                     strokeWidth={2}
                     strokeDasharray="5 4"
+                    animationDuration={350}
                     dot={{ r: 3.5, fill: CHART_THEME.colors.loss }}
                   />
                 </LineChart>

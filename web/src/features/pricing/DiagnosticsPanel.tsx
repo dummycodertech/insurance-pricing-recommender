@@ -122,7 +122,7 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
                 <td className="py-3 text-right text-[var(--ember)]">
                   {glmIntCountPa !== null ? formatFixed(glmIntCountPa, 5) : "—"}
                 </td>
-                <td className="py-3 text-right text-[var(--text-2)]">—</td>
+                <td className="py-3 text-right font-sans text-[var(--text-2)]">base GLM</td>
               </tr>
             </tbody>
           </table>
@@ -308,7 +308,14 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
                   axisLine={false}
                   tickLine={false}
                   domain={calDomain}
-                  width={52}
+                  width={68}
+                  label={{
+                    value: "Pred / Act",
+                    angle: -90,
+                    position: "insideLeft",
+                    offset: 6,
+                    style: CHART_THEME.axisLabelStyle,
+                  }}
                 />
                 <ReferenceLine
                   y={1}
@@ -326,7 +333,7 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
                   content={<ChartTooltip valueFormatter={(v) => Number(v).toFixed(4)} />}
                 />
                 <Legend
-                  wrapperStyle={CHART_THEME.legendStyle}
+                  wrapperStyle={{ ...CHART_THEME.legendStyle, paddingTop: 14 }}
                   iconType="plainline"
                   itemSorter={orderedLegendSorter(CAL_ORDER)}
                 />

@@ -35,10 +35,18 @@ export interface RendererStats {
 type StatsListener = (stats: RendererStats) => void;
 type TierListener = (tier: QualityTier) => void;
 
+export interface AttachCanvasOptions {
+  depth?: boolean;
+  antialias?: boolean;
+  clearColor?: [number, number, number, number];
+}
+
 class SharedRendererManager {
   private routeKey: string | null = null;
   private canvas: HTMLCanvasElement | null = null;
   private gl: WebGL2RenderingContext | null = null;
+  private clearColor: [number, number, number, number] = [0.027, 0.031, 0.043, 1.0]; // #07080B
+  private clearDepth = false;
   private tasks = new Map<string, RenderTask>();
   private rafId = 0;
   private lastTs = 0;
@@ -119,7 +127,11 @@ class SharedRendererManager {
     return () => this.tierListeners.delete(fn);
   }
 
-  attachCanvas(routeKey: string, canvas: HTMLCanvasElement): WebGL2RenderingContext | null {
+  attachCanvas(
+    routeKey: string,
+    canvas: HTMLCanvasElement,
+    options?: AttachCanvasOptions,
+  ): WebGL2RenderingContext | null {
     if (this.tier === "static") {
       this.stats = { ...this.stats, activeRoute: routeKey, tier: "static" };
       this.emitStats();
@@ -134,13 +146,15 @@ class SharedRendererManager {
     this.routeKey = routeKey;
     this.canvas = canvas;
     this.contextLost = false;
+    this.clearDepth = options?.depth ?? false;
+    this.clearColor = options?.clearColor ?? [0.027, 0.031, 0.043, 1.0];
 
     let gl: WebGL2RenderingContext | null = null;
     try {
       gl = canvas.getContext("webgl2", {
         alpha: false,
-        antialias: false,
-        depth: false,
+        antialias: options?.antialias ?? false,
+        depth: this.clearDepth,
         stencil: false,
         powerPreference: "high-performance",
       });
@@ -377,8 +391,12 @@ class SharedRendererManager {
     const w = this.canvas.width;
     const h = this.canvas.height;
     const ordered = [...this.tasks.values()].sort((a, b) => a.order - b.order);
-    this.gl.clearColor(0.027, 0.031, 0.043, 1.0); // #07080B
-    this.gl.clear(this.gl.COLOR_BUFFER_BIT);
+    this.gl.clearColor(this.clearColor[0], this.clearColor[1], this.clearColor[2], this.clearColor[3]);
+    this.gl.clear(
+      this.clearDepth
+        ? this.gl.COLOR_BUFFER_BIT | this.gl.DEPTH_BUFFER_BIT
+        : this.gl.COLOR_BUFFER_BIT,
+    );
     for (const task of ordered) {
       if (task.isVisible()) {
         task.render(this.gl, w, h, this.elapsed, dt, this.tier);

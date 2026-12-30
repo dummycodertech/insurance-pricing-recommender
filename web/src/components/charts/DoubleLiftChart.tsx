@@ -54,7 +54,7 @@ export function DoubleLiftChart({
             top: 12,
             right: isCompact ? 12 : 24,
             left: isCompact ? 0 : 12,
-            bottom: isCompact ? 4 : 20,
+            bottom: isCompact ? 4 : 26,
           }}
         >
           <CartesianGrid stroke={CHART_THEME.grid} vertical={false} />
@@ -103,7 +103,7 @@ export function DoubleLiftChart({
             }
           />
           <Legend
-            wrapperStyle={CHART_THEME.legendStyle}
+            wrapperStyle={{ ...CHART_THEME.legendStyle, paddingTop: isCompact ? 6 : 18 }}
             iconType="plainline"
             itemSorter={orderedLegendSorter(order)}
           />
@@ -113,6 +113,7 @@ export function DoubleLiftChart({
             name="Observed (capped PP)"
             stroke={CHART_THEME.colors.observed}
             strokeWidth={2}
+            animationDuration={350}
             dot={{ r: isCompact ? 2.5 : 3.5, fill: CHART_THEME.colors.observed }}
           />
           <Line
@@ -122,6 +123,7 @@ export function DoubleLiftChart({
             stroke={CHART_THEME.colors.slate}
             strokeWidth={1.8}
             strokeDasharray="5 4"
+            animationDuration={350}
             dot={{ r: isCompact ? 2 : 3, fill: CHART_THEME.colors.slate }}
           />
           {showGlmInt && !isCompact && (
@@ -132,6 +134,7 @@ export function DoubleLiftChart({
               stroke={CHART_THEME.colors.ember}
               strokeWidth={1.8}
               strokeDasharray="6 4"
+              animationDuration={350}
               dot={{ r: 3, fill: CHART_THEME.colors.ember }}
             />
           )}
@@ -141,6 +144,7 @@ export function DoubleLiftChart({
             name="LightGBM"
             stroke={CHART_THEME.colors.amber}
             strokeWidth={2.2}
+            animationDuration={350}
             dot={{ r: isCompact ? 2.5 : 3.5, fill: CHART_THEME.colors.amber }}
           />
         </LineChart>

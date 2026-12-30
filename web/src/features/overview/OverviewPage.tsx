@@ -1,8 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { registerHeroElement } from "../../components/fx/domainWarpRegistry";
 import { LetterParallaxHeading } from "../../components/fx/LetterParallaxHeading";
+import { MagneticButton } from "../../components/fx/MagneticButton";
 import { useSpotlight } from "../../components/fx/useSpotlight";
 import { useResults } from "../../lib/artifacts";
 import { prefersReducedMotion } from "../../lib/quality";
@@ -243,13 +245,19 @@ export function OverviewPage() {
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                to="/pricing"
-                className="inline-flex items-center gap-2 rounded-[8px] bg-[var(--text)] px-6 py-3 text-sm font-medium text-[var(--bg)] hover:bg-white transition-colors"
-              >
-                Launch Pricing Lab
-                <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
-              </Link>
+              <MagneticButton>
+                {(labelStyle) => (
+                  <Link
+                    to="/pricing"
+                    className="inline-flex items-center rounded-[8px] bg-[var(--text)] px-6 py-3 text-sm font-medium text-[var(--bg)] hover:bg-white transition-colors"
+                  >
+                    <motion.span style={labelStyle} className="inline-flex items-center gap-2">
+                      Launch Pricing Lab
+                      <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+                    </motion.span>
+                  </Link>
+                )}
+              </MagneticButton>
               <Link
                 to="/recommender"
                 className="inline-flex items-center rounded-[8px] border border-[var(--line-strong)] bg-[var(--surface-1)]/80 px-6 py-3 text-sm font-medium text-[var(--text)] hover:border-[var(--lime)] transition-colors"

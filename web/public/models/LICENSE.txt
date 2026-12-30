@@ -1,0 +1,12 @@
+Kenney Car Kit — sedan.glb
+
+Author: Kenney (https://kenney.nl)
+Asset Pack: Car Kit (https://kenney.nl/assets/car-kit)
+File: sedan.glb (172,216 bytes)
+
+License: Creative Commons Zero v1.0 Universal (CC0 1.0 Public Domain Dedication)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+You can copy, modify, distribute, and perform the work, even for commercial
+purposes, all without asking permission. Attribution is appreciated but not
+required.
