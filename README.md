@@ -1,9 +1,22 @@
 # Insurance Pricing Market and Product Recommender
 
+**Live demo:** [insurance-pricing-recommender.vercel.app](https://insurance-pricing-recommender.vercel.app/)
+
 Two isolated machine learning modules packaged with a pure-NumPy FastAPI inference layer (`web/`):
 
 1. **Motor insurance pricing engine and simulated two-insurer market (`ml/src/pricing/`)** trained on real French motor third-party liability data (**freMTPL2**). Claims data is real; customer price behaviour is invented and labeled **"simulated"** everywhere it appears.
 2. **Insurance product recommender (`ml/src/recommender/`)** trained on **CoIL 2000** (UCI id `125`, Netherlands). Pricing and recommender use different customers, countries, and products; they are never joined and premiums are never shown beside recommended products.
+
+## Screenshots (live deployment)
+
+### Overview — Hero & market framing
+![Overview page showing hero wave and motor pricing intro](docs/screenshots/overview.png)
+
+### Motor pricing — Live dual-insurer quote workbench (freMTPL2, simulated competition)
+![Motor pricing live quote workbench comparing GLM and LightGBM](docs/screenshots/pricing.png)
+
+### Product recommender — Holdings studio (CoIL 2000, EASE / cold-start rules)
+![Dutch product recommender holdings studio with live EASE rankings](docs/screenshots/recommender.png)
 
 ## Problem
 
