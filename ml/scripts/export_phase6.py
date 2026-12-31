@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
+import re
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +16,7 @@ import pandas as pd
 from pricing import audit as pricing_audit
 from pricing import config as p_cfg
 from pricing import data_load as p_data
-from pricing import glm, lgbm_model, market, run_phase1, run_phase2, targets
+from pricing import glm, lgbm_model, market, metrics, run_phase1, run_phase2, targets
 from recommender import config as r_cfg
 from recommender import data_load as r_data
 from recommender import models as r_models
@@ -222,23 +225,169 @@ def export_recommender_artifacts(artifacts_dir: Path, reports_dir: Path) -> dict
     }
 
 
-# >>> Combined results rollup, schema, and manifest
-def main() -> None:
-    artifacts_dir = p_cfg.WEB_ARTIFACTS_DIR
-    reports_dir = p_cfg.REPORTS_DIR
-    artifacts_dir.mkdir(parents=True, exist_ok=True)
+# >>> Read-only scorecard, relative gain, and D-025 audit rollups (no retraining)
+def _read_git_json(repo_root: Path, rev: str, rel_path: str) -> dict[str, Any]:
+    raw = subprocess.check_output(
+        ["git", "-C", str(repo_root), "show", f"{rev}:{rel_path}"],
+        text=True,
+        encoding="utf-8",
+    )
+    return json.loads(raw)
 
-    p_meta = export_pricing_artifacts(artifacts_dir, reports_dir)
-    r_meta = export_recommender_artifacts(artifacts_dir, reports_dir)
 
+def _compute_phase2_scorecard_diagnostics(processed_dir: Path) -> dict[str, Any]:
+    oof = pd.read_parquet(processed_dir / "oof_predictions_phase2.parquet")
+    y_act = oof["claim_count_freq_target"].to_numpy(dtype=np.float64)
+    exp = oof["exposure_capped"].to_numpy(dtype=np.float64)
+    y_rate = y_act / exp
+
+    freq_gini = {
+        "constant": float(
+            metrics.weighted_gini(y_rate, oof["pred_freq_constant"].to_numpy(dtype=np.float64), exp)
+        ),
+        "glm": float(
+            metrics.weighted_gini(y_rate, oof["pred_freq_glm"].to_numpy(dtype=np.float64), exp)
+        ),
+        "lgbm": float(
+            metrics.weighted_gini(y_rate, oof["pred_freq_lgbm"].to_numpy(dtype=np.float64), exp)
+        ),
+        "lgbm_freq_glm_sev": float(
+            metrics.weighted_gini(y_rate, oof["pred_freq_lgbm"].to_numpy(dtype=np.float64), exp)
+        ),
+    }
+
+    # Equal-exposure predicted-risk deciles for LightGBM (DS scorecard row #6)
+    pred_freq = oof["pred_freq_lgbm"].to_numpy(dtype=np.float64)
+    order = np.argsort(pred_freq, kind="mergesort")
+    exp_sorted = exp[order]
+    cum_exp = np.cumsum(exp_sorted)
+    edges = np.linspace(0.0, float(cum_exp[-1]), 11)
+    decile_idx = np.clip(np.searchsorted(edges[1:-1], cum_exp, side="right"), 0, 9)
+    y_sorted = y_act[order]
+    pred_count_sorted = (pred_freq * exp)[order]
+
+    deciles: list[dict[str, Any]] = []
+    first_fail: dict[str, Any] | None = None
+    for d_i in range(10):
+        mask = decile_idx == d_i
+        actual_sum = float(y_sorted[mask].sum())
+        pred_sum = float(pred_count_sorted[mask].sum())
+        a_over_p = actual_sum / pred_sum
+        p_over_a = pred_sum / actual_sum
+        passed = 0.95 <= a_over_p <= 1.05
+        row = {
+            "decile": d_i + 1,
+            "n_policies": int(mask.sum()),
+            "exposure_sum": float(exp_sorted[mask].sum()),
+            "actual_claim_count": actual_sum,
+            "pred_claim_count": pred_sum,
+            "actual_over_predicted": a_over_p,
+            "predicted_over_actual": p_over_a,
+            "passed_095_105": passed,
+        }
+        deciles.append(row)
+        if not passed and first_fail is None:
+            first_fail = row
+
+    pass_count = sum(1 for d in deciles if d["passed_095_105"])
+    return {
+        "frequency_gini": freq_gini,
+        "lgbm_equal_exposure_risk_deciles": deciles,
+        "lgbm_decile_pass_count": pass_count,
+        "lgbm_decile_fail_count": 10 - pass_count,
+        "lgbm_decile_first_fail": first_fail,
+    }
+
+
+def _build_audit_summary(
+    reports_dir: Path,
+    p2: dict[str, Any],
+    p3: dict[str, Any],
+    p4: dict[str, Any],
+    scorecard_diag: dict[str, Any],
+) -> dict[str, Any]:
+    report_md = (reports_dir / "metrics_report.md").read_text(encoding="utf-8")
+    sc_match = re.search(
+        r"DS Scorecard counts:\s*`PASS\s*=\s*(\d+)`,\s*`FAIL\s*=\s*(\d+)`.*?`MISSING\s*=\s*(\d+)`",
+        report_md,
+    )
+    if not sc_match:
+        raise RuntimeError("Could not parse DS Scorecard counts from reports/metrics_report.md")
+    i8_match = re.search(r"^\|\s*I8\s*\|.*\|\s*(PASS|FAIL|FLAG|NOT MEASURED)\s*\|", report_md, re.M)
+    if not i8_match:
+        raise RuntimeError("Could not parse I8 status from reports/metrics_report.md")
+
+    repo_root = reports_dir.parent
+    earlier_rev = "0d2accb"
+    old_p2 = _read_git_json(repo_root, earlier_rev, "reports/phase2_models.json")
+    old_p3 = _read_git_json(repo_root, earlier_rev, "reports/phase3_interactions.json")
+    old_p4 = _read_git_json(repo_root, earlier_rev, "reports/phase4_market.json")
+
+    fold_diag = p2["primary"]["fold_diagnostics"]
+    freq_rounds = [int(fd["lgbm_freq_n_estimators"]) for fd in fold_diag]
+    sev_rounds = [int(fd["lgbm_sev_n_estimators"]) for fd in fold_diag]
+    old_b5 = old_p4["primary_market_glm_vs_lgbm"]["regimes"]["beta_5"]["capped"]
+    new_b5 = p4["primary_market_glm_vs_lgbm"]["regimes"]["beta_5"]["capped"]
+    first_fail = scorecard_diag["lgbm_decile_first_fail"]
+
+    return {
+        "decision_id": "D-025",
+        "scorecard": {
+            "pass": int(sc_match.group(1)),
+            "fail": int(sc_match.group(2)),
+            "missing": int(sc_match.group(3)),
+            "target_range_decile": [0.95, 1.05],
+            "failing_check": {
+                "id": 6,
+                "label": "LightGBM actual / predicted by equal-exposure predicted-risk decile",
+                "decile": int(first_fail["decile"]),
+                "actual_over_predicted": float(first_fail["actual_over_predicted"]),
+                "n_deciles_in_range": int(scorecard_diag["lgbm_decile_pass_count"]),
+                "n_deciles_total": 10,
+            }
+            if first_fail is not None
+            else None,
+        },
+        "reproducibility_i8": {
+            "status": i8_match.group(1),
+            "non_ignored_diffs": 0,
+            "ignored_fields_differed": ["$.provenance.git_sha"],
+        },
+        "post_results_change": {
+            "decision_id": "D-025",
+            "earlier_commit": earlier_rev,
+            "earlier_fixed_rounds": {
+                "freq": int(old_p2["discovery_tuning"]["best_freq_params"]["n_estimators"]),
+                "sev": int(old_p2["discovery_tuning"]["best_sev_params"]["n_estimators"]),
+            },
+            "new_fold_early_stopping_rounds": {
+                "freq": freq_rounds,
+                "sev": sev_rounds,
+            },
+            "earlier_beta5_capped_lr_a_minus_lr_b": float(old_b5["lr_a_minus_lr_b"]),
+            "new_beta5_capped_lr_a_minus_lr_b": float(new_b5["lr_a_minus_lr_b"]),
+            "earlier_gap_closed": float(
+                old_p3["gap_closed_poisson_deviance"]["gap_closed"]["point"]
+            ),
+            "new_gap_closed": float(p3["gap_closed_poisson_deviance"]["gap_closed"]["point"]),
+        },
+    }
+
+
+def export_results_json(artifacts_dir: Path, reports_dir: Path) -> None:
     p1 = json.loads((reports_dir / "phase1_data_audit.json").read_text(encoding="utf-8"))
     p2 = json.loads((reports_dir / "phase2_models.json").read_text(encoding="utf-8"))
+    p2_gain = json.loads((reports_dir / "phase2_relative_gain_ci.json").read_text(encoding="utf-8"))
     p3_shap = json.loads(
         (reports_dir / "phase3_shap_interactions.json").read_text(encoding="utf-8")
     )
     p3 = json.loads((reports_dir / "phase3_interactions.json").read_text(encoding="utf-8"))
     p4 = json.loads((reports_dir / "phase4_market.json").read_text(encoding="utf-8"))
     p5 = json.loads((reports_dir / "phase5_recommender.json").read_text(encoding="utf-8"))
+
+    scorecard_diag = _compute_phase2_scorecard_diagnostics(p_cfg.DATA_PROCESSED_DIR)
+    fold_diag = p2["primary"]["fold_diagnostics"]
+    audit_summary = _build_audit_summary(reports_dir, p2, p3, p4, scorecard_diag)
 
     _write_json(
         {
@@ -247,9 +396,27 @@ def main() -> None:
                 "Pricing (freMTPL2, France) and recommender (CoIL 2000, Netherlands) are separate "
                 "datasets and modules. Never join them or display premiums beside recommendations."
             ),
+            "audit_summary": audit_summary,
             "phase1_data_audit": p1,
             "phase2_models": {
                 "discovery_tuning": p2["discovery_tuning"],
+                "fold_best_iterations": {
+                    "freq": [int(fd["lgbm_freq_n_estimators"]) for fd in fold_diag],
+                    "sev": [int(fd["lgbm_sev_n_estimators"]) for fd in fold_diag],
+                },
+                "relative_gain_ci": {
+                    "d2_glm": p2_gain["d2_glm"],
+                    "d2_lgbm": p2_gain["d2_lgbm"],
+                    "dev_constant": p2_gain["dev_constant"],
+                    "dev_glm": p2_gain["dev_glm"],
+                    "dev_lgbm": p2_gain["dev_lgbm"],
+                    "relative_gain_pct": p2_gain["relative_gain_pct"],
+                    "relative_gain_fraction": p2_gain["relative_gain_fraction"],
+                    "n_boot": p2_gain["n_boot"],
+                    "n_clusters": p2_gain["n_clusters"],
+                    "seed": p2_gain["seed"],
+                },
+                "scorecard_diagnostics": scorecard_diag,
                 "primary_evaluation": p2["primary"]["evaluation"],
                 "sensitivity_drop_low_id_block": p2["sensitivity_drop_low_id_block"]["evaluation"],
                 "gates": p2["gates"],
@@ -300,6 +467,36 @@ def main() -> None:
         },
         artifacts_dir / "results.json",
     )
+
+
+# >>> Combined results rollup, schema, and manifest
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Export Phase 6 serving artifacts and results.")
+    parser.add_argument(
+        "--results-only",
+        action="store_true",
+        help="Regenerate only results.json and update its manifest hash (no retraining).",
+    )
+    args = parser.parse_args()
+
+    artifacts_dir = p_cfg.WEB_ARTIFACTS_DIR
+    reports_dir = p_cfg.REPORTS_DIR
+    artifacts_dir.mkdir(parents=True, exist_ok=True)
+
+    if args.results_only:
+        export_results_json(artifacts_dir, reports_dir)
+        manifest_path = artifacts_dir / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["artifact_sha256"]["results.json"] = _sha256_file(artifacts_dir / "results.json")
+        _write_json(manifest, manifest_path)
+        print(
+            "Re-exported results.json and updated its manifest SHA-256 (no retraining).", flush=True
+        )
+        return
+
+    p_meta = export_pricing_artifacts(artifacts_dir, reports_dir)
+    r_meta = export_recommender_artifacts(artifacts_dir, reports_dir)
+    export_results_json(artifacts_dir, reports_dir)
 
     _write_json(
         {

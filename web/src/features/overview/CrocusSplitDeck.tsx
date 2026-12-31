@@ -25,6 +25,7 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
   const lrEdgeSign = b5 && b5.lr_a_minus_lr_b >= 0 ? "+" : "";
   const profBStr = b5 ? formatEurM(b5.insurer_b.underwriting_profit) : "—";
   const profAStr = b5 ? formatEurM(b5.insurer_a.underwriting_profit) : "—";
+  const b5LrBPct = b5 ? Math.round(b5.insurer_b.loss_ratio * 100) : null;
 
   const easeHit1 = results?.phase5_recommender.full_coil2000_9822.models.ease?.hit1;
   const popHit1 = results?.phase5_recommender.full_coil2000_9822.models.popularity?.hit1;
@@ -102,7 +103,11 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
             to="/pricing"
             tone="amber"
             label="Motor pricing · Simulated"
-            statement="As customers get more price-sensitive, GLM's loss ratio climbs. LightGBM's holds near 91%."
+            statement={
+              b5LrBPct !== null
+                ? `As customers get more price-sensitive, GLM's loss ratio climbs. LightGBM's holds near ${b5LrBPct}%.`
+                : "As customers get more price-sensitive, GLM's loss ratio climbs while LightGBM's stays flat."
+            }
             footerMeta="freMTPL2 · France · Elasticities assumed, not observed"
           />
           <DomainWarpCard

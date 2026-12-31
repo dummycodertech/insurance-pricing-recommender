@@ -1,4 +1,59 @@
 {
+  "audit_summary": {
+    "decision_id": "D-025",
+    "post_results_change": {
+      "decision_id": "D-025",
+      "earlier_beta5_capped_lr_a_minus_lr_b": 0.11891469373956176,
+      "earlier_commit": "0d2accb",
+      "earlier_fixed_rounds": {
+        "freq": 194,
+        "sev": 29
+      },
+      "earlier_gap_closed": 0.19648507003442553,
+      "new_beta5_capped_lr_a_minus_lr_b": 0.15148207246421808,
+      "new_fold_early_stopping_rounds": {
+        "freq": [
+          387,
+          700,
+          403,
+          624,
+          437
+        ],
+        "sev": [
+          19,
+          20,
+          5,
+          107,
+          12
+        ]
+      },
+      "new_gap_closed": 0.1601371987869231
+    },
+    "reproducibility_i8": {
+      "ignored_fields_differed": [
+        "$.provenance.git_sha"
+      ],
+      "non_ignored_diffs": 0,
+      "status": "PASS"
+    },
+    "scorecard": {
+      "fail": 1,
+      "failing_check": {
+        "actual_over_predicted": 0.9443324121122957,
+        "decile": 4,
+        "id": 6,
+        "label": "LightGBM actual / predicted by equal-exposure predicted-risk decile",
+        "n_deciles_in_range": 9,
+        "n_deciles_total": 10
+      },
+      "missing": 0,
+      "pass": 16,
+      "target_range_decile": [
+        0.95,
+        1.05
+      ]
+    }
+  },
   "demand_label": "simulated",
   "isolation_note": "Pricing (freMTPL2, France) and recommender (CoIL 2000, Netherlands) are separate datasets and modules. Never join them or display premiums beside recommendations.",
   "phase1_data_audit": {
@@ -342,6 +397,22 @@
           "trial": 5,
           "val_gamma_deviance": 1.1318520468328779
         }
+      ]
+    },
+    "fold_best_iterations": {
+      "freq": [
+        387,
+        700,
+        403,
+        624,
+        437
+      ],
+      "sev": [
+        19,
+        20,
+        5,
+        107,
+        12
       ]
     },
     "gates": [
@@ -1563,6 +1634,148 @@
           }
         }
       }
+    },
+    "relative_gain_ci": {
+      "d2_glm": 0.043612790845495075,
+      "d2_lgbm": 0.05663196365898726,
+      "dev_constant": 0.47872389547740085,
+      "dev_glm": 0.4578454103512043,
+      "dev_lgbm": 0.45161282122603585,
+      "n_boot": 1000,
+      "n_clusters": 475889,
+      "relative_gain_fraction": {
+        "ci_high": 0.014845520251696009,
+        "ci_low": 0.012313085754873223,
+        "point": 0.01361286797739775
+      },
+      "relative_gain_pct": {
+        "ci_high": 1.484552025169601,
+        "ci_low": 1.2313085754873223,
+        "point": 1.3612867977397751
+      },
+      "seed": 42
+    },
+    "scorecard_diagnostics": {
+      "frequency_gini": {
+        "constant": -0.006886447280890717,
+        "glm": 0.2824519426701263,
+        "lgbm": 0.31641064165825317,
+        "lgbm_freq_glm_sev": 0.31641064165825317
+      },
+      "lgbm_decile_fail_count": 1,
+      "lgbm_decile_first_fail": {
+        "actual_claim_count": 1548.0,
+        "actual_over_predicted": 0.9443324121122957,
+        "decile": 4,
+        "exposure_sum": 32249.060074855905,
+        "n_policies": 56460,
+        "passed_095_105": false,
+        "pred_claim_count": 1639.253275800851,
+        "predicted_over_actual": 1.0589491445741932
+      },
+      "lgbm_decile_pass_count": 9,
+      "lgbm_equal_exposure_risk_deciles": [
+        {
+          "actual_claim_count": 931.0,
+          "actual_over_predicted": 0.9567850491208795,
+          "decile": 1,
+          "exposure_sum": 32248.74407665244,
+          "n_policies": 46949,
+          "passed_095_105": true,
+          "pred_claim_count": 973.0503218621868,
+          "predicted_over_actual": 1.0451668333643254
+        },
+        {
+          "actual_claim_count": 1262.0,
+          "actual_over_predicted": 0.9900795676982688,
+          "decile": 2,
+          "exposure_sum": 32249.329363724828,
+          "n_policies": 49821,
+          "passed_095_105": true,
+          "pred_claim_count": 1274.6450297261363,
+          "predicted_over_actual": 1.0100198333804566
+        },
+        {
+          "actual_claim_count": 1410.0,
+          "actual_over_predicted": 0.9649219750058154,
+          "decile": 3,
+          "exposure_sum": 32249.545971255335,
+          "n_policies": 53213,
+          "passed_095_105": true,
+          "pred_claim_count": 1461.2580462700128,
+          "predicted_over_actual": 1.0363532243049736
+        },
+        {
+          "actual_claim_count": 1548.0,
+          "actual_over_predicted": 0.9443324121122957,
+          "decile": 4,
+          "exposure_sum": 32249.060074855905,
+          "n_policies": 56460,
+          "passed_095_105": false,
+          "pred_claim_count": 1639.253275800851,
+          "predicted_over_actual": 1.0589491445741932
+        },
+        {
+          "actual_claim_count": 1808.0,
+          "actual_over_predicted": 0.9919344290899161,
+          "decile": 5,
+          "exposure_sum": 32249.07033161165,
+          "n_policies": 60098,
+          "passed_095_105": true,
+          "pred_claim_count": 1822.7011251729723,
+          "predicted_over_actual": 1.0081311533036352
+        },
+        {
+          "actual_claim_count": 2003.0,
+          "actual_over_predicted": 0.9874136729042838,
+          "decile": 6,
+          "exposure_sum": 32249.758811288273,
+          "n_policies": 63749,
+          "passed_095_105": true,
+          "pred_claim_count": 2028.5317643096514,
+          "predicted_over_actual": 1.012746762011808
+        },
+        {
+          "actual_claim_count": 2306.0,
+          "actual_over_predicted": 1.0082226052643803,
+          "decile": 7,
+          "exposure_sum": 32249.441546522947,
+          "n_policies": 66282,
+          "passed_095_105": true,
+          "pred_claim_count": 2287.1933122302003,
+          "predicted_over_actual": 0.9918444545664356
+        },
+        {
+          "actual_claim_count": 2664.0,
+          "actual_over_predicted": 1.00317452637342,
+          "decile": 8,
+          "exposure_sum": 32248.841725428552,
+          "n_policies": 68606,
+          "passed_095_105": true,
+          "pred_claim_count": 2655.569823558655,
+          "predicted_over_actual": 0.9968355193538495
+        },
+        {
+          "actual_claim_count": 3486.0,
+          "actual_over_predicted": 1.0310219480497766,
+          "decile": 9,
+          "exposure_sum": 32248.748413803427,
+          "n_policies": 73115,
+          "passed_095_105": true,
+          "pred_claim_count": 3381.1113396702394,
+          "predicted_over_actual": 0.9699114571630062
+        },
+        {
+          "actual_claim_count": 6400.0,
+          "actual_over_predicted": 1.0174895950266964,
+          "decile": 10,
+          "exposure_sum": 32250.265763155927,
+          "n_policies": 72101,
+          "passed_095_105": true,
+          "pred_claim_count": 6289.990611483432,
+          "predicted_over_actual": 0.9828110330442863
+        }
+      ]
     },
     "sensitivity_drop_low_id_block": {
       "calibration": {

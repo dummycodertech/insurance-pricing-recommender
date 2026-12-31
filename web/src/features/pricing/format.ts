@@ -1,5 +1,5 @@
 // >>> Currency formatting (strictly scoped to Module 1: French motor pricing)
-// Positive: "EUR 1.54M" / "EUR 116.53"  |  Negative: "-EUR 0.91M" / "-EUR 12.40"
+// Positive: "EUR 1.85M" / "EUR 116.53"  |  Negative: "-EUR 1.27M" / "-EUR 12.40"
 export function formatEur(value: number, digits = 2): string {
   if (!Number.isFinite(value)) return "—";
   const prefix = value < 0 ? "-EUR " : "EUR ";

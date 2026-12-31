@@ -143,9 +143,54 @@ export interface DiffCi {
   ci_high: number;
 }
 
+export interface LgbmRiskDecileRow {
+  decile: number;
+  n_policies: number;
+  exposure_sum: number;
+  actual_claim_count: number;
+  pred_claim_count: number;
+  actual_over_predicted: number;
+  predicted_over_actual: number;
+  passed_095_105: boolean;
+}
+
+export interface AuditSummary {
+  decision_id: string;
+  scorecard: {
+    pass: number;
+    fail: number;
+    missing: number;
+    target_range_decile: [number, number];
+    failing_check: {
+      id: number;
+      label: string;
+      decile: number;
+      actual_over_predicted: number;
+      n_deciles_in_range: number;
+      n_deciles_total: number;
+    } | null;
+  };
+  reproducibility_i8: {
+    status: string;
+    non_ignored_diffs: number;
+    ignored_fields_differed: string[];
+  };
+  post_results_change: {
+    decision_id: string;
+    earlier_commit: string;
+    earlier_fixed_rounds: { freq: number; sev: number };
+    new_fold_early_stopping_rounds: { freq: number[]; sev: number[] };
+    earlier_beta5_capped_lr_a_minus_lr_b: number;
+    new_beta5_capped_lr_a_minus_lr_b: number;
+    earlier_gap_closed: number;
+    new_gap_closed: number;
+  };
+}
+
 export interface ResultsArtifact {
   demand_label: string;
   isolation_note: string;
+  audit_summary?: AuditSummary;
   phase1_data_audit: {
     raw_counts: Record<string, number>;
     block_comparison: Record<
@@ -199,6 +244,29 @@ export interface ResultsArtifact {
       n_inner_val_rows: number;
       best_freq_params: Record<string, number>;
       best_sev_params: Record<string, number>;
+    };
+    fold_best_iterations?: {
+      freq: number[];
+      sev: number[];
+    };
+    relative_gain_ci?: {
+      d2_glm: number;
+      d2_lgbm: number;
+      dev_constant: number;
+      dev_glm: number;
+      dev_lgbm: number;
+      relative_gain_pct: { point: number; ci_low: number; ci_high: number };
+      relative_gain_fraction: { point: number; ci_low: number; ci_high: number };
+      n_boot: number;
+      n_clusters: number;
+      seed: number;
+    };
+    scorecard_diagnostics?: {
+      frequency_gini: Record<string, number>;
+      lgbm_equal_exposure_risk_deciles: LgbmRiskDecileRow[];
+      lgbm_decile_pass_count: number;
+      lgbm_decile_fail_count: number;
+      lgbm_decile_first_fail: LgbmRiskDecileRow | null;
     };
     primary_evaluation: {
       n_scored_policies: number;

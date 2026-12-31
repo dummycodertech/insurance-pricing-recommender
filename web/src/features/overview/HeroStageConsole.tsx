@@ -32,7 +32,7 @@ const REC_MODELS = [
 
 const BAR_SCALE_MAX = 128;
 
-// >>> Positive: "EUR 1.54M" | Negative: "-EUR 0.91M"
+// >>> Positive: "EUR 1.85M" | Negative: "-EUR 1.27M"
 function formatEurM(value: number): string {
   if (!Number.isFinite(value)) return "—";
   const m = Math.abs(value) / 1e6;
@@ -674,6 +674,7 @@ export function HeroStageConsole({
                     <tr className="border-b border-[var(--line)] text-[var(--text-2)]">
                       <th className="px-3 py-2.5 text-left font-medium">Method</th>
                       <th className="px-3 py-2.5 text-left font-medium min-w-[140px]">Hit@1</th>
+                      <th className="px-3 py-2.5 text-right font-medium">Hit@3</th>
                       <th className="px-3 py-2.5 text-left font-medium min-w-[140px]">Long-tail Hit@3</th>
                       <th className="px-3 py-2.5 text-right font-medium">MRR</th>
                     </tr>
@@ -708,6 +709,9 @@ export function HeroStageConsole({
                                 {m ? formatFixed(m.hit1, 4) : "—"}
                               </span>
                             </div>
+                          </td>
+                          <td className="px-3 py-2.5 text-right font-mono-tabular text-[var(--text)]">
+                            {m ? formatPct(m.hit3, 1) : "—"}
                           </td>
                           <td className="px-3 py-2.5">
                             <div className="flex items-center gap-2.5">

@@ -26,6 +26,8 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
   const [showGlmInt, setShowGlmInt] = useState(true);
 
   const p2 = results.phase2_models.primary_evaluation;
+  const relGain = results.phase2_models.relative_gain_ci;
+  const freqGini = results.phase2_models.scorecard_diagnostics?.frequency_gini;
   const p3 = results.phase3_interactions;
   const gap = p3.gap_closed_poisson_deviance;
 
@@ -93,7 +95,9 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
               <tr className="border-b border-[var(--line)] text-[var(--text-2)]">
                 <th className="py-2.5 text-left font-medium">Model</th>
                 <th className="py-2.5 text-right font-medium">Poisson dev.</th>
+                <th className="py-2.5 text-right font-medium">D² (dev. expl.)</th>
                 <th className="py-2.5 text-right font-medium">Gamma dev. (cap)</th>
+                <th className="py-2.5 text-right font-medium">Freq. Gini</th>
                 <th className="py-2.5 text-right font-medium">Gini (cap)</th>
                 <th className="py-2.5 text-right font-medium">Count P/A</th>
                 <th className="py-2.5 text-right font-medium">Sev cap P/A</th>
@@ -103,11 +107,26 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
               {modelRows.map(({ key, label }) => {
                 const m = p2.models[key];
                 if (!m) return null;
+                const d2Val =
+                  relGain && relGain.dev_constant > 0
+                    ? key === "constant"
+                      ? 0
+                      : key === "glm"
+                        ? relGain.d2_glm
+                        : relGain.d2_lgbm
+                    : null;
+                const fgVal = freqGini?.[key] ?? null;
                 return (
                   <tr key={key} className="border-b border-[var(--line)] hover:bg-white/[0.02]">
                     <td className="py-3 font-sans text-[var(--text)] whitespace-nowrap">{label}</td>
                     <td className="py-3 text-right">{formatFixed(m.poisson_deviance, 6)}</td>
+                    <td className="py-3 text-right">
+                      {d2Val !== null ? formatPct(d2Val, 2) : "—"}
+                    </td>
                     <td className="py-3 text-right">{formatFixed(m.gamma_deviance_capped, 6)}</td>
+                    <td className="py-3 text-right">
+                      {fgVal !== null ? formatFixed(fgVal, 4) : "—"}
+                    </td>
                     <td className="py-3 text-right">{formatFixed(m.pure_premium_gini_capped, 4)}</td>
                     <td className="py-3 text-right">
                       {formatFixed(m.claim_count_p_over_a_freq_target, 5)}
@@ -121,7 +140,13 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
                   GLM + 5 SHAP interactions
                 </td>
                 <td className="py-3 text-right text-[var(--ember)]">{formatFixed(gap.dev_glm_int, 6)}</td>
+                <td className="py-3 text-right text-[var(--ember)]">
+                  {relGain && relGain.dev_constant > 0
+                    ? formatPct(1 - gap.dev_glm_int / relGain.dev_constant, 2)
+                    : "—"}
+                </td>
                 <td className="py-3 text-right font-sans text-[var(--text-2)]">base GLM sev</td>
+                <td className="py-3 text-right text-[var(--text-2)]">—</td>
                 <td className="py-3 text-right text-[var(--ember)]">
                   {formatFixed(p3.pure_premium_gini_capped.point.glm_int ?? 0, 4)}
                 </td>
@@ -175,6 +200,20 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
             </tbody>
           </table>
         </div>
+        {relGain && (
+          <p className="text-xs text-[var(--text-2)] leading-relaxed pt-2">
+            LightGBM Poisson deviance gain over GLM:{" "}
+            <span className="font-mono-tabular text-[var(--amber)]">
+              {formatFixed(relGain.relative_gain_pct.point, 2)}%
+            </span>{" "}
+            <span className="font-mono-tabular text-[var(--text)]">
+              ({formatFixed(relGain.relative_gain_pct.ci_low, 2)}% to{" "}
+              {formatFixed(relGain.relative_gain_pct.ci_high, 2)}%)
+            </span>
+            , paired cluster bootstrap ({formatInt(relGain.n_boot)} resamples across{" "}
+            {formatInt(relGain.n_clusters)} groups).
+          </p>
+        )}
       </section>
 
       {/* Shared Double-Lift chart */}
@@ -280,8 +319,13 @@ export function DiagnosticsPanel({ results }: { results: ResultsArtifact }) {
           </dl>
 
           <p className="text-xs text-[var(--text-2)] leading-relaxed">
-            Adding the 5 Bonus-Malus pairwise interactions recovers roughly one fifth of
-            LightGBM&apos;s Poisson deviance reduction over the base GLM.
+            Adding the 5 Bonus-Malus pairwise interactions recovers{" "}
+            <span className="font-mono-tabular text-[var(--text)]">
+              {formatPct(gap.gap_closed.point, 1)}
+            </span>{" "}
+            ({formatFixed(gap.gap_closed.ci_low * 100, 1)}% to{" "}
+            {formatFixed(gap.gap_closed.ci_high * 100, 1)}%) of LightGBM&apos;s Poisson deviance
+            reduction over the base GLM.
           </p>
         </div>
       </section>

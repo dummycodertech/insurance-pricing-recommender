@@ -112,6 +112,12 @@ export function MethodPage() {
   const expLgbm = results?.phase2_models.primary_evaluation.calibration.lgbm?.exposure_band ?? [];
   const p5 = results?.phase5_recommender;
   const hit1Gap = p5?.serving_decision.logistic_minus_ease_hit1.diff_b_minus_a;
+  const audit = results?.audit_summary;
+  const prc = audit?.post_results_change;
+  const sc = audit?.scorecard;
+  const i8 = audit?.reproducibility_i8;
+  const lgbmDeciles =
+    results?.phase2_models.scorecard_diagnostics?.lgbm_equal_exposure_risk_deciles ?? [];
   const modelVersion = (health?.git_sha ?? manifest.git_sha).slice(0, 7);
 
   const allGates = results
@@ -158,6 +164,15 @@ export function MethodPage() {
       title: "Inference runtime and numerical parity",
       body: "Inference runs without training libraries (FastAPI and NumPy only). An automated test suite checks parity between training outputs and pure-NumPy serving on 1,000 synthetic rows to within 1e-9 maximum absolute difference.",
     },
+    ...(prc
+      ? [
+          {
+            n: "07",
+            title: `Post-results change (${prc.decision_id}): LightGBM round selection`,
+            body: `After seeing the earlier result (commit ${prc.earlier_commit}), LightGBM boosting-round selection changed from fixed discovery-slice counts (${prc.earlier_fixed_rounds.freq} freq / ${prc.earlier_fixed_rounds.sev} sev) to early stopping on a 10% group holdout inside each training fold (${prc.new_fold_early_stopping_rounds.freq.join(", ")} freq; ${prc.new_fold_early_stopping_rounds.sev.join(", ")} sev). Targets, splits, seeds, hyperparameters, and the frozen Phase 3 interaction pairs did not change. Under simulated demand, the beta=5 capped market loss-ratio gap moved from ${(prc.earlier_beta5_capped_lr_a_minus_lr_b * 100).toFixed(1)} to ${(prc.new_beta5_capped_lr_a_minus_lr_b * 100).toFixed(1)} points (${(prc.earlier_beta5_capped_lr_a_minus_lr_b * 100).toFixed(2)} pp earlier result vs ${(prc.new_beta5_capped_lr_a_minus_lr_b * 100).toFixed(2)} pp current), and Poisson deviance gap closed moved from ${formatPct(prc.earlier_gap_closed, 2)} (earlier result) to ${formatPct(prc.new_gap_closed, 2)} (current).`,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -394,12 +409,114 @@ export function MethodPage() {
           </div>
         </section>
 
-        {/* 04 Verification appendix (collapsed by default) */}
-        <section id="appendix" className="scroll-mt-24 flex flex-col gap-4 border-t border-[var(--line)] pt-8">
+        {/* 04 Verification appendix (scorecard summary visible by default; raw gates collapsed) */}
+        <section id="appendix" className="scroll-mt-24 flex flex-col gap-6 border-t border-[var(--line)] pt-8">
           <h2 className="text-xl font-medium text-[var(--text)]">04 Verification appendix</h2>
 
+          {audit && sc && i8 && (
+            <div className="flex flex-col gap-4 border-t border-b border-[var(--line)] py-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-[var(--text-2)]">DS scorecard</span>
+                    <Badge tone={sc.fail > 0 ? "loss" : "pass"}>
+                      {sc.pass} pass, {sc.fail} fail
+                    </Badge>
+                  </div>
+                  {sc.failing_check && (
+                    <p className="text-xs text-[var(--text-2)] leading-relaxed">
+                      One failing check (#{sc.failing_check.id}):{" "}
+                      <span className="text-[var(--text)]">{sc.failing_check.label}</span> — decile{" "}
+                      <span className="font-mono-tabular text-[var(--loss)]">
+                        {sc.failing_check.decile} ={" "}
+                        {formatFixed(sc.failing_check.actual_over_predicted, 4)}
+                      </span>{" "}
+                      (target{" "}
+                      <span className="font-mono-tabular">
+                        {formatFixed(sc.target_range_decile[0], 2)} to{" "}
+                        {formatFixed(sc.target_range_decile[1], 2)}
+                      </span>
+                      ; {sc.failing_check.n_deciles_in_range}/{sc.failing_check.n_deciles_total}{" "}
+                      deciles inside range).
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-[var(--text-2)]">Reproducibility (I8)</span>
+                    <Badge tone={i8.status === "PASS" ? "pass" : "loss"}>
+                      {i8.status === "PASS" ? "Pass" : i8.status}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-[var(--text-2)] leading-relaxed">
+                    Second pipeline run matched with{" "}
+                    <span className="font-mono-tabular text-[var(--text)]">
+                      {i8.non_ignored_diffs}
+                    </span>{" "}
+                    non-ignored diffs (only ignored field differing:{" "}
+                    <span className="font-mono-tabular text-[var(--text)]">
+                      {i8.ignored_fields_differed.join(", ")}
+                    </span>
+                    ).
+                  </p>
+                </div>
+              </div>
+
+              {lgbmDeciles.length > 0 && (
+                <div className="overflow-x-auto border-t border-[var(--line)] pt-3">
+                  <div className="text-xs text-[var(--text-2)] mb-2">
+                    LightGBM equal-exposure predicted-risk deciles (actual / predicted, target{" "}
+                    <span className="font-mono-tabular">
+                      {formatFixed(sc.target_range_decile[0], 2)}–
+                      {formatFixed(sc.target_range_decile[1], 2)}
+                    </span>
+                    )
+                  </div>
+                  <table className="w-full text-xs font-mono-tabular">
+                    <thead>
+                      <tr className="border-b border-[var(--line)] text-[var(--text-2)] font-sans">
+                        <th className="py-1.5 text-left font-medium">Decile</th>
+                        <th className="py-1.5 text-right font-medium">Policies</th>
+                        <th className="py-1.5 text-right font-medium">Actual / Pred</th>
+                        <th className="py-1.5 text-right font-medium w-20">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {lgbmDeciles.map((d) => (
+                        <tr
+                          key={d.decile}
+                          className={`border-b border-[var(--line)] last:border-b-0 ${
+                            d.passed_095_105 ? "" : "bg-[var(--loss-soft)]"
+                          }`}
+                        >
+                          <td className="py-1.5 text-[var(--text)]">D{String(d.decile).padStart(2, "0")}</td>
+                          <td className="py-1.5 text-right text-[var(--text-2)]">
+                            {formatInt(d.n_policies)}
+                          </td>
+                          <td
+                            className={`py-1.5 text-right ${
+                              d.passed_095_105 ? "text-[var(--text)]" : "text-[var(--loss)]"
+                            }`}
+                          >
+                            {formatFixed(d.actual_over_predicted, 4)}
+                          </td>
+                          <td className="py-1.5 text-right">
+                            <Badge tone={d.passed_095_105 ? "pass" : "loss"}>
+                              {d.passed_095_105 ? "Pass" : "Fail"}
+                            </Badge>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
           {results && (
-            <div className="border-t border-b border-[var(--line)]">
+            <div className="border-b border-[var(--line)]">
               <button
                 type="button"
                 onClick={() => setGatesOpen((v) => !v)}
