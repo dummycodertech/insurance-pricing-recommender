@@ -2,9 +2,11 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { registerHeroElement } from "../../components/fx/domainWarpRegistry";
-import { HeroTearFringes, HeroTearReveal } from "../../components/fx/HeroTear";
-import { useHeroTear } from "../../components/fx/useHeroTear";
+import {
+  hashPhaseOffset,
+  registerDomainWarpTarget,
+  registerHeroElement,
+} from "../../components/fx/domainWarpRegistry";
 import { LetterParallaxHeading } from "../../components/fx/LetterParallaxHeading";
 import { MagneticButton } from "../../components/fx/MagneticButton";
 import { useSpotlight } from "../../components/fx/useSpotlight";
@@ -19,16 +21,49 @@ const HeroScene = lazy(() => import("../../components/fx/HeroScene"));
 const LANE_A = ["freMTPL2", "Group split", "GLM / LightGBM", "Simulated market", "Quote API"];
 const LANE_B = ["CoIL 2000", "Leakage excluded", "22×22 EASE", "Cold-start rules", "Recommend API"];
 
-function StaticHeroFallback() {
+// >>> Subtle animated domain-warp ocean layer blended into the hero gradient (zero extra WebGL context)
+function HeroOceanWarp() {
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    return registerDomainWarpTarget({
+      id: "hero-ocean-warp",
+      tone: "ocean",
+      phaseOffset: hashPhaseOffset("hero-ocean-warp"),
+      radiusPx: 0,
+      getElement: () => wrapRef.current,
+      getCanvas: () => canvasRef.current,
+    });
+  }, []);
+
   return (
     <div
+      ref={wrapRef}
       aria-hidden="true"
-      className="absolute inset-0 overflow-hidden pointer-events-none"
+      className="pointer-events-none absolute inset-0 z-[1] overflow-hidden"
       style={{
-        background:
-          "linear-gradient(180deg, transparent 72%, var(--page-base) 100%), linear-gradient(140deg, var(--hero-steel) 0%, var(--hero-blue) 38%, var(--hero-aqua) 74%, var(--page-base) 100%)",
+        WebkitMaskImage:
+          "linear-gradient(180deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.78) 58%, transparent 94%)",
+        maskImage:
+          "linear-gradient(180deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.78) 58%, transparent 94%)",
       }}
     >
+      <canvas
+        ref={canvasRef}
+        width={160}
+        height={120}
+        className="block h-full w-full opacity-[0.44]"
+        style={{ filter: "blur(18px) saturate(125%)", transform: "scale(1.06)" }}
+      />
+      <div className="frost-grain absolute inset-0" />
+    </div>
+  );
+}
+
+function StaticHeroFallback() {
+  return (
+    <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none">
       <svg
         viewBox="0 0 1440 720"
         preserveAspectRatio="xMidYMid slice"
@@ -79,29 +114,40 @@ function StaticHeroFallback() {
   );
 }
 
-const CHART_INTRO: Record<StageTab, { heading: string; body: string }> = {
-  motor: {
-    heading: "Same drivers, two ways to price them",
-    body: "Insurer A prices with a GLM, the traditional actuarial model. Insurer B uses LightGBM. Both quote the same drivers, who choose between them. Then we check how much each pays in claims against what it collects. Claims are real; the switching is simulated.",
+const MOTOR_STEPS: ReadonlyArray<{ n: string; title: string; body: string }> = [
+  {
+    n: "1",
+    title: "Each insurer sets a price",
+    body: "A uses a GLM, the traditional actuarial model. B uses LightGBM, a machine-learning model that can find combinations of risk factors on its own.",
   },
-  ranking: {
-    heading: "Which policy should this household see next?",
-    body: "A separate experiment with different customers. It looks at the policies a household already holds and ranks the ones it doesn't.",
+  {
+    n: "2",
+    title: "Drivers choose",
+    body: "Each driver gets both prices. The cheaper one wins a larger share of that policy; how much larger depends on price sensitivity. No random draws. This step is simulated.",
   },
+  {
+    n: "3",
+    title: "Claims come in",
+    body: "We divide the real capped claims of each insurer's won share by the premiums it collected. That is the loss ratio. Above 100%, claims exceed premiums.",
+  },
+];
+
+const CHART_INTRO_RANKING = {
+  heading: "Which policy should this household see next?",
+  body: "A separate experiment with different customers. It looks at the policies a household already holds and ranks the ones it doesn't.",
 };
 
 export function OverviewPage() {
   const { data: results } = useResults();
   const [stageTab, setStageTab] = useState<StageTab>("motor");
   const heroSectionRef = useRef<HTMLElement | null>(null);
+  const chartIntroRef = useRef<HTMLDivElement | null>(null);
   const heroCopyRef = useRef<HTMLDivElement | null>(null);
-  const heroCopyCloneRef = useRef<HTMLDivElement | null>(null);
   const heroButtonsRef = useRef<HTMLDivElement | null>(null);
   const consoleWrapRef = useRef<HTMLDivElement | null>(null);
   const scrollProgressRef = useRef(0);
   const [heroFallback, setHeroFallback] = useState(() => rendererManager.getTier() === "static");
   const spotlight = useSpotlight();
-  const tear = useHeroTear(heroSectionRef);
 
   const handleFallbackChange = useCallback((useFb: boolean) => {
     setHeroFallback(useFb);
@@ -118,7 +164,6 @@ export function OverviewPage() {
     const section = heroSectionRef.current;
     const consoleEl = consoleWrapRef.current;
     const copyEl = heroCopyRef.current;
-    const copyCloneEl = heroCopyCloneRef.current;
     const buttonsEl = heroButtonsRef.current;
     if (!section || !consoleEl) return;
 
@@ -126,7 +171,6 @@ export function OverviewPage() {
       scrollProgressRef.current = 0;
       consoleEl.style.transform = "none";
       if (copyEl) copyEl.style.opacity = "1";
-      if (copyCloneEl) copyCloneEl.style.opacity = "1";
       if (buttonsEl) buttonsEl.style.opacity = "1";
       return;
     }
@@ -152,8 +196,8 @@ export function OverviewPage() {
             },
           });
 
-          // Fade hero copy, dark ink tear copy, and buttons together as curl swirl opens
-          const fadeTargets = [copyEl, copyCloneEl, buttonsEl].filter(
+          // Fade hero copy and buttons together as curl swirl opens
+          const fadeTargets = [copyEl, buttonsEl].filter(
             (n): n is HTMLDivElement => n !== null,
           );
           if (fadeTargets.length > 0) {
@@ -173,29 +217,6 @@ export function OverviewPage() {
               },
             );
           }
-
-          // Rise & flatten dashboard window (rotateX 18deg -> 0deg, completely flat once centered)
-          gsap.fromTo(
-            consoleEl,
-            {
-              transformPerspective: 1200,
-              rotateX: 18,
-              y: 36,
-              transformOrigin: "center top",
-            },
-            {
-              transformPerspective: 1200,
-              rotateX: 0,
-              y: 0,
-              ease: "none",
-              scrollTrigger: {
-                trigger: consoleEl,
-                start: "top 95%",
-                end: "top 38%",
-                scrub: 0.75,
-              },
-            },
-          );
         }, section);
 
         revert = () => ctx.revert();
@@ -208,11 +229,9 @@ export function OverviewPage() {
     };
   }, []);
 
-  const intro = CHART_INTRO[stageTab];
-
   return (
     <div className="flex flex-col pb-8 min-w-0">
-      {/* Shared single WebGL2 canvas on "/" (clips E1/E6 to hero; draws E9 into cards) */}
+      {/* Shared transparent WebGL2 canvas on "/" at z-[5] (god rays + particle wave) */}
       <Suspense fallback={null}>
         <HeroScene
           scrollProgressRef={scrollProgressRef}
@@ -220,50 +239,33 @@ export function OverviewPage() {
         />
       </Suspense>
 
-      {/* Hero (natural scroll height; enough room for unhurried curl transition) */}
+      {/* Hero: NO z-index stacking context so z-0 bg sits BELOW z-[5] rays & wave */}
       <section
         ref={heroSectionRef}
-        className="relative z-10 w-full min-h-[min(138svh,1260px)] overflow-x-clip -mt-[72px]"
+        className="relative w-full min-h-[min(138svh,1260px)] overflow-x-clip -mt-[72px]"
       >
-        {/* Layer 0: steel-to-ink-navy fallback gradient when WebGL is static/lost */}
+        {/* Layer 0: hero background gradient (steel to ink navy, fading cleanly to --page-base) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0"
+          style={{
+            background:
+              "linear-gradient(180deg, transparent 72%, var(--page-base) 100%), linear-gradient(140deg, var(--hero-steel) 0%, var(--hero-blue) 38%, var(--hero-aqua) 74%, var(--page-base) 100%)",
+          }}
+        />
+
+        {/* Layer 0b: subtle animated ocean domain-warp currents beneath rays & particle wave */}
+        <HeroOceanWarp />
+
+        {/* Fallback SVG ribbons when WebGL is static/unavailable */}
         {heroFallback && (
-          <div className="absolute inset-0 pointer-events-none z-0">
+          <div className="pointer-events-none absolute inset-0 z-[5]">
             <StaticHeroFallback />
           </div>
         )}
 
-        {/* Layer 1: tear fibre fringes (below original text, above wave) */}
-        <HeroTearFringes
-          fringeOuterRef={tear.fringeOuterRef}
-          fringeInnerRef={tear.fringeInnerRef}
-        />
-
-        {/* Layer 3: tear reveal layer (solid #FF5A36 + inner shadow + aligned #0A0F18 text copy) */}
-        <HeroTearReveal
-          revealLayerRef={tear.revealLayerRef}
-          shadowSvgRef={tear.shadowSvgRef}
-          shadowPathRef={tear.shadowPathRef}
-        >
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-28 sm:pt-32 pb-12 flex flex-col items-center min-w-0">
-            <div ref={heroCopyCloneRef} className="flex flex-col items-center text-center max-w-4xl">
-              <div
-                className="font-display font-semibold text-[#0A0F18] leading-[1.04] [text-wrap:balance]"
-                style={{ fontSize: "clamp(40px, 6.5vw, 88px)" }}
-              >
-                Price the risk. Then test the price.
-              </div>
-
-              <p className="mt-6 max-w-xl text-base text-[#0A0F18] leading-relaxed [text-wrap:balance]">
-                A LightGBM motor pricing model competes against a GLM in a simulated two-insurer
-                market. A separate recommender ranks unheld policies from what a household already
-                has.
-              </p>
-            </div>
-          </div>
-        </HeroTearReveal>
-
         <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-28 sm:pt-32 pb-12 flex flex-col items-center min-w-0">
-          {/* Layer 2: original hero text (above fringes, below reveal layer) */}
+          {/* Layer 4: original cream hero text (above rays & particle wave z-[5]) */}
           <div ref={heroCopyRef} className="relative z-10 flex flex-col items-center text-center max-w-4xl">
             <h1
               className="font-display font-semibold text-[var(--text)] leading-[1.04]"
@@ -279,7 +281,7 @@ export function OverviewPage() {
             </p>
           </div>
 
-          {/* Layer 4: buttons (above tear reveal layer so clicks are never blocked) */}
+          {/* Layer 5: buttons (above headline & wave) */}
           <div
             ref={heroButtonsRef}
             className="relative z-30 mt-8 flex flex-wrap items-center justify-center gap-3"
@@ -305,26 +307,47 @@ export function OverviewPage() {
             </Link>
           </div>
 
-          {/* Chart section intro + flat panel (same left edge, 32px gap, soft feathered dark scrim) */}
+          {/* Chart section intro + flat panel (aligned left/right, NO background box) */}
           <div className="relative z-30 mt-28 sm:mt-48 w-full min-w-0">
-            <div className="relative mb-8 max-w-2xl text-left">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -inset-x-10 -inset-y-8 -z-10"
-                style={{
-                  background:
-                    "radial-gradient(ellipse 50% 50% at 45% 50%, rgba(7, 8, 11, 0.72) 0%, rgba(7, 8, 11, 0.36) 44%, transparent 72%)",
-                }}
-              />
-              <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--text)] leading-tight">
-                {intro.heading}
-              </h2>
-              <p className="mt-2.5 text-sm sm:text-[15px] text-[#C3CEDB] leading-relaxed">
-                {intro.body}
-              </p>
+            <div
+              ref={chartIntroRef}
+              className="mb-8 w-full text-left"
+              style={{ textShadow: "0 1px 14px rgba(7, 8, 11, 0.95)" }}
+            >
+              {stageTab === "motor" ? (
+                <>
+                  <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--text)] leading-tight">
+                    Same drivers, two ways to price them
+                  </h2>
+                  <p className="mt-3 max-w-3xl text-[15px] text-[#E6ECF3] leading-relaxed">
+                    Two insurers quote the same French drivers. What differs is the model that sets
+                    each price. Drivers pick one, and we check whose prices cover its claims.
+                  </p>
+                  <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+                    {MOTOR_STEPS.map((step) => (
+                      <div key={step.n} className="border-t border-white/[0.22] pt-3">
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-mono-tabular text-xs text-[#C3CEDB]">{step.n}.</span>
+                          <h3 className="text-sm font-medium text-[var(--text)]">{step.title}</h3>
+                        </div>
+                        <p className="mt-1.5 text-sm text-[#D0DAE5] leading-relaxed">{step.body}</p>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--text)] leading-tight">
+                    {CHART_INTRO_RANKING.heading}
+                  </h2>
+                  <p className="mt-3 max-w-3xl text-[15px] text-[#E6ECF3] leading-relaxed">
+                    {CHART_INTRO_RANKING.body}
+                  </p>
+                </>
+              )}
             </div>
 
-            <div ref={consoleWrapRef} className="w-full min-w-0 will-change-transform">
+            <div ref={consoleWrapRef} className="w-full min-w-0">
               <HeroStageConsole results={results} tab={stageTab} onTabChange={setStageTab} />
             </div>
           </div>
@@ -365,11 +388,10 @@ export function OverviewPage() {
 
           <div className="flex flex-col gap-4" onPointerLeave={spotlight.clear}>
             <div
-              className={`relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 transition-opacity duration-200 ${
-                spotlight.activeGroup && spotlight.activeGroup !== "lane-a"
-                  ? "opacity-30"
-                  : "opacity-100"
-              }`}
+              className={`relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 transition-opacity duration-200 ${spotlight.activeGroup && spotlight.activeGroup !== "lane-a"
+                ? "opacity-30"
+                : "opacity-100"
+                }`}
             >
               {/* Traveling data pulse connecting Track A stages (GPU transform only) */}
               <div
@@ -398,11 +420,10 @@ export function OverviewPage() {
                         spotlight.toggle(id, "lane-a");
                       }
                     }}
-                    className={`relative z-10 rounded-[8px] border bg-[var(--surface-1)] px-4 py-3 text-sm text-[var(--text)] transition-colors duration-200 flex items-center justify-between gap-2 ${
-                      focused
-                        ? "border-[var(--amber)]"
-                        : "border-[var(--line)] hover:border-[var(--amber)]"
-                    }`}
+                    className={`relative z-10 rounded-[8px] border bg-[var(--surface-1)] px-4 py-3 text-sm text-[var(--text)] transition-colors duration-200 flex items-center justify-between gap-2 ${focused
+                      ? "border-[var(--amber)]"
+                      : "border-[var(--line)] hover:border-[var(--amber)]"
+                      }`}
                   >
                     <span>{step}</span>
                     <span className="h-2 w-2 rounded-full bg-[var(--amber)] shrink-0" />
@@ -420,11 +441,10 @@ export function OverviewPage() {
             </div>
 
             <div
-              className={`relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 transition-opacity duration-200 ${
-                spotlight.activeGroup && spotlight.activeGroup !== "lane-b"
-                  ? "opacity-30"
-                  : "opacity-100"
-              }`}
+              className={`relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 transition-opacity duration-200 ${spotlight.activeGroup && spotlight.activeGroup !== "lane-b"
+                ? "opacity-30"
+                : "opacity-100"
+                }`}
             >
               {/* Traveling data pulse connecting Track B stages (GPU transform only) */}
               <div
@@ -454,11 +474,10 @@ export function OverviewPage() {
                         spotlight.toggle(id, "lane-b");
                       }
                     }}
-                    className={`relative z-10 rounded-[8px] border bg-[var(--surface-1)] px-4 py-3 text-sm text-[var(--text)] transition-colors duration-200 flex items-center justify-between gap-2 ${
-                      focused
-                        ? "border-[var(--lime)]"
-                        : "border-[var(--line)] hover:border-[var(--lime)]"
-                    }`}
+                    className={`relative z-10 rounded-[8px] border bg-[var(--surface-1)] px-4 py-3 text-sm text-[var(--text)] transition-colors duration-200 flex items-center justify-between gap-2 ${focused
+                      ? "border-[var(--lime)]"
+                      : "border-[var(--line)] hover:border-[var(--lime)]"
+                      }`}
                   >
                     <span>{step}</span>
                     <span className="h-2 w-2 rounded-full bg-[var(--lime)] shrink-0" />

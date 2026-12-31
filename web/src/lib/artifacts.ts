@@ -305,6 +305,7 @@ export interface ResultsArtifact {
     serving_decision: {
       rule: string;
       logistic_minus_ease_hit1: DiffCi;
+      offline_cv_winner?: string;
       served_model: string;
       cold_start_label: string;
     };

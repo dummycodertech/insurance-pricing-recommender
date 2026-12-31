@@ -6326,9 +6326,9 @@
         "passed": true
       },
       {
-        "actual": "+0.1246 [+0.1150, +0.1341]",
+        "actual": "+0.1171 [+0.1077, +0.1261]",
         "check": "Served model beats popularity on Hit@1 (CI excludes 0)",
-        "expected": "logistic CI_low > 0",
+        "expected": "ease CI_low > 0",
         "passed": true
       },
       {
@@ -6345,8 +6345,9 @@
         "ci_low": 0.0038129533678756475,
         "diff_b_minus_a": 0.007481865284974094
       },
-      "rule": "Serve EASE (22x22) unless logistic beats EASE on Hit@1 with 95% CI > 0.",
-      "served_model": "logistic"
+      "offline_cv_winner": "logistic",
+      "rule": "Offline CV winner is logistic if Hit@1 CI > 0 vs EASE; live API serves EASE (22x22) because logistic regression requires 43 sociodemographic inputs a visitor cannot supply (D-022).",
+      "served_model": "ease"
     },
     "ticdata_sanity_check": {
       "models": {

@@ -259,15 +259,20 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
         </Link>
       </div>
 
-      {/* Real 10-decile Double-Lift chart (replaces decorative dot-matrix; reuses shared component) */}
+      {/* Real 10-decile Double-Lift chart (inside matching animated liquid-glass panel) */}
       {deciles.length > 0 && (
-        <div className="border-t border-[var(--line)] pt-8 flex flex-col gap-4">
+        <GlassCard
+          tone="slate"
+          intensity="workspace"
+          className="rounded-[24px]"
+          innerClassName="p-5 sm:p-6 flex flex-col gap-4"
+        >
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <h3 className="text-lg font-medium text-[var(--text)]">
                 Double-lift across 10 ratio deciles
               </h3>
-              <p className="text-sm text-[var(--text-2)]">
+              <p className="text-sm text-[#D5DCE8]/85">
                 Observed capped pure premium compared against GLM and LightGBM out-of-fold predictions.
               </p>
             </div>
@@ -285,7 +290,7 @@ export function CrocusSplitDeck({ results }: { results: ResultsArtifact | null }
             D1 and D10 are where the models disagree most. There, real claims follow LightGBM, not
             GLM.
           </p>
-        </div>
+        </GlassCard>
       )}
     </section>
   );

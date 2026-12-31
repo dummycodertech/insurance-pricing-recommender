@@ -3,7 +3,14 @@
 // to the hero section AND render all mounted DomainWarpCard elements (E9)
 // inside the exact same RenderLoop via gl.scissor + low-res FBO upscaling.
 
-export type DomainWarpTone = "amber" | "copper" | "olive" | "moss" | "slate" | "twilight";
+export type DomainWarpTone =
+  | "amber"
+  | "copper"
+  | "olive"
+  | "moss"
+  | "slate"
+  | "twilight"
+  | "ocean";
 
 export interface DomainWarpTarget {
   id: string;

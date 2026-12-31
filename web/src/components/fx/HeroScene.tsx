@@ -38,40 +38,8 @@ uniform float uScroll;
 uniform float uAspect;
 uniform vec4 uHeroRect; // x: left px, y: bottom px (GL), z: width px, w: height px
 
-// Exact 140deg CSS linear-gradient color interpolation
-vec3 sampleHeroGradient(vec2 heroPx, vec2 heroSize) {
-  float rad = 140.0 * 3.14159265 / 180.0;
-  vec2 dir = vec2(sin(rad), -cos(rad)); // CSS x right, y down
-  float halfLen = 0.5 * (abs(dir.x) * heroSize.x + abs(dir.y) * heroSize.y);
-  vec2 c = heroSize * 0.5;
-  float proj = dot(heroPx - c, dir);
-  float t = clamp((proj + halfLen) / max(2.0 * halfLen, 1.0), 0.0, 1.0);
-
-  vec3 steel = vec3(0.165, 0.282, 0.400); // #2A4866
-  vec3 blue  = vec3(0.078, 0.137, 0.239); // #14233D
-  vec3 aqua  = vec3(0.051, 0.247, 0.278); // #0D3F47
-  vec3 base  = vec3(0.027, 0.031, 0.043); // #07080B
-
-  vec3 g = mix(steel, blue, smoothstep(0.0, 0.38, t));
-  g = mix(g, aqua, smoothstep(0.38, 0.74, t));
-  g = mix(g, base, smoothstep(0.74, 1.0, t));
-
-  // Overlay: linear-gradient(180deg, transparent 72%, var(--page-base) 100%)
-  float yDown = clamp(heroPx.y / max(heroSize.y, 1.0), 0.0, 1.0);
-  float vertFade = smoothstep(0.72, 1.0, yDown);
-  return mix(g, base, vertFade);
-}
-
 void main() {
-  vec3 base = vec3(0.027, 0.031, 0.043); // #07080B
-
   vec2 heroSize = max(uHeroRect.zw, vec2(1.0));
-  vec2 heroPx = vec2(
-    gl_FragCoord.x - uHeroRect.x,
-    (uHeroRect.y + uHeroRect.w) - gl_FragCoord.y // CSS y down from hero top
-  );
-  vec3 col = sampleHeroGradient(heroPx, heroSize);
-
   vec2 p = vec2((vUv.x - 0.5) * uAspect, vUv.y - 0.5);
 
   // E6 God Rays: sharpened sine beams, capped at <= 18% opacity (shape/opacity/movement/timing unchanged)
@@ -89,18 +57,15 @@ void main() {
 
   // Only hue changed from violet to cool ice blue #B9DCEB at identical alpha/opacity
   vec3 rayColor = mix(vec3(0.725, 0.863, 0.922), vec3(0.95, 0.72, 0.32), smoothstep(0.25, 0.85, vUv.x * 0.5 + (1.0 - vUv.y) * 0.5));
-  col += rayColor * rayOpacity;
 
-  // Seamless fade into #07080B across the bottom 28% of the hero section (zero seam)
+  // Seamless fade to transparent across the bottom 28% of hero section (zero seam over bg & flame)
   float heroYFromBottom = clamp((gl_FragCoord.y - uHeroRect.y) / heroSize.y, 0.0, 1.0);
   float bottomFade = smoothstep(0.0, 0.28, heroYFromBottom);
-  col = mix(base, col, bottomFade);
-
-  // Subtle top vignette
   float topFade = 0.88 + 0.12 * smoothstep(1.0, 0.72, vUv.y);
-  col *= topFade;
+  float effAlpha = rayOpacity * bottomFade * topFade;
 
-  fragColor = vec4(col, 1.0);
+  // Premultiplied output so DOM background gradient and flame show cleanly underneath
+  fragColor = vec4(rayColor * effAlpha, effAlpha);
 }
 `;
 
@@ -408,7 +373,10 @@ export default function HeroScene({
     }
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const gl = rendererManager.attachCanvas(ROUTE_KEY, canvas);
+    const gl = rendererManager.attachCanvas(ROUTE_KEY, canvas, {
+      alpha: true,
+      clearColor: [0.0, 0.0, 0.0, 0.0],
+    });
     if (!gl) return;
 
     // >>> Task 0: E6 God Rays (clipped strictly to hero section)
@@ -443,14 +411,15 @@ export default function HeroScene({
         const clip = computeScissor(hero, h, dpr);
         if (!clip && hero) return;
         ctx.viewport(0, 0, w, h);
-        // Clear full canvas to #07080B so scrolled region outside hero rect stays seamless
-        ctx.clearColor(0.027, 0.031, 0.043, 1.0);
+        // Clear full canvas to transparent so DOM bg gradient & flame show beneath rays & wave
+        ctx.clearColor(0.0, 0.0, 0.0, 0.0);
         ctx.clear(ctx.COLOR_BUFFER_BIT);
         if (clip) {
           ctx.enable(ctx.SCISSOR_TEST);
           ctx.scissor(0, Math.max(0, clip.vy), w, Math.min(h, clip.vh + Math.min(0, clip.vy)));
         }
-        ctx.disable(ctx.BLEND);
+        ctx.enable(ctx.BLEND);
+        ctx.blendFunc(ctx.ONE, ctx.ONE_MINUS_SRC_ALPHA);
         ctx.useProgram(rayProg);
         ctx.bindVertexArray(rayVao);
         ctx.uniform1f(rayUniforms.time, elapsed);
@@ -469,6 +438,7 @@ export default function HeroScene({
         }
         ctx.drawArrays(ctx.TRIANGLES, 0, 3);
         ctx.bindVertexArray(null);
+        ctx.disable(ctx.BLEND);
         if (clip) ctx.disable(ctx.SCISSOR_TEST);
       },
       dispose: (ctx) => {
@@ -545,7 +515,7 @@ export default function HeroScene({
           ctx.scissor(0, Math.max(0, clip.vy), w, Math.min(h, clip.vh + Math.min(0, clip.vy)));
         }
         ctx.enable(ctx.BLEND);
-        ctx.blendFunc(ctx.SRC_ALPHA, ctx.ONE);
+        ctx.blendFuncSeparate(ctx.SRC_ALPHA, ctx.ONE, ctx.ONE, ctx.ONE_MINUS_SRC_ALPHA);
         ctx.useProgram(partProg);
         ctx.bindVertexArray(partVao);
         ctx.uniform1f(partUniforms.time, elapsed);
@@ -573,7 +543,7 @@ export default function HeroScene({
     // >>> Task -1: E9 Domain-Warped Cards (shared module covering all 6 tones)
     const domainWarpTask = createDomainWarpTask({
       id: "domain-warp-cards",
-      clearColor: [0.027, 0.031, 0.043, 1.0],
+      clearColor: [0.0, 0.0, 0.0, 0.0],
       clearAfter: true,
     });
 
@@ -594,7 +564,7 @@ export default function HeroScene({
   }
 
   return (
-    <div aria-hidden="true" className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+    <div aria-hidden="true" className="fixed inset-0 z-[5] pointer-events-none overflow-hidden">
       <canvas ref={canvasRef} className="block w-full h-full" />
     </div>
   );

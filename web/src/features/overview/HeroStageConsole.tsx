@@ -3,19 +3,23 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { AnimatedNumber } from "../../components/AnimatedNumber";
-import { Badge } from "../../components/Primitives";
+import { Badge, GlassCard } from "../../components/Primitives";
 import { manifest, type ResultsArtifact } from "../../lib/artifacts";
 import { formatFixed, formatInt, formatPct, formatSignedPp } from "../../lib/format";
 
 export type StageTab = "motor" | "ranking";
 type BetaKey = "beta_2" | "beta_5" | "beta_10" | "beta_20" | "cheapest_wins";
 
-const BETA_ITEMS: Array<{ key: BetaKey; label: string; short: string }> = [
-  { key: "beta_2", label: "β = 2", short: "β=2" },
-  { key: "beta_5", label: "β = 5", short: "β=5" },
-  { key: "beta_10", label: "β = 10", short: "β=10" },
-  { key: "beta_20", label: "β = 20", short: "β=20" },
-  { key: "cheapest_wins", label: "Cheapest", short: "Cheapest" },
+const BETA_ITEMS: ReadonlyArray<{
+  key: BetaKey;
+  label: string;
+  sub: string | null;
+}> = [
+  { key: "beta_2", label: "A little", sub: "β=2" },
+  { key: "beta_5", label: "Somewhat", sub: "β=5" },
+  { key: "beta_10", label: "A lot", sub: "β=10" },
+  { key: "beta_20", label: "Very much", sub: "β=20" },
+  { key: "cheapest_wins", label: "Cheapest only", sub: null },
 ];
 
 const REC_MODELS = [
@@ -26,11 +30,108 @@ const REC_MODELS = [
   { key: "logistic", label: "Logistic (43 sociodem.)", tag: "Offline top" },
 ] as const;
 
+const BAR_SCALE_MAX = 128;
+
 // >>> Positive: "EUR 1.54M" | Negative: "-EUR 0.91M"
 function formatEurM(value: number): string {
   if (!Number.isFinite(value)) return "—";
   const m = Math.abs(value) / 1e6;
   return `${value < 0 ? "-EUR " : "EUR "}${m.toFixed(2)}M`;
+}
+
+// >>> Dynamic summary sentence generated strictly from active loss ratios
+function buildBarSummary(lrA: number, lrB: number): string {
+  const aOver = lrA > 100;
+  const bOver = lrB > 100;
+  if (aOver && bOver) {
+    return `At this setting, both insurers' claims exceed their premiums: A pays €${(lrA - 100).toFixed(2)} more and B pays €${(lrB - 100).toFixed(2)} more per €100 collected.`;
+  }
+  if (aOver) {
+    return `At this setting, Insurer A's (GLM) claims exceed its premiums by €${(lrA - 100).toFixed(2)} per €100 collected; Insurer B (LightGBM) keeps €${(100 - lrB).toFixed(2)} before expenses.`;
+  }
+  if (bOver) {
+    return `At this setting, Insurer B's (LightGBM) claims exceed its premiums by €${(lrB - 100).toFixed(2)} per €100 collected; Insurer A (GLM) keeps €${(100 - lrA).toFixed(2)} before expenses.`;
+  }
+  return `At this setting, neither insurer's claims exceed its premiums; A keeps €${(100 - lrA).toFixed(2)} and B keeps €${(100 - lrB).toFixed(2)} per €100 collected before expenses.`;
+}
+
+// >>> Thick horizontal comparison bar ("Claims paid for every €100 collected")
+function LossRatioBar({
+  label,
+  value,
+  fillColor,
+}: {
+  label: string;
+  value: number;
+  fillColor: string;
+}) {
+  const capped = Math.min(value, 100);
+  const excess = Math.max(0, value - 100);
+  const gap = Math.max(0, 100 - value);
+
+  const linePct = (100 / BAR_SCALE_MAX) * 100;
+  const baseWidthPct = (capped / BAR_SCALE_MAX) * 100;
+  const excessWidthPct = (excess / BAR_SCALE_MAX) * 100;
+  const gapWidthPct = (gap / BAR_SCALE_MAX) * 100;
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-sm font-medium" style={{ color: fillColor }}>
+          {label}
+        </span>
+        <div className="flex flex-wrap items-baseline gap-2.5">
+          <span className="font-mono-tabular text-lg font-medium text-[var(--text)]">
+            €{value.toFixed(2)}
+          </span>
+          {value > 100 ? (
+            <span className="text-xs text-[#FF9A91]">
+              €{excess.toFixed(2)} more than it collected
+            </span>
+          ) : (
+            <span className="text-xs text-[#C3CEDB]">
+              €{gap.toFixed(2)} left before expenses
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="relative h-9 w-full rounded-[4px] bg-white/[0.05] overflow-hidden">
+        {/* Base portion up to €100 collected */}
+        <div
+          className="absolute inset-y-0 left-0 transition-[width] duration-300 ease-out"
+          style={{ width: `${baseWidthPct}%`, backgroundColor: fillColor }}
+        />
+
+        {/* Portion past €100 highlighted in loss tone */}
+        {excess > 0 && (
+          <div
+            className="absolute inset-y-0 transition-[width] duration-300 ease-out"
+            style={{
+              left: `${linePct}%`,
+              width: `${excessWidthPct}%`,
+              backgroundColor: "#E5675C",
+            }}
+          />
+        )}
+
+        {/* Gap left before €100 when under breakeven */}
+        {gap > 0 && (
+          <div
+            className="absolute inset-y-1 border border-dashed border-white/[0.28] rounded-[2px] transition-[left,width] duration-300 ease-out pointer-events-none"
+            style={{ left: `${baseWidthPct}%`, width: `${gapWidthPct}%` }}
+          />
+        )}
+
+        {/* Clear €100 collected vertical reference line */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 w-[2px] bg-[#F4F1EA]/90 z-10"
+          style={{ left: `${linePct}%` }}
+        />
+      </div>
+    </div>
+  );
 }
 
 export function HeroStageConsole({
@@ -54,14 +155,18 @@ export function HeroStageConsole({
   const activeSlice = regimes?.[beta]?.capped;
   const recModels = results?.phase5_recommender.full_coil2000_9822.models;
 
-  const svgW = 608;
-  const svgH = 212;
-  const padL = 68;
-  const padR = 108;
-  const padT = 22;
-  const padB = 34;
-  const yMin = 88;
-  const yMax = 120;
+  const lrA = activeSlice ? activeSlice.insurer_a.loss_ratio * 100 : null;
+  const lrB = activeSlice ? activeSlice.insurer_b.loss_ratio * 100 : null;
+
+  // Second graphic (existing line chart upgraded with matching labels, value on every point, click-to-select)
+  const svgW = 952;
+  const svgH = 264;
+  const padL = 110;
+  const padR = 114;
+  const padT = 32;
+  const padB = 42;
+  const yMin = 84;
+  const yMax = 124;
   const sx = (i: number) => padL + (i / (BETA_ITEMS.length - 1)) * (svgW - padL - padR);
   const sy = (v: number) => padT + (1 - (v - yMin) / (yMax - yMin)) * (svgH - padT - padB);
 
@@ -74,14 +179,16 @@ export function HeroStageConsole({
   const lastIdx = BETA_ITEMS.length - 1;
   const endY_A = ptsA[lastIdx] !== undefined ? sy(ptsA[lastIdx]!) : 0;
   const endY_B = ptsB[lastIdx] !== undefined ? sy(ptsB[lastIdx]!) : 0;
+  const line100Pct = (100 / BAR_SCALE_MAX) * 100;
 
   return (
-    <div
-      className="w-full min-w-0 rounded-[20px] border border-white/[0.10] overflow-hidden shadow-2xl"
-      style={{ backgroundColor: "rgba(10, 15, 24, 0.92)" }}
+    <GlassCard
+      tone={tab === "motor" ? "ocean" : "moss"}
+      intensity="workspace"
+      className="w-full min-w-0 rounded-[24px]"
     >
       {/* Header switcher — never shows both systems together */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-black/20 px-4 sm:px-6 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.10] bg-black/25 px-4 sm:px-6 py-3 backdrop-blur-sm">
         <div className="flex flex-wrap items-center gap-1 rounded-[8px] border border-[var(--line)] bg-[var(--bg)] p-1 max-w-full">
           {(
             [
@@ -129,266 +236,412 @@ export function HeroStageConsole({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-col gap-5 min-w-0"
+              className="flex flex-col gap-6 min-w-0"
             >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h3 className="text-base font-medium text-[var(--text)]">
-                    What happens when customers shop harder on price?
-                  </h3>
-                  <Badge tone="simulated">Simulated</Badge>
+              {/* Primary control + title row */}
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <h3 className="text-lg font-medium text-[var(--text)]">
+                      Claims paid for every €100 collected
+                    </h3>
+                    <Badge tone="simulated">Simulated</Badge>
+                  </div>
+
+                  <Link
+                    to="/pricing"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[var(--amber)] hover:text-[var(--text)] transition-colors"
+                  >
+                    Open Live Quote
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
                 </div>
 
-                <Link
-                  to="/pricing"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[var(--amber)] hover:text-[var(--text)] transition-colors"
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-sm text-[#C3CEDB]">
+                    How much do drivers care about price?
+                  </span>
+                  <div
+                    role="group"
+                    aria-label="How much do drivers care about price?"
+                    className="flex flex-wrap items-stretch gap-1 rounded-[8px] border border-[var(--line)] bg-[var(--bg)] p-1"
+                  >
+                    {BETA_ITEMS.map((b) => {
+                      const isSel = beta === b.key;
+                      return (
+                        <button
+                          key={b.key}
+                          type="button"
+                          onClick={() => setBeta(b.key)}
+                          aria-pressed={isSel}
+                          className={`relative rounded-[6px] px-3 py-1.5 text-center transition-colors cursor-pointer flex flex-col items-center justify-center leading-tight ${
+                            isSel
+                              ? "text-[var(--bg)]"
+                              : "text-[var(--text-2)] hover:text-[var(--text)]"
+                          }`}
+                        >
+                          {isSel && (
+                            <motion.span
+                              layoutId="hero-beta-pill"
+                              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                              className="absolute inset-0 rounded-[6px] bg-[var(--text)]"
+                            />
+                          )}
+                          <span className="relative z-10 text-xs font-medium whitespace-nowrap">
+                            {b.label}
+                          </span>
+                          {b.sub && (
+                            <span
+                              className={`relative z-10 text-xs font-mono-tabular whitespace-nowrap ${
+                                isSel ? "text-[var(--bg)]/75" : "text-[var(--text-muted)]"
+                              }`}
+                            >
+                              {b.sub}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Main graphic: two thick horizontal bars (0..€128 scale, clear €100 line) */}
+              <GlassCard
+                tone="slate"
+                intensity="workspace"
+                innerClassName="p-4 sm:p-5 flex flex-col gap-3"
+              >
+                <div className="relative h-4 text-xs font-mono-tabular text-[#C3CEDB]">
+                  <span className="absolute left-0">€0</span>
+                  <span
+                    className="absolute -translate-x-1/2 whitespace-nowrap text-[var(--text)]"
+                    style={{ left: `${line100Pct}%` }}
+                  >
+                    €100 collected
+                  </span>
+                </div>
+
+                {lrA !== null && lrB !== null ? (
+                  <div className="flex flex-col gap-4">
+                    <LossRatioBar label="Insurer A (GLM)" value={lrA} fillColor="#BCD4F5" />
+                    <LossRatioBar label="Insurer B (LightGBM)" value={lrB} fillColor="#E79E05" />
+                  </div>
+                ) : (
+                  <div className="h-[132px] flex items-center justify-center text-xs text-[var(--text-2)]">
+                    Loading results...
+                  </div>
+                )}
+
+                {lrA !== null && lrB !== null && (
+                  <p className="pt-2 border-t border-white/[0.12] text-sm text-[var(--text)] leading-relaxed">
+                    {buildBarSummary(lrA, lrB)}
+                  </p>
+                )}
+              </GlassCard>
+
+              {/* Three stats, each with one plain line saying what it means */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 min-w-0 items-stretch">
+                <GlassCard
+                  tone="slate"
+                  intensity="feature"
+                  innerClassName="p-4 flex flex-col justify-between gap-2"
                 >
-                  Open Live Quote
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
+                  <div className="text-xs text-[#D5DCE8]">GLM&apos;s loss ratio is higher by</div>
+                  <div className="text-2xl font-normal text-[var(--text)] font-mono-tabular whitespace-nowrap">
+                    {activeSlice ? (
+                      <AnimatedNumber
+                        value={activeSlice.lr_a_minus_lr_b}
+                        format={(n) => formatSignedPp(n, 2)}
+                      />
+                    ) : (
+                      "—"
+                    )}
+                  </div>
+                  <p className="text-xs text-[#E4E0D8]/80 leading-relaxed">
+                    Percentage-point gap between A&apos;s and B&apos;s claims per €100 collected.
+                  </p>
+                </GlassCard>
 
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="text-xs text-[#C3CEDB]">Price sensitivity</span>
-                <div className="flex flex-wrap items-center gap-1 rounded-[8px] border border-[var(--line)] bg-[var(--bg)] p-1">
-                  {BETA_ITEMS.map((b) => {
-                    const isSel = beta === b.key;
-                    return (
-                      <button
-                        key={b.key}
-                        type="button"
-                        onClick={() => setBeta(b.key)}
-                        className={`relative rounded-[6px] px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                          isSel ? "text-[var(--bg)]" : "text-[var(--text-2)] hover:text-[var(--text)]"
-                        }`}
-                      >
-                        {isSel && (
-                          <motion.span
-                            layoutId="hero-beta-pill"
-                            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                            className="absolute inset-0 rounded-[6px] bg-[var(--text)]"
+                <GlassCard
+                  tone="copper"
+                  intensity="feature"
+                  innerClassName="p-4 flex flex-col justify-between gap-2"
+                >
+                  <div className="text-xs text-[#F7D6B5]">LightGBM&apos;s share of customers</div>
+                  <div className="text-2xl font-normal text-[var(--text)] font-mono-tabular whitespace-nowrap">
+                    {activeSlice ? (
+                      <AnimatedNumber
+                        value={activeSlice.insurer_b.exposure_share}
+                        format={(n) => formatPct(n, 1)}
+                      />
+                    ) : (
+                      "—"
+                    )}
+                  </div>
+                  <p className="text-xs text-[#E4E0D8]/80 leading-relaxed">
+                    Share of total policy-years Insurer B wins from simulated driver choices.
+                  </p>
+                </GlassCard>
+
+                <GlassCard
+                  tone="amber"
+                  intensity="feature"
+                  innerClassName="p-4 flex flex-col justify-between gap-2"
+                >
+                  <div className="text-xs text-[#FFF1CC]">Simulated profit</div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <div className="text-xs text-[#BCD4F5]">A: GLM</div>
+                      <div className="mt-0.5 text-lg font-normal text-[var(--text)] font-mono-tabular whitespace-nowrap">
+                        {activeSlice ? (
+                          <AnimatedNumber
+                            value={activeSlice.insurer_a.underwriting_profit}
+                            format={formatEurM}
                           />
+                        ) : (
+                          "—"
                         )}
-                        <span className="relative z-10">{b.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-[#FFF1CC]">B: LightGBM</div>
+                      <div className="mt-0.5 text-lg font-normal text-[var(--text)] font-mono-tabular whitespace-nowrap">
+                        {activeSlice ? (
+                          <AnimatedNumber
+                            value={activeSlice.insurer_b.underwriting_profit}
+                            format={formatEurM}
+                          />
+                        ) : (
+                          "—"
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-xs text-[#E4E0D8]/85 leading-relaxed">
+                    Each insurer&apos;s expected written premiums minus real capped claims on won
+                    policies, before expenses.
+                  </p>
+                </GlassCard>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start min-w-0">
-                <div className="lg:col-span-7 min-w-0 flex flex-col gap-2.5">
-                  <div className="rounded-[12px] border border-[var(--line)] bg-[#070B12] p-3">
-                    {regimes ? (
-                      <svg
-                        viewBox={`0 0 ${svgW} ${svgH}`}
-                        className="h-[206px] w-full"
-                        role="img"
-                        aria-label="Loss ratio (claims divided by premiums) for GLM versus LightGBM across price sensitivity values"
+              {/* Second graphic: line chart across all 5 price-sensitivity settings */}
+              <GlassCard
+                tone="ocean"
+                intensity="workspace"
+                innerClassName="p-4 sm:p-5 flex flex-col gap-2"
+              >
+                <h4 className="text-sm font-medium text-[var(--text)]">
+                  How this changes as drivers care more about price
+                </h4>
+                <p className="text-xs text-[var(--text-2)]">
+                  Click any point to switch the bars above.
+                </p>
+
+                {regimes ? (
+                  <div className="w-full overflow-x-auto">
+                    <svg
+                      viewBox={`0 0 ${svgW} ${svgH}`}
+                      className="w-full min-w-[600px] h-auto"
+                      role="img"
+                      aria-label="Claims per 100 euros collected for Insurer A GLM and Insurer B LightGBM across all five price-sensitivity settings"
+                    >
+                      {/* Y-axis label */}
+                      <text
+                        x={16}
+                        y={padT + (svgH - padT - padB) / 2}
+                        transform={`rotate(-90 16 ${padT + (svgH - padT - padB) / 2})`}
+                        textAnchor="middle"
+                        fill="#A9A69F"
+                        fontSize="12"
+                        fontFamily="Plus Jakarta Sans"
                       >
-                        {/* Y-axis label */}
-                        <text
-                          x={13}
-                          y={padT + (svgH - padT - padB) / 2}
-                          transform={`rotate(-90 13 ${padT + (svgH - padT - padB) / 2})`}
-                          textAnchor="middle"
-                          fill="#A9A69F"
-                          fontSize="12"
-                          fontFamily="Plus Jakarta Sans"
-                        >
-                          Loss ratio (claims ÷ premiums)
-                        </text>
+                        Claims per €100 collected
+                      </text>
 
-                        {/* 100% breakeven rule */}
-                        <line
-                          x1={padL}
-                          y1={sy(100)}
-                          x2={svgW - padR}
-                          y2={sy(100)}
-                          stroke="rgba(255,255,255,0.28)"
-                          strokeDasharray="4 4"
-                        />
-                        <text
-                          x={svgW - padR - 4}
-                          y={sy(100) + 16}
-                          textAnchor="end"
-                          fill="#A9A69F"
-                          fontSize="12"
-                          fontFamily="Plus Jakarta Sans"
-                        >
-                          Above this, claims exceed premiums
-                        </text>
-
-                        {/* Active price sensitivity cursor */}
-                        <line
-                          x1={sx(activeIdx)}
-                          y1={padT}
-                          x2={sx(activeIdx)}
-                          y2={svgH - padB}
-                          stroke="rgba(231,158,5,0.5)"
-                          strokeDasharray="3 3"
-                        />
-
-                        {[90, 100, 110, 120].map((t) => (
+                      {/* Y ticks */}
+                      {[90, 100, 110, 120].map((t) => (
+                        <g key={t}>
+                          <line
+                            x1={padL}
+                            y1={sy(t)}
+                            x2={svgW - padR}
+                            y2={sy(t)}
+                            stroke={t === 100 ? "rgba(244,241,234,0.45)" : "rgba(255,255,255,0.08)"}
+                            strokeDasharray={t === 100 ? "5 4" : undefined}
+                          />
                           <text
-                            key={t}
-                            x={padL - 8}
+                            x={padL - 10}
                             y={sy(t) + 4}
                             textAnchor="end"
                             fill="#A9A69F"
                             fontSize="12"
                             fontFamily="IBM Plex Mono"
                           >
-                            {t}%
+                            €{t}
                           </text>
-                        ))}
+                        </g>
+                      ))}
 
-                        <path
-                          d={linePath(ptsA)}
-                          fill="none"
-                          stroke="#BCD4F5"
-                          strokeWidth="2.1"
-                          strokeDasharray="5 4"
-                        />
-                        <path d={linePath(ptsB)} fill="none" stroke="#E79E05" strokeWidth="2.5" />
+                      {/* Labelled €100 line */}
+                      <text
+                        x={svgW - padR - 6}
+                        y={sy(100) + 15}
+                        textAnchor="end"
+                        fill="#D0DAE5"
+                        fontSize="12"
+                        fontFamily="Plus Jakarta Sans"
+                      >
+                        €100 break-even
+                      </text>
 
-                        {ptsA.map((v, i) => (
-                          <circle
-                            key={`a-${i}`}
-                            cx={sx(i)}
-                            cy={sy(v)}
-                            r={i === activeIdx ? 4.5 : 3}
-                            fill="#BCD4F5"
-                          />
-                        ))}
-                        {ptsB.map((v, i) => (
-                          <circle
-                            key={`b-${i}`}
-                            cx={sx(i)}
-                            cy={sy(v)}
-                            r={i === activeIdx ? 5 : 3}
-                            fill="#E79E05"
-                          />
-                        ))}
+                      {/* Active vertical highlight */}
+                      <line
+                        x1={sx(activeIdx)}
+                        y1={padT}
+                        x2={sx(activeIdx)}
+                        y2={svgH - padB}
+                        stroke="rgba(231,158,5,0.45)"
+                        strokeDasharray="3 3"
+                      />
 
-                        {/* Direct line-end labels */}
-                        <text
-                          x={sx(lastIdx) + 8}
-                          y={endY_A + 4}
-                          fill="#BCD4F5"
-                          fontSize="12"
-                          fontFamily="Plus Jakarta Sans"
-                          fontWeight="500"
-                        >
-                          A: GLM
-                        </text>
-                        <text
-                          x={sx(lastIdx) + 8}
-                          y={endY_B + 4}
-                          fill="#E79E05"
-                          fontSize="12"
-                          fontFamily="Plus Jakarta Sans"
-                          fontWeight="500"
-                        >
-                          B: LightGBM
-                        </text>
+                      <path
+                        d={linePath(ptsA)}
+                        fill="none"
+                        stroke="#BCD4F5"
+                        strokeWidth="2.2"
+                        strokeDasharray="5 4"
+                      />
+                      <path d={linePath(ptsB)} fill="none" stroke="#E79E05" strokeWidth="2.6" />
 
-                        {BETA_ITEMS.map((b, i) => (
-                          <text
+                      {/* Clickable points with exact value printed on every point */}
+                      {BETA_ITEMS.map((b, i) => {
+                        const va = ptsA[i]!;
+                        const vb = ptsB[i]!;
+                        const x = sx(i);
+                        const ya = sy(va);
+                        const yb = sy(vb);
+                        const isSel = i === activeIdx;
+                        const selectItem = () => setBeta(b.key);
+                        return (
+                          <g
                             key={b.key}
-                            x={sx(i)}
-                            y={svgH - 8}
-                            textAnchor="middle"
-                            fill={i === activeIdx ? "#F4F1EA" : "#A9A69F"}
-                            fontSize="12"
-                            fontFamily="IBM Plex Mono"
+                            role="button"
+                            tabIndex={0}
+                            aria-label={`Select ${b.label}: GLM €${va.toFixed(2)}, LightGBM €${vb.toFixed(2)}`}
+                            onClick={selectItem}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                selectItem();
+                              }
+                            }}
+                            className="cursor-pointer focus:outline-none"
                           >
-                            {b.short}
-                          </text>
-                        ))}
-                      </svg>
-                    ) : (
-                      <div className="h-[206px] flex items-center justify-center text-xs text-[var(--text-2)]">
-                        Loading results...
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Dynamic sentence updated with β from committed results */}
-                  <p className="text-sm text-[var(--text)] leading-relaxed">
-                    {activeSlice
-                      ? `For every €100 in premiums, the GLM insurer pays €${(
-                          activeSlice.insurer_a.loss_ratio * 100
-                        ).toFixed(2)} in claims. The LightGBM insurer pays €${(
-                          activeSlice.insurer_b.loss_ratio * 100
-                        ).toFixed(2)}.`
-                      : "Loading loss ratios..."}
-                  </p>
-                  <p className="text-xs text-[#C3CEDB]">
-                    The harder customers shop, the worse GLM does. LightGBM barely moves.
-                  </p>
-                </div>
-
-                <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0 items-stretch">
-                  <div className="rounded-[12px] border border-[var(--line)] bg-[#0E1522]/75 p-4 flex flex-col justify-between gap-2">
-                    <div className="text-xs text-[#C3CEDB]">GLM&apos;s loss ratio is higher by</div>
-                    <div className="text-xl font-normal text-[var(--text)] font-mono-tabular whitespace-nowrap">
-                      {activeSlice ? (
-                        <AnimatedNumber
-                          value={activeSlice.lr_a_minus_lr_b}
-                          format={(n) => formatSignedPp(n, 2)}
-                        />
-                      ) : (
-                        "—"
-                      )}
-                    </div>
-                  </div>
-                  <div className="rounded-[12px] border border-[var(--line)] bg-[#0E1522]/75 p-4 flex flex-col justify-between gap-2">
-                    <div className="text-xs text-[#C3CEDB]">LightGBM&apos;s share of customers</div>
-                    <div className="text-xl font-normal text-[var(--text)] font-mono-tabular whitespace-nowrap">
-                      {activeSlice ? (
-                        <AnimatedNumber
-                          value={activeSlice.insurer_b.exposure_share}
-                          format={(n) => formatPct(n, 1)}
-                        />
-                      ) : (
-                        "—"
-                      )}
-                    </div>
-                  </div>
-                  <div className="sm:col-span-2 rounded-[12px] border border-[var(--amber-border)] bg-[var(--amber-soft)] p-4">
-                    <div className="text-xs text-[var(--amber)]">Simulated profit</div>
-                    <div className="mt-2 grid grid-cols-2 gap-3">
-                      <div>
-                        <div className="text-xs text-[#BCD4F5]">A: GLM</div>
-                        <div className="mt-0.5 text-lg font-normal text-[var(--text)] font-mono-tabular whitespace-nowrap">
-                          {activeSlice ? (
-                            <AnimatedNumber
-                              value={activeSlice.insurer_a.underwriting_profit}
-                              format={formatEurM}
+                            {/* Wide invisible hit column */}
+                            <rect
+                              x={x - 56}
+                              y={padT - 8}
+                              width={112}
+                              height={svgH - padT - padB + 40}
+                              fill="transparent"
                             />
-                          ) : (
-                            "—"
-                          )}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-[var(--amber)]">B: LightGBM</div>
-                        <div className="mt-0.5 text-lg font-normal text-[var(--text)] font-mono-tabular whitespace-nowrap">
-                          {activeSlice ? (
-                            <AnimatedNumber
-                              value={activeSlice.insurer_b.underwriting_profit}
-                              format={formatEurM}
-                            />
-                          ) : (
-                            "—"
-                          )}
-                        </div>
-                      </div>
-                    </div>
+
+                            {/* Insurer A marker + value above */}
+                            {isSel && (
+                              <circle
+                                cx={x}
+                                cy={ya}
+                                r={9}
+                                fill="none"
+                                stroke="#BCD4F5"
+                                strokeOpacity="0.45"
+                                strokeWidth="1.5"
+                              />
+                            )}
+                            <circle cx={x} cy={ya} r={isSel ? 5 : 3.5} fill="#BCD4F5" />
+                            <text
+                              x={x}
+                              y={ya - 11}
+                              textAnchor="middle"
+                              fill={isSel ? "#FFFFFF" : "#BCD4F5"}
+                              fontSize="12"
+                              fontFamily="IBM Plex Mono"
+                              fontWeight={isSel ? "500" : "400"}
+                            >
+                              €{va.toFixed(2)}
+                            </text>
+
+                            {/* Insurer B marker + value below */}
+                            {isSel && (
+                              <circle
+                                cx={x}
+                                cy={yb}
+                                r={9}
+                                fill="none"
+                                stroke="#E79E05"
+                                strokeOpacity="0.5"
+                                strokeWidth="1.5"
+                              />
+                            )}
+                            <circle cx={x} cy={yb} r={isSel ? 5.5 : 3.5} fill="#E79E05" />
+                            <text
+                              x={x}
+                              y={yb + 20}
+                              textAnchor="middle"
+                              fill={isSel ? "#FFF1CC" : "#E79E05"}
+                              fontSize="12"
+                              fontFamily="IBM Plex Mono"
+                              fontWeight={isSel ? "500" : "400"}
+                            >
+                              €{vb.toFixed(2)}
+                            </text>
+
+                            {/* Matching X axis label */}
+                            <text
+                              x={x}
+                              y={svgH - 12}
+                              textAnchor="middle"
+                              fill={isSel ? "#F4F1EA" : "#A9A69F"}
+                              fontSize="12"
+                              fontFamily="Plus Jakarta Sans"
+                              fontWeight={isSel ? "600" : "400"}
+                            >
+                              {b.label}
+                            </text>
+                          </g>
+                        );
+                      })}
+
+                      {/* Direct line-end names */}
+                      <text
+                        x={sx(lastIdx) + 12}
+                        y={endY_A + 4}
+                        fill="#BCD4F5"
+                        fontSize="12"
+                        fontFamily="Plus Jakarta Sans"
+                        fontWeight="500"
+                      >
+                        A: GLM
+                      </text>
+                      <text
+                        x={sx(lastIdx) + 12}
+                        y={endY_B + 4}
+                        fill="#E79E05"
+                        fontSize="12"
+                        fontFamily="Plus Jakarta Sans"
+                        fontWeight="500"
+                      >
+                        B: LightGBM
+                      </text>
+                    </svg>
                   </div>
-                </div>
-              </div>
+                ) : (
+                  <div className="h-[220px] flex items-center justify-center text-xs text-[var(--text-2)]">
+                    Loading results...
+                  </div>
+                )}
+              </GlassCard>
             </motion.div>
           ) : (
             <motion.div
@@ -415,7 +668,7 @@ export function HeroStageConsole({
                 </Link>
               </div>
 
-              <div className="overflow-x-auto border-t border-[var(--line)]">
+              <GlassCard tone="olive" intensity="workspace" innerClassName="p-2 overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-[var(--line)] text-[var(--text-2)]">
@@ -477,11 +730,11 @@ export function HeroStageConsole({
                     })}
                   </tbody>
                 </table>
-              </div>
+              </GlassCard>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
-    </div>
+    </GlassCard>
   );
 }

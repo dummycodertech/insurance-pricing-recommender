@@ -398,9 +398,10 @@ def run_phase5(
     )
     mutation_gate_ok = features_identical and preds_identical
 
-    # Serving rule: serve EASE unless logistic beats EASE on Hit@1 with 95% CI excluding zero.
+    # Offline CV winner vs actually served API model (D-022: API serves holdings-only EASE).
     log_vs_ease = full_summary["paired_bootstrap_logistic_minus_ease"]["hit1"]
-    served_model = "logistic" if log_vs_ease["ci_low"] > 0.0 else "ease"
+    offline_cv_winner = "logistic" if log_vs_ease["ci_low"] > 0.0 else "ease"
+    served_model = "ease"
     served_vs_pop = full_summary["paired_bootstrap_vs_popularity"][
         f"{served_model}_minus_popularity"
     ]["hit1"]
@@ -475,8 +476,13 @@ def run_phase5(
             "evaluation": full_summary,
         },
         "serving_decision": {
-            "rule": "Serve EASE (22x22) unless logistic beats EASE on Hit@1 with 95% CI > 0.",
+            "rule": (
+                "Offline CV winner is logistic if Hit@1 CI > 0 vs EASE; live API serves EASE "
+                "(22x22) because logistic regression requires 43 sociodemographic inputs a "
+                "visitor cannot supply (D-022)."
+            ),
             "logistic_minus_ease_hit1": log_vs_ease,
+            "offline_cv_winner": offline_cv_winner,
             "served_model": served_model,
             "cold_start_label": "rules, not ML",
         },
@@ -501,7 +507,10 @@ def main() -> None:
             f"| {m_name} | {m['hit1']:.4f} | {m['hit3']:.4f} | "
             f"{m['mrr']:.4f} | {m['hit3_longtail']:.4f} |"
         )
-    print(f"\nServed model: {report['serving_decision']['served_model']}")
+    print(
+        f"\nServed model: {report['serving_decision']['served_model']} "
+        f"(offline CV winner: {report['serving_decision']['offline_cv_winner']})"
+    )
     print("\n| Check | Expected | Actual | Status |")
     print("| --- | --- | --- | --- |")
     for g in report["gates"]:

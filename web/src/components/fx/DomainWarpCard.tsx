@@ -28,6 +28,8 @@ const STATIC_GRADIENTS: Record<DomainWarpTone, string> = {
     "radial-gradient(92% 84% at 82% 14%, #E2EAF6 0%, #9AA3B5 32%, #3E4A60 64%, #0B0E14 100%)",
   twilight:
     "radial-gradient(95% 88% at 50% 0%, #CFC6F5 0%, #3B2A7A 34%, #161326 68%, #090A0F 100%)",
+  ocean:
+    "radial-gradient(95% 88% at 22% 14%, #B9DCEB 0%, #2A4866 32%, #0D3F47 64%, #070B12 100%)",
 };
 
 export interface DomainWarpCardProps {

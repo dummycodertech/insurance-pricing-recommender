@@ -17,7 +17,7 @@ export function Card({
 }
 
 // >>> Optical frosted-glass card matching DomainWarpCard material (zero extra WebGL context)
-export type GlassTone = "amber" | "copper" | "olive" | "moss" | "slate" | "twilight";
+export type GlassTone = "amber" | "copper" | "olive" | "moss" | "slate" | "twilight" | "ocean";
 
 const GLASS_GRADIENTS: Record<GlassTone, string> = {
   amber:
@@ -32,6 +32,8 @@ const GLASS_GRADIENTS: Record<GlassTone, string> = {
     "radial-gradient(92% 84% at 82% 14%, rgba(226, 234, 246, 0.62) 0%, rgba(154, 163, 181, 0.56) 32%, rgba(62, 74, 96, 0.58) 64%, #0B0E14 100%)",
   twilight:
     "radial-gradient(95% 88% at 50% 0%, rgba(176, 164, 232, 0.42) 0%, rgba(59, 42, 122, 0.54) 34%, rgba(22, 19, 38, 0.78) 68%, #090A0F 100%)",
+  ocean:
+    "radial-gradient(96% 88% at 18% 12%, rgba(185, 220, 235, 0.34) 0%, rgba(42, 72, 102, 0.56) 34%, rgba(13, 63, 71, 0.50) 64%, #070B12 100%)",
 };
 
 const GLASS_BORDERS: Record<GlassTone, string> = {
@@ -47,6 +49,8 @@ const GLASS_BORDERS: Record<GlassTone, string> = {
     "linear-gradient(145deg, rgba(226, 234, 246, 0.34), rgba(154, 163, 181, 0.20) 45%, rgba(255, 255, 255, 0.08))",
   twilight:
     "linear-gradient(145deg, rgba(196, 186, 242, 0.34), rgba(92, 74, 168, 0.20) 45%, rgba(255, 255, 255, 0.08))",
+  ocean:
+    "linear-gradient(145deg, rgba(185, 220, 235, 0.36), rgba(42, 72, 102, 0.24) 45%, rgba(255, 255, 255, 0.08))",
 };
 
 const GLASS_SCRIMS: Record<"feature" | "workspace", string> = {

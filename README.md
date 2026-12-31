@@ -39,38 +39,59 @@ Raw data is never committed to this repository. Download steps live in `data/REA
 
 ## Results (from committed artifacts)
 
-### Phase 2 — Out-of-fold pricing models (`reports/phase2_models.json`, `610,394` policies)
+> **Change made after seeing results (`D-025`):** After inspecting the initial results (commit `0d2accb`), `ml/uv.lock` and `web/requirements.txt` were relocked with `exclude-newer = "2026-12-15T00:00:00Z"` and LightGBM boosting rounds were switched from fixed discovery-slice rounds (`194` freq / `29` sev) to early stopping on a 10% group holdout inside each training fold (`387, 700, 403, 624, 437` freq; `19, 20, 5, 107, 12` sev). Learning rate, `num_leaves`, `min_child_samples`, `reg_lambda`, `colsample_bytree`, targets, splits, seeds, and the frozen Phase 3 interaction list stayed unchanged. Both old (`0d2accb`) and current (`D-025`) numbers are shown below.
+
+### Old vs New Summary (`0d2accb` pre-`D-025` vs current post-`D-025`)
+
+| Metric | Old (`0d2accb`, fixed rounds) | New (current, `D-025` fold early stopping) |
+| --- | ---: | ---: |
+| LightGBM Poisson deviance (OOF) | `0.452766` | `0.451613` |
+| LightGBM Gamma deviance, capped (OOF) | `1.131674` | `1.133776` |
+| LightGBM pure-premium Gini, capped (OOF) | `0.339725` | `0.346588` |
+| LightGBM `D²` vs constant (OOF Poisson) | `0.0542` (from `0.452766` vs `0.478724`) | `0.0566` (`0.451613` vs `0.478724`) |
+| LightGBM gain over GLM (Poisson dev, abs / rel) | `-0.005080` / `1.1095%` | `-0.006233` / `1.3613%` |
+| Phase 3 `gap_closed` (95% CI) | `0.1965 [0.1487, 0.2447]` | `0.1601 [0.1224, 0.1985]` |
+| Phase 4 `beta=5` capped `LR_A - LR_B` (95% CI) | `+0.1189 [+0.0855, +0.1497]` | `+0.1515 [+0.1175, +0.1820]` |
+| Phase 4 `beta=5` capped `LR_A` / `LR_B` | `1.0444` / `0.9255` | `1.0626` / `0.9111` |
+| Phase 4 `beta=5` capped B exposure share | `48.12%` | `51.48%` |
+| Phase 4 `beta=5` capped profit A / B | `-EUR 0.91M` / `EUR 1.54M` | `-EUR 1.27M` / `EUR 1.85M` |
+| Phase 4 `beta=5` uncapped `LR_A - LR_B` (95% CI) | `+0.2949 [+0.0788, +0.6331]` | `+0.3495 [+0.0936, +0.7542]` |
+| Phase 4 5-seed `beta=5` capped range (mean / std) | `0.1189–0.1223` (`0.1207` / `0.00108`) | `0.1515–0.1597` (`0.1543` / `0.00306`) |
+
+### Phase 2 — Out-of-fold pricing models (`reports/phase2_models.json`, `610,394` policies, current post-`D-025`)
 
 | Model | Poisson deviance | Gamma deviance (capped) | Gini (capped) | Gini (uncapped) | Claim count P/A | Capped sev P/A | Uncapped PP P/A |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `constant` | `0.478724` | `1.137353` | `-0.017495` | `-0.078675` | `1.000002` | `1.000167` | `0.998303` |
 | `glm` | `0.457845` | `1.137045` | `0.308728` | `0.394088` | `0.999960` | `1.000498` | `0.998629` |
-| `lgbm` | `0.452766` | `1.131674` | `0.339725` | `0.413819` | `1.001818` | `0.978916` | `0.982601` |
-| `lgbm_freq_glm_sev` | `0.452766` | `1.137045` | `0.336386` | `0.412993` | `1.001818` | `1.000498` | `0.996264` |
+| `lgbm` | `0.451613` | `1.133776` | `0.346588` | `0.416644` | `0.999803` | `0.980340` | `0.983274` |
+| `lgbm_freq_glm_sev` | `0.451613` | `1.137045` | `0.344082` | `0.417910` | `0.999803` | `1.000498` | `0.997258` |
 
-- `lgbm - glm`: Poisson deviance `-0.005080 [-0.005633, -0.004539]`; Gamma deviance `-0.005370 [-0.010864, +0.000283]` (includes zero); capped Gini `+0.030997 [+0.020867, +0.041431]`.
+- `lgbm - glm`: Poisson deviance `-0.006233 [-0.006816, -0.005631]` (relative gain `1.3613% [1.2313%, 1.4846%]`, stored in `reports/phase2_relative_gain_ci.json`); Gamma deviance `-0.003269 [-0.009592, +0.002940]` (includes zero); capped pure-premium Gini `+0.037860 [+0.027693, +0.048728]`; uncapped pure-premium Gini `+0.022556 [+0.004717, +0.040151]`.
 - `glm - constant`: Gamma deviance `-0.000308 [-0.008111, +0.007324]` (includes zero).
-- Sensitivity (drop `IDpol <= 25000`, `601,939` policies): `lgbm - glm` Poisson deviance `-0.005039 [-0.005635, -0.004469]`, Gamma deviance `-0.006169 [-0.011136, -0.000899]`, capped Gini `+0.031157 [+0.021070, +0.041490]`.
+- Frequency Gini (`metrics.weighted_gini`, OOF): GLM `0.2825`, LightGBM `0.3164` (`+0.0340 [+0.0302, +0.0378]`).
+- LightGBM predicted-risk decile calibration (actual / predicted, target `0.95` to `1.05`): equal-exposure deciles **FAIL** (`D04 = 0.9443`, 9/10 inside `[0.95, 1.05]`); equal-row deciles `0.9528–1.0453` (10/10 inside `[0.95, 1.05]`).
+- Sensitivity (drop `IDpol <= 25000`, `601,939` policies): `lgbm - glm` Poisson deviance `-0.006145 [-0.006733, -0.005547]`, Gamma deviance `-0.004746 [-0.010713, +0.001337]`, capped Gini `+0.037606 [+0.027996, +0.047570]`.
 
-### Phase 3 — Interactions and gap closed (`reports/phase3_interactions.json`)
-- `dev_GLM = 0.457845`, `dev_GLM_int = 0.456847`, `dev_LGBM = 0.452766`.
-- **`gap_closed = 0.1965 [0.1487, 0.2447]`** (top 5 `BonusMalus` pairs close ~19.6% of the Poisson deviance gap).
-- Double-lift decile 1 (lowest `LGBM / GLM` ratio): actual capped PP `165.44`, GLM `235.28`, LightGBM `145.54`. Decile 10 (highest ratio): actual capped PP `173.38`, GLM `100.65`, LightGBM `170.57`.
+### Phase 3 — Interactions and gap closed (`reports/phase3_interactions.json`, current post-`D-025`)
+- `dev_GLM = 0.457845`, `dev_GLM_int = 0.456847`, `dev_LGBM = 0.451613`.
+- **`gap_closed = 0.1601 [0.1224, 0.1985]`** (old `0d2accb`: `0.1965 [0.1487, 0.2447]`).
+- Double-lift decile 1 (lowest `LGBM / GLM` ratio): actual capped PP `124.91`, GLM `193.61`, LightGBM `115.82`. Decile 10 (highest ratio): actual capped PP `216.11`, GLM `123.74`, LightGBM `207.91`.
 
-### Phase 4 — Simulated two-insurer market (`reports/phase4_market.json`)
+### Phase 4 — Simulated two-insurer market (`reports/phase4_market.json`, current post-`D-025`)
 All customer choice behaviour below is **simulated**.
 
 | Regime (simulated) | Insurer B exp share | `LR_A` (GLM) | `LR_B` (LightGBM) | `LR_A - LR_B` (95% cluster CI) | Uncapped `LR_A - LR_B` (95% CI) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `beta=2` | `48.81%` | `0.9820` | `0.9165` | `+0.0655 [+0.0486, +0.0811]` | `+0.1463 [+0.0458, +0.3018]` |
-| **`beta=5` (primary)** | **`48.12%`** | **`1.0444`** | **`0.9255`** | **`+0.1189 [+0.0855, +0.1497]`** | **`+0.2949 [+0.0788, +0.6331]`** |
-| `beta=10` | `48.25%` | `1.0870` | `0.9326` | `+0.1544 [+0.1076, +0.1969]` | `+0.4047 [+0.0997, +0.8789]` |
-| `beta=20` | `48.77%` | `1.1124` | `0.9360` | `+0.1764 [+0.1219, +0.2273]` | `+0.4538 [+0.0985, +0.9768]` |
-| `cheapest_wins` | `49.24%` | `1.1269` | `0.9367` | `+0.1902 [+0.1282, +0.2493]` | `+0.4440 [+0.0305, +0.9832]` |
+| `beta=2` | `50.45%` | `0.9912` | `0.9096` | `+0.0816 [+0.0640, +0.0986]` | `+0.1798 [+0.0545, +0.3775]` |
+| **`beta=5` (primary)** | **`51.48%`** | **`1.0626`** | **`0.9111`** | **`+0.1515 [+0.1175, +0.1820]`** | **`+0.3495 [+0.0936, +0.7542]`** |
+| `beta=10` | `52.78%` | `1.1127` | `0.9121` | `+0.2007 [+0.1532, +0.2414]` | `+0.4486 [+0.0990, +0.9704]` |
+| `beta=20` | `53.79%` | `1.1425` | `0.9126` | `+0.2299 [+0.1745, +0.2786]` | `+0.4874 [+0.0995, +1.0424]` |
+| `cheapest_wins` | `54.41%` | `1.1619` | `0.9102` | `+0.2517 [+0.1865, +0.3108]` | `+0.5294 [+0.1201, +1.0964]` |
 
-- Secondary: `GLM` vs `lgbm_freq_glm_sev` at `beta=5` yields `+0.1267 [+0.0969, +0.1534]`; `GLM + 5 int` vs `LightGBM` yields `+0.0910 [+0.0615, +0.1193]`; sensitivity (drop `IDpol <= 25000`) yields `+0.1197 [+0.0879, +0.1501]`.
-- 5-seed LightGBM training noise (`42, 101, 202, 303, 404`): `beta=5` capped `LR_A - LR_B` ranges `0.1189–0.1223` (mean `0.1207`, std `0.00108`).
-- Controls: identical `glm` vs `glm` (`share_err = 1.1e-16`, `lr_err = 0.0`); A/A across 4 LightGBM seed pairs (`max |diff| = 0.003543`, all 4 CIs contain zero); 5-seed noise placebo matching LightGBM's log-price-ratio spread (`sigma = 0.268943`, `beta=5` mean `-0.1409`, max point `-0.1280`, max CI lower bound `-0.1541`).
+- Secondary: `GLM` vs `lgbm_freq_glm_sev` at `beta=5` yields `+0.1562 [+0.1253, +0.1851]`; `GLM + 5 int` vs `LightGBM` yields `+0.1235 [+0.0928, +0.1513]`; sensitivity (drop `IDpol <= 25000`) yields `+0.1529 [+0.1234, +0.1823]`.
+- 5-seed LightGBM training noise (`42, 101, 202, 303, 404`): `beta=5` capped `LR_A - LR_B` ranges `0.1515–0.1597` (mean `0.1543`, std `0.00306`).
+- Controls: identical `glm` vs `glm` (`share_err = 1.1e-16`, `lr_err = 0.0`); A/A across 4 LightGBM seed pairs (`+0.0036 [-0.0083, +0.0153]`, `+0.0027 [-0.0075, +0.0139]`, `+0.0074 [-0.0030, +0.0181]`, `-0.0031 [-0.0119, +0.0057]`, all 4 CIs contain zero); 5-seed noise placebo matching LightGBM's log-price-ratio spread (`sigma = 0.268931`, `beta=5` mean `-0.1408`, max point `-0.1280`, max CI lower bound `-0.1541`).
 
 ### Phase 5 — CoIL 2000 product recommender (`reports/phase5_recommender.json`, `9,822` customers, `4,825` eligible)
 
@@ -79,11 +100,11 @@ All customer choice behaviour below is **simulated**.
 | `popularity` | `0.6486` | `0.8826` | `0.7788` | `0.2858` | baseline |
 | `item_cosine` | `0.7465` | `0.9033` | `0.8334` | `0.4625` | `+0.0979 [+0.0887, +0.1072]` |
 | `truncated_svd` (`rank=1`) | `0.6601` | `0.8952` | `0.7884` | `0.3625` | `+0.0115 [+0.0096, +0.0137]` |
-| `ease` (API model) | `0.7656` | `0.9115` | `0.8470` | `0.4742` | `+0.1171 [+0.1077, +0.1261]` |
-| `logistic` (with 43 sociodem.) | `0.7731` | `0.9135` | `0.8515` | `0.4878` | `+0.1246 [+0.1150, +0.1341]` |
+| `ease` (`served_model`) | `0.7656` | `0.9115` | `0.8470` | `0.4742` | `+0.1171 [+0.1077, +0.1261]` |
+| `logistic` (`offline_cv_winner`) | `0.7731` | `0.9135` | `0.8515` | `0.4878` | `+0.1246 [+0.1150, +0.1341]` |
 
 - `logistic - ease` on `Hit@1`: `+0.0075 [+0.0038, +0.0111]` (`Hit@3`: `+0.0020 [-0.0017, +0.0054]`; long-tail `Hit@3`: `+0.0136 [-0.0061, +0.0326]`).
-- Serving note (`D-022`): `POST /api/recommend` accepts holdings and needs only (no 43 Dutch postal-code sociodemographic inputs), so the API exports the `22x22` **EASE** matrix (`reg_lambda = 100.0`, median of the 5 CV folds).
+- Serving decision (`D-022`): `reports/phase5_recommender.json` records `served_model: "ease"` and `offline_cv_winner: "logistic"`. `POST /api/recommend` accepts holdings and needs only (no 43 Dutch postal-code sociodemographic inputs), so the API exports the `22x22` **EASE** matrix (`reg_lambda = 100.0`, median of the 5 CV folds).
 
 ## How to run
 
@@ -120,6 +141,6 @@ API endpoints served from `web/api/index.py` (Vercel root directory: `web/`):
 - **Simulated demand:** customer switching probabilities (`beta` choice model) are invented, not observed from market quotes, competitors, or renewal behaviour.
 - **One portfolio and period, no time split:** freMTPL2 reflects a single French motor portfolio without calendar dates, preventing out-of-time validation against inflation or regime shifts.
 - **Missing claim amounts:** `9,094` of `9,116` policies with `ClaimNb > 0` and no matched claim row sit inside `IDpol <= 25000`; sensitivity analysis drops that block entirely.
-- **Short-exposure calibration:** both GLM and LightGBM under-predict short-exposure policies (`(0, 0.25]` `freq_poa` `0.619` / `0.628`) and over-predict full-year policies (`== 1.00` `freq_poa` `1.216` / `1.202`). `Exposure` remains strictly a weight/multiplier per Invariant 1.
+- **Short-exposure calibration:** both GLM and LightGBM under-predict short-exposure policies (`(0, 0.25]` `freq_poa` `0.619` / `0.632`) and over-predict full-year policies (`== 1.00` `freq_poa` `1.216` / `1.192`). `Exposure` remains strictly a weight/multiplier per Invariant 1.
 - **Fairness / proxy risk:** `DrivAge` and `Region` may act as proxies for protected or socioeconomic attributes in real underwriting; this repository is a research benchmark, not a real tariff.
 - **Recommender API tradeoff:** `EASE` is served because `POST /api/recommend` omits the 43 CoIL 2000 Dutch sociodemographic attributes that gave `logistic` a `+0.75%` `Hit@1` edge in offline CV.

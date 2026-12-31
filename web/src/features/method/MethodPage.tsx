@@ -433,7 +433,7 @@ export function MethodPage() {
                   <GateGroup
                     title="Phase 5 · CoIL 2000 recommender"
                     gates={results.phase5_recommender.gates}
-                    footnote="The offline gate evaluated logistic regression before holdings-only 22×22 EASE was exported for live serving."
+                    footnote="Live API serves holdings-only 22×22 EASE (D-022); offline_cv_winner in phase5_recommender.json records logistic regression (43 sociodemographics)."
                   />
                 </div>
               )}

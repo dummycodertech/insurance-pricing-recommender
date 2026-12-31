@@ -38,6 +38,7 @@ type TierListener = (tier: QualityTier) => void;
 export interface AttachCanvasOptions {
   depth?: boolean;
   antialias?: boolean;
+  alpha?: boolean;
   clearColor?: [number, number, number, number];
 }
 
@@ -173,10 +174,11 @@ class SharedRendererManager {
     let gl: WebGL2RenderingContext | null = null;
     try {
       gl = canvas.getContext("webgl2", {
-        alpha: false,
+        alpha: options?.alpha ?? false,
         antialias: options?.antialias ?? false,
         depth: this.clearDepth,
         stencil: false,
+        premultipliedAlpha: true,
         powerPreference: "high-performance",
       });
     } catch {

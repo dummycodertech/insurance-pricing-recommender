@@ -1,0 +1,28 @@
+{
+  "d2_glm": 0.043612790845495075,
+  "d2_lgbm": 0.05663196365898726,
+  "dev_constant": 0.47872389547740085,
+  "dev_glm": 0.4578454103512043,
+  "dev_lgbm": 0.45161282122603585,
+  "method": "paired cluster bootstrap on (sum(loss_glm) - sum(loss_lgbm)) / sum(loss_glm) per resample",
+  "n_boot": 1000,
+  "n_clusters": 475889,
+  "note_fixed_denom_approx_from_phase2_models_json": {
+    "ci_high_pct": 1.488602895710993,
+    "ci_low_pct": 1.2298529404584249,
+    "formula": "-abs_ci / dev_glm"
+  },
+  "oof_phase2_content_hash": "d10a25810ebfaeaed31f10dab7e4191ef2cb60f732f478debd93c7a272a35e09",
+  "relative_gain_fraction": {
+    "ci_high": 0.014845520251696009,
+    "ci_low": 0.012313085754873223,
+    "point": 0.01361286797739775
+  },
+  "relative_gain_pct": {
+    "ci_high": 1.484552025169601,
+    "ci_low": 1.2313085754873223,
+    "point": 1.3612867977397751
+  },
+  "seed": 42,
+  "source_oof": "data/processed/fremtpl2/oof_predictions_phase2.parquet"
+}

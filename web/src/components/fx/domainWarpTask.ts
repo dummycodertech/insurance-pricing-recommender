@@ -16,6 +16,7 @@ const TONE_INDEX: Record<DomainWarpTone, number> = {
   moss: 3,
   slate: 4,
   twilight: 5,
+  ocean: 6,
 };
 
 const WARP_VERT = `#version 300 es
@@ -37,7 +38,7 @@ in vec2 vUv;
 out vec4 fragColor;
 
 uniform float uTime;
-uniform int uTone; // 0 amber, 1 copper, 2 olive, 3 moss, 4 slate, 5 twilight
+uniform int uTone; // 0 amber, 1 copper, 2 olive, 3 moss, 4 slate, 5 twilight, 6 ocean
 
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -137,7 +138,7 @@ void main() {
       vec3(0.886, 0.918, 0.965),
       ridge, caustic, 0.56
     );
-  } else {
+  } else if (uTone == 5) {
     // twilight
     col = blendPalette(
       vec3(0.031, 0.027, 0.059),
@@ -145,6 +146,15 @@ void main() {
       vec3(0.447, 0.380, 0.722),
       vec3(0.812, 0.776, 0.961),
       ridge, caustic, 0.46
+    );
+  } else {
+    // ocean (steel blue / ink navy / deep aqua — zero purple)
+    col = blendPalette(
+      vec3(0.027, 0.043, 0.071),
+      vec3(0.051, 0.247, 0.278),
+      vec3(0.165, 0.282, 0.400),
+      vec3(0.725, 0.863, 0.922),
+      ridge, caustic, 0.44
     );
   }
 
