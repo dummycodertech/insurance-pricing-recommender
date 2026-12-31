@@ -7,8 +7,8 @@ Every judgement call in this repository is recorded here with three fields: **ch
 ## D-001: Standalone repository location outside OneDrive
 - **Date:** 2026-12-29
 - **Phase:** 0
-- **Choice:** Host the repository at `C:\Users\kyaba\dev\insurance-pricing`.
-- **Alternative:** Nest inside `C:\Users\kyaba\OneDrive\Desktop\portfoliio` alongside the existing Next.js portfolio.
+- **Choice:** Host the repository as a standalone directory outside OneDrive (`insurance-pricing`).
+- **Alternative:** Nest inside the OneDrive-synced portfolio folder alongside the existing Next.js portfolio.
 - **Reason:** OneDrive sync can lock `.venv` and local SQLite `mlflow.db` files and would upload gitignored raw datasets to cloud storage. Keeping it standalone isolates git history, Python environments, and CI.
 
 ## D-002: Package manager and lockfile

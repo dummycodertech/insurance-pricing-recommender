@@ -384,7 +384,8 @@ export function MethodPage() {
                       verify that altering those attributes leaves features and rankings identical.
                     </p>
                     <p className="text-xs text-[var(--text-2)]">
-                      {p5.dataset.name} (UCI id {p5.dataset.uci_id}). {p5.dataset.credit}.
+                      {p5.dataset.name} (UCI id {p5.dataset.uci_id}). {p5.dataset.credit}.{" "}
+                      {p5.dataset.licence_note}
                     </p>
                   </>
                 )}

@@ -84,6 +84,9 @@ function LossRatioBar({
           <span className="font-mono-tabular text-lg font-medium text-[var(--text)]">
             €{value.toFixed(2)}
           </span>
+          <span className="text-xs text-[#C3CEDB]">
+            per €100 premium ({value.toFixed(1)}%)
+          </span>
           {value > 100 ? (
             <span className="text-xs text-[#FF9A91]">
               €{excess.toFixed(2)} more than it collected
@@ -243,7 +246,7 @@ export function HeroStageConsole({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <h3 className="text-lg font-medium text-[var(--text)]">
-                      Claims paid for every €100 collected
+                      Claims paid per €100 of premium
                     </h3>
                     <Badge tone="simulated">Simulated</Badge>
                   </div>
@@ -318,7 +321,7 @@ export function HeroStageConsole({
                     className="absolute -translate-x-1/2 whitespace-nowrap text-[var(--text)]"
                     style={{ left: `${line100Pct}%` }}
                   >
-                    €100 collected
+                    €100 premium
                   </span>
                 </div>
 
@@ -444,7 +447,7 @@ export function HeroStageConsole({
                       viewBox={`0 0 ${svgW} ${svgH}`}
                       className="w-full min-w-[600px] h-auto"
                       role="img"
-                      aria-label="Claims per 100 euros collected for Insurer A GLM and Insurer B LightGBM across all five price-sensitivity settings"
+                      aria-label="Claims per €100 of premium for Insurer A GLM and Insurer B LightGBM across all five price-sensitivity settings"
                     >
                       {/* Y-axis label */}
                       <text
@@ -456,7 +459,7 @@ export function HeroStageConsole({
                         fontSize="12"
                         fontFamily="Plus Jakarta Sans"
                       >
-                        Claims per €100 collected
+                        Claims per €100 premium
                       </text>
 
                       {/* Y ticks */}

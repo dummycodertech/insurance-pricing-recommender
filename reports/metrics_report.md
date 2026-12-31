@@ -1,7 +1,7 @@
 # Metrics Audit Report
 
 Generated: 2026-12-31
-Repository: `C:\Users\kyaba\dev\insurance-pricing` (branch `main`, rollback checkpoint `2145a73`; `I8` verified `PASS`, committing final state).
+Repository: `insurance-pricing` (standalone repo outside OneDrive; branch `main`, rollback checkpoint `2145a73`; `I8` verified `PASS`, committing final state).
 
 > **Post-results change disclosure (`D-025`):** After seeing initial results (commit `0d2accb`), `ml/uv.lock` and `web/requirements.txt` were relocked with `exclude-newer = "2026-12-15T00:00:00Z"` (commit `a14772e`) and LightGBM boosting rounds were switched from fixed discovery-slice counts (`194` freq / `29` sev) to early stopping on a 10% group holdout inside each training fold (`387, 700, 403, 624, 437` freq; `19, 20, 5, 107, 12` sev). Learning rate, `num_leaves`, `min_child_samples`, `reg_lambda`, `colsample_bytree`, targets, splits, seeds, and the frozen Phase 3 interaction list stayed unchanged. Both old (`0d2accb`) and current (`D-025`) numbers are shown below.
 
